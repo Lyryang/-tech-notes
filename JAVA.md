@@ -1548,7 +1548,7 @@ public class User {
 }
 ```
 
-Demo2.java
+Demo2.java，从User.java中引入类
 
 ```java
 package com.itheima.b_package;
@@ -2701,6 +2701,12 @@ lombok 是一个第三方 Java 库，用来少写重复代码。
 
 1、找到坐标。 一般去 `https://mvnrepository.com` 搜 “lombok”，选版本，页面会直接给出 `<dependency>` 代码，复制即可。
 
+<img src="./assets/image-20261202141833551.png" alt="image-20261202141833551" style="zoom: 25%;" />
+
+<img src="./assets/image-20261202141904192.png" alt="image-20261202141904192" style="zoom:25%;" />
+
+<img src="./assets/image-20261202141919056.png" alt="image-20261202141919056" style="zoom:25%;" />
+
 
 
 2、写进 pom.xml。 在 `</properties>` 之后、`</project>` 之前加上：
@@ -2732,20 +2738,6 @@ pom.xml文件里的标签关系是：
 
 
 4、之后就能在代码里 `import lombok.Data;` 了。
-
-
-
-坐标：
-
-坐标是jar包在 Maven世界里的唯一地址，groupId：组织名，哪个公司团队做的；artifactId：项目名，具体是哪个库；version：版本号。
-
-```
-org.projectlombok : lombok : 1.18.38
-```
-
-这就唯一确定了“lombok 官方团队发布的 lombok 1.18.38 版本”。
-
-Maven 有一个中央仓库（一个巨大的网上 jar 包库）。Maven 按坐标去仓库找到对应 jar 包，下载到你电脑的本地仓库，再加到你项目的类路径里。
 
 
 
@@ -2832,6 +2824,22 @@ public class UserLombok {
     }
 }
 ```
+
+
+
+
+
+##### 坐标
+
+坐标是jar包在 Maven世界里的唯一地址，groupId：组织名，哪个公司团队做的；artifactId：项目名，具体是哪个库；version：版本号。
+
+```
+org.projectlombok : lombok : 1.18.38
+```
+
+这就唯一确定了“lombok 官方团队发布的 lombok 1.18.38 版本”。
+
+Maven 有一个中央仓库（一个巨大的网上 jar 包库）。Maven 按坐标去仓库找到对应 jar 包，下载到你电脑的本地仓库，再加到你项目的类路径里。
 
 
 
@@ -3012,6 +3020,68 @@ war（Web ARchive）也是 zip 包，装的是 Web 应用，需要放进外部 T
 
 
 
+#### 标准 POM 文件
+
+POM 是 *Project Object Model*，也就是 Maven 用来描述一个项目的模型。
+
+
+
+Maven只有先阅读POM.XML文件，把里面的写的显式声明和默认值整理成一份生效配置。然后，像 `mvn package` 这样的命令才根据这份配置执行编译、测试和打包。
+
+
+
+一份普通的POM文件
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>org.example</groupId>
+    <artifactId>day05_maven</artifactId>
+    <version>1.0-SNAPSHOT</version>
+
+    <properties>
+        <maven.compiler.source>21</maven.compiler.source>
+        <maven.compiler.target>21</maven.compiler.target>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <version>1.18.38</version>
+        </dependency>
+    </dependencies>
+</project>
+```
+
+POM文件回答了四个内容：
+
+1、文件如何读？
+
+- `<project>` 是根元素，里面的链接说明了格式。
+- `<modelVersion>4.0.0</modelVersion>` 是 POM 模型版本。
+
+2、项目是谁？`groupId`、`artifactId`、`version` 组成项目坐标
+
+<img src="./assets/image-20261202210302104.png" alt="image-20261202210302104" style="zoom:67%;" />
+
+3、编译时用什么设置？
+
+<img src="./assets/image-20261202210356588.png" alt="image-20261202210356588" style="zoom: 67%;" />
+
+4、要用哪些库？
+
+<img src="./assets/image-20261202210715747.png" alt="image-20261202210715747" style="zoom:67%;" />
+
+
+
+
+
 #### maven聚合
 
 假设有 3 个模块，要打包就得：
@@ -3052,8 +3122,898 @@ cd ../day06_test3 ; mvn package
 
 #### maven继承
 
+先说概念
+
+继承：指子模块通过 `<parent>` 继承父 POM 的配置。
+
+父 POM 在`<dependencies>`里写的依赖，所有子模块都会自动获得，不需要再声明。
+
+
+
+直接依赖：父 POM 中声明的依赖，子模块自动继承，对应标签`<dependencies>`
+
+依赖管理：Dependency Management，`<dependencyManagement>`，这个标签里放的是父组件不会引入，但部分子模块会用到的依赖，父模块自己不会引入
+
+
+
+
+
 还是以这四个模块为例
 
 <img src="./assets/image-20261123175119327.png" alt="image-20261123175119327" style="zoom:67%;" />
 
-父 pom 的 `<modules>` 只表示"一起构建"，不等于继承。子模块要想继承，必须自己写 `<parent>` 指向父工程。
+父 pom 的 `<modules>` 只表示"一起构建"，不等于继承。
+
+这里让三个 `day06_test` 模块区继承 `day06_parent`，只需要在子 POM 用 `<parent>` 指定父 POM，并改写部分配置即可：
+
+```xml
+<parent>
+    <groupId>org.example</groupId>
+    <artifactId>day06_parent</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <relativePath>../day06_parent/pom.xml</relativePath>
+</parent>
+
+<artifactId>day06_test1</artifactId>
+
+<dependencies>
+    <dependency>
+        <groupId>org.projectlombok</groupId>
+        <artifactId>lombok</artifactId>
+    </dependency>
+</dependencies>
+```
+
+在 `<parent>` 里，先写父项目的坐标。
+
+解析父项目坐标有三种方式：
+
+1. 通过`<relativePath>` 指向的本地路径。
+2. 本地仓库
+3. 远程仓库
+
+Maven解析`<parent>`和解析依赖是一样的
+
+1. 按坐标 groupId:artifactId:version 先查本地仓库（~/.m2/repository）。
+2. 本地没有，就去远程仓库（默认是中央仓库）下载。
+
+`relativePath` ，告诉 Maven 先到哪里找这份 POM。从 `day06_test1/` 出发，`..` 回到 `java_base/`，再进入 `day06_parent/` 找 `pom.xml`。
+
+![image-20261202212521966](./assets/image-20261202212521966.png)
+
+
+
+`<artifactId>day06_test1</artifactId>` 是子项目自己的名字。
+
+子项目省略了自己的 `groupId` 和 `version`，这两项由父 POM 提供，所以最终坐标是 `org.example:day06_test1:1.0-SNAPSHOT`。
+
+![image-20261202212534405](./assets/image-20261202212534405.png)
+
+
+
+`<properties>`属性部分直接省略，用父 POM 的设置。
+
+![image-20261202212703271](./assets/image-20261202212703271.png)
+
+
+
+子模块直接继承父模块的依赖。
+
+![image-20261202212744513](./assets/image-20261202212744513.png)
+
+
+
+子模块依赖省略版本信息，依赖父模块 POM 补全
+
+![image-20261202212900312](./assets/image-20261202212900312.png)
+
+
+
+父pom内容
+
+![image-20261202152723761](./assets/image-20261202152723761.png)
+
+子POM内容
+
+![image-20261202161431509](./assets/image-20261202161431509.png)
+
+
+
+
+
+
+
+### Spring boot
+
+SpringBoot用来快速构建项目，减少配置工作，让程序员专心项目。
+
+MybatisPlus用于在Java中操作数据库。
+
+
+
+
+
+#### 配置全局maven
+
+之前操作，通过：打开 File → Settings → Build, Execution, Deployment → Build Tools → Maven，进行设置只在单个项目中有效。
+
+全局设置可以对所有创建的项目生效。
+
+通过File → New Projects Setup → Settings for New Projects...，这是 IDEA 里专门给新项目设置默认值的入口。
+
+在打开的窗口里依次选择 Build, Execution, Deployment → Build Tools → Maven。
+
+![image-20261205141224074](./assets/image-20261205141224074.png)
+
+
+
+
+
+#### 创建新maven项目
+
+![image-20261205150341456](./assets/image-20261205150341456.png)
+
+
+
+
+
+#### 配置依赖
+
+配置文件pom.xml
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>org.example</groupId>
+    <artifactId>day06_springboot</artifactId>
+    <version>1.0-SNAPSHOT</version>
+
+    <!--继承springboot的项目-->
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.4.8</version>
+    </parent>
+
+    <properties>
+        <maven.compiler.source>21</maven.compiler.source>
+        <maven.compiler.target>21</maven.compiler.target>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <dependencies>
+        <!--
+            引用web开发的起步依赖
+            起步依赖： 这种类型的一般都是整合性依赖用的
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!--测试-->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <!--lombok-->
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <version>1.18.38</version>
+        </dependency>
+    </dependencies>
+
+</project>
+```
+
+1、`<parent>`：继承 spring-boot-starter-parent
+
+- 父级 spring-boot-dependencies 里通过 dependencyManagement 预先定义了几百个常用依赖的版本，这些版本互相兼容。
+- 因此下面的 spring-boot-starter-web、spring-boot-starter-test 都不用写 `<version>`，版本由 parent 统一管理，避免版本冲突。
+- 3.4.8 就是选择的 Spring Boot 版本
+
+2、spring-boot-starter-web：起步依赖（Starter）
+
+- 它是一个整合包，一行引入就带上 Web 开发所需的全部依赖：
+
+  - Spring MVC
+
+  - 内嵌 Tomcat
+
+  - Jackson（JSON 处理）
+
+  - Spring 核心和 AOP 等
+
+3、spring-boot-starter-test（scope=test）
+
+- 引入 JUnit、Mockito、Spring Test 等测试工具。
+- test 作用域表示只在测试时使用，不会打进正式包。
+
+
+
+
+
+#### 创建SpringBoot启动类
+
+<img src="./assets/image-20261205171256233.png" alt="image-20261205171256233" style="zoom:50%;" />
+
+```java
+package com.itheima;
+
+//导入 SpringApplication。它是 SpringBoot 提供的启动工具类，负责创建容器、启动 Tomcat 等。从本地仓库导入。
+import org.springframework.boot.SpringApplication;
+
+// 导入一个注解类型，表示这是一个 SpringBoot 启动类。
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication // SpringBoot启动类上固定的注解
+public class QuickStartApp {
+    public static void main(String[] args) {
+
+        //参数一: 类名.class 固定写法
+        //参数二: args  固定写法
+        SpringApplication.run(QuickStartApp.class, args);
+    }
+}
+```
+
+- SpringApplication.run(...)：执行启动流程，包括创建 Spring 容器、加载自动配置、扫描并创建 Bean、启动内嵌 Tomcat。
+- QuickStartApp.class：告诉 Spring 以这个类作为配置入口，读取它上面的 @SpringBootApplication，并以它所在的包作为扫描起点。
+- args：把命令行参数传给 Spring，例如 --server.port=8081 可以修改端口。
+
+
+
+
+
+
+
+#### 创建Controller类
+
+```Java
+package com.itheima.controller;
+
+import org.springframework.web.bind.annotation.GetMapping;
+
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController //标识当前类是一个请求处理类
+public class HelloController {
+
+    @GetMapping("/hello") //标识请求方式和路径
+    public String hello(String name) {//接收参数
+        //处理业务逻辑
+        System.out.println("HelloController ... hello: " + name);
+
+        //返回结果
+        return "Hello " + name;
+    }
+}
+```
+
+
+
+import ...GetMapping / import ...RestController
+
+含义:导入 Spring MVC 提供的两个注解。
+
+
+
+@RestController
+
+含义:告诉 Spring 这个类是请求处理类,也就是控制器。
+
+
+
+@GetMapping("/hello")
+
+含义：把 HTTP GET 请求、路径 /hello 与下面的方法绑定。当浏览器访问 http://localhost:8080/hello 时,Spring 就调用这个方法。
+
+ 原因：服务器收到请求后,要知道交给哪个方法处理。
+
+@GetMapping表示仅仅接收Get请求，类似的注解还有@PostMapping、@PutMapping、@DeleteMapping
+
+如果不确定前端发送的是哪种方式的请求，可以使用@RequestMapping，它可以接受所有类型的请求
+
+
+
+
+
+#### 启动项目
+
+在启动类上启动项目
+
+![image-20261206151401936](./assets/image-20261206151401936.png)
+
+然后打开浏览器，输入 `http://localhost:8080/hello?name=itheima`
+
+<img src="./assets/image-20261206151439943.png" alt="image-20261206151439943" style="zoom:50%;" />
+
+
+
+
+
+
+
+
+
+#### 配置文件
+
+背景：
+
+- 目前的代码运行起来后可以一直接受请求，是因为Spring Boot 内置了 Tomcat。
+- 如果不做任何配置,项目启动后默认占用 8080 端口。
+- 如果 8080 已被占用，或想换端口，就要改配置。
+
+
+
+以该端口配置为例：
+
+做法 在 src/main/resources 目录下新建一个 Spring Boot 配置文件,Spring Boot 启动时会自动读取。可选的文件名有三种:
+
+- application.properties
+- application.yml
+- application.yaml
+
+
+
+写法区别：
+
+1、application.properties:键值对形式,没有层级。
+
+```
+server.port=8081
+```
+
+2、application.yml / application.yaml:两者语法一致,用缩进表示层级,更清晰,推荐使用。
+
+```yaml
+server:
+  port: 8081
+```
+
+
+
+之前的页面改为访问：`http://localhost:8081/hello?name=itheima`
+
+
+
+
+
+
+
+#### Web应用案例
+
+
+
+##### demo结构
+
+```
+day06_springboot
+└── src/main
+    ├── java/com/itheima
+    │   ├── QuickStartApp.java          (已有，启动类，未改动)
+    │   ├── controller
+    │   │   └── EmpController.java      ★新建：提供 /emps/list 接口
+    │   └── pojo
+    │       └── Emp.java                ★新建：员工实体（record）
+    └── resources
+        ├── emp.txt                     ★新建：员工数据（10 条，每行一个员工）
+        └── static
+            ├── emp.html                ★新建：前端页面
+            └── avatar.svg              ★新建：头像占位图
+```
+
+请求流程
+
+```
+浏览器 ──① GET /emp.html──────▶ Tomcat 返回 static/emp.html
+浏览器 ──② fetch /emps/list───▶ EmpController
+                                 ③ 读 emp.txt → 逐行 split(",") → new Emp(...) → 过滤 → List<Emp>
+浏览器 ◀─④ JSON 数组───────────  Jackson 自动转 JSON
+        ⑤ JS 把 JSON 渲染成表格
+```
+
+
+
+
+
+##### 文件说明
+
+1、resources/static/emp.html：放在 static 目录下，SpringBoot 会自动把它当作静态资源，所以可以直接访问 `http://localhost:8080/emp.html`。
+
+- 页面加载后，JS 用 fetch('/emps/list') 发 ajax 请求。
+- 拿到 JSON 后，渲染成表格。性别 1/2 和职位 1~5 在前端翻译成文字。
+- 点「查询」会带上姓名、性别、职位参数，点「清空」会重置条件。
+
+```html
+<script>
+// ① 发 ajax 请求
+async function search() {
+    const params = new URLSearchParams();      // 拼接 name/gender/job 查询参数
+    const resp = await fetch('/emps/list?' + params.toString());
+    const emps = await resp.json();            // 解析 JSON
+    render(emps);
+}
+    
+。。。
+</script>
+```
+
+
+
+2、resources/emp.txt：数据文件，每行格式为 id,姓名,头像,性别,职位,入职日期,更新时间。
+
+```
+id,姓名,头像,性别,职位,入职日期,更新时间
+1,谢逊,/avatar.svg,1,1,2023-06-09,2025-04-11T08:59:41
+
+...
+```
+
+
+
+3、pojo/Emp.java：用 record 定义，字段对应 emp.txt 的每一列。Jackson 会把它序列化成 {"id":1,"name":"谢逊",...}。
+
+```java
+/**
+ * 员工实体。record 会自动生成构造器和 getter，Jackson 序列化为 JSON 时字段名即属性名。
+ * gender: 1 男, 2 女
+ * job: 1 班主任, 2 学工主管, 3 讲师, 4 咨询师, 5 教研主管
+ */
+public record Emp(Integer id,
+                  String name,
+                  String image,
+                  Integer gender,
+                  Integer job,
+                  String entrydate,
+                  String updatetime) {
+}
+```
+
+
+
+4、controller/EmpController.java：@RestController 加 @RequestMapping("/emps") 加 @GetMapping("/list")，对应路径 /emps/list。
+
+- 用 ClassPathResource 读取 emp.txt，指定 UTF-8 以免中文乱码。
+- 每行按逗号拆分，封装成 Emp，再按可选参数 name、gender、job 过滤。
+- 返回 List<Emp>，由 SpringBoot 自动转成 JSON。
+
+```java
+@RestController                      // 返回值直接作为响应体（对象 → JSON）
+@RequestMapping("/emps")             // 类级别路径
+public class EmpController {
+
+    @GetMapping("/list")             // 完整路径 /emps/list
+    public List<Emp> list(String name, Integer gender, Integer job) throws IOException {
+        List<Emp> result = new ArrayList<>();
+
+        // ① 读取 classpath 下的 emp.txt，指定 UTF-8
+        ClassPathResource resource = new ClassPathResource("emp.txt");
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(resource.getInputStream(), StandardCharsets.UTF_8))) {
+
+            String line;
+            while ((line = reader.readLine()) != null) {
+                // ② 一行 → 一个 Emp
+                String[] a = line.trim().split(",");
+                Emp emp = new Emp(Integer.parseInt(a[0]), a[1], a[2],
+                        Integer.parseInt(a[3]), Integer.parseInt(a[4]), a[5], a[6]);
+
+                // ③ 条件过滤（参数为空则不过滤）
+                if (name != null && !name.isBlank() && !emp.name().contains(name.trim())) continue;
+                if (gender != null && !gender.equals(emp.gender())) continue;
+                if (job != null && !job.equals(emp.job())) continue;
+
+                result.add(emp);
+            }
+        }
+        return result;               // ④ SpringBoot 自动转 JSON
+    }
+}
+```
+
+
+
+5、static/avatar.svg：所有员工共用的头像占位图。
+
+```
+src/main/resources/static/avatar.svg → http://localhost:8080/avatar.svg
+```
+
+
+
+
+
+##### 运行
+
+运行 QuickStartApp.main()。
+
+打开 `http://localhost:8080/emp.html`。
+
+也可以直接访问 `http://localhost:8080/emps/list` 查看 JSON。
+
+
+
+
+
+#### 三层架构
+
+Controller 控制层：接收前端发来的请求，把请求交给 Service 处理，最后把结果响应给前端。
+
+Service 业务逻辑层：处理具体业务，如数据的转换、过滤、校验、组合等。
+
+Dao 数据访问层（持久层）：只负责对数据做增、删、改、查。
+
+
+
+
+
+##### 请求全流程
+
+Controller → Service → Dao → Service → Controller
+
+![image-20261206163344044](./assets/image-20261206163344044.png)
+
+![image-20261206163407041](./assets/image-20261206163407041.png)
+
+![image-20261206163422494](./assets/image-20261206163422494.png)
+
+![image-20261206163449789](./assets/image-20261206163449789.png)
+
+![image-20261206163606209](./assets/image-20261206163606209.png)
+
+![image-20261206163618138](./assets/image-20261206163618138.png)
+
+
+
+
+
+##### 项目结构
+
+启动类
+
+![image-20261206165747510](./assets/image-20261206165747510.png)
+
+控制层
+
+![image-20261206165828434](./assets/image-20261206165828434.png)
+
+
+
+Service层接口
+
+![image-20261206165913104](./assets/image-20261206165913104.png)
+
+Service层实现
+
+![image-20261206170112777](./assets/image-20261206170112777.png)
+
+
+
+数据访问层接口
+
+![image-20261206170431562](./assets/image-20261206170431562.png)
+
+数据访问层实现
+
+![image-20261206170445027](./assets/image-20261206170445027.png)
+
+
+
+数据源
+
+![image-20261206170517804](./assets/image-20261206170517804.png)
+
+
+
+
+
+##### 耦合问题
+
+变更1：只修改数据读取方式
+
+只需要修改数据读取类EmpDaoImpl内部的逻辑
+
+不影响 Service 层。Service 只通过 `EmpDao` 接口的 `list()` 方法拿数据，Dao 内部怎么实现它并不关心。这是分层带来的好处。
+
+
+
+变更2：换一套数据读取方式，比如读的数据库不同了。
+
+server层也需要修改
+
+![image-20261206171156123](./assets/image-20261206171156123.png)
+
+
+
+
+
+#### Spring IOC & DI
+
+IOC 控制反转：对象的创建与管理权，由程序员“反转”给容器
+
+Bean：由 IOC 容器创建和管理的对象
+
+DI 依赖注入：容器在运行时，把对象依赖的其他 Bean 提供给它
+
+
+
+##### 问题
+
+在之前的三层结构里，“用谁”和“怎么创建”，都由使用方自己说了算
+
+![image-20261206173053389](./assets/image-20261206173053389.png)
+
+Service 需要自己 `new EmpDaoImpl()`
+
+这叫**层间耦合**。Service 本该只关心“我要一个能查员工的 Dao”，却连“具体是哪个类”也要自己决定。
+
+如果换一套`EmpDaoImpl2()`进行实现
+
+![image-20261206173429720](./assets/image-20261206173429720.png)
+
+
+
+
+
+##### IOC 心智模型
+
+把创建对象的控制权交出去
+
+没有容器，自己new
+
+![image-20261206175625026](./assets/image-20261206175625026.png)
+
+
+
+ @Service 的作用是告诉 Spring的 IOC容器："启动时帮我 new EmpServiceImpl()，然后送过来。
+
+在自己的文件里不用不再去 new 需要的对象了，而是交给 Spring容器去 new。
+
+![image-20261206175656797](./assets/image-20261206175656797.png)
+
+
+
+
+
+##### 容器启动
+
+启动 → 扫描 → 实例化 → 注入 → 就绪
+
+![image-20261206180510528](./assets/image-20261206180510528.png)
+
+QuickStartApp.java
+
+执行 `SpringApplication.run(...)`，创建 IOC 容器。此时容器是空的，类都只是磁盘上的源码。
+
+```
+SpringApplication.run(QuickStartApp.class, args);
+```
+
+
+
+
+
+![image-20261206180521857](./assets/image-20261206180521857.png)
+
+组件扫描
+
+容器扫描启动类所在包及子包，找出带有 `@Component` 系列注解的类。`Emp` 没有注解，会被跳过。
+
+```
+发现：EmpController  (@RestController)
+发现：EmpServiceImpl (@Service)
+发现：EmpDaoImpl     (@Repository)
+跳过：Emp
+```
+
+
+
+
+
+![image-20261206180543598](./assets/image-20261206180543598.png)
+
+创建 Bean
+
+容器替程序员 `new` 出对象，以“Bean 名 → 对象”的形式存起来。此时字段还是 `null`。
+
+```
+empController   = new EmpController()
+empServiceImpl  = new EmpServiceImpl()
+empDaoImpl      = new EmpDaoImpl()
+// 字段 empService / empDao 目前仍是 null
+```
+
+
+
+
+
+![image-20261206181921304](./assets/image-20261206181921304.png)
+
+依赖注入 (DI)
+
+容器检查 `@Autowired` 字段，按**类型**找到对应 Bean 并填进去。
+
+```
+empController.empService  = empServiceImpl
+empServiceImpl.empDao     = empDaoImpl
+```
+
+
+
+
+
+![image-20261206182551963](./assets/image-20261206182551963.png)
+
+可以接请求
+
+所有 Bean 已就位、线都接好。请求到来时，直接使用现成对象，不再有任何 `new`。
+
+```
+GET /emps/list
+  → empController.list()
+  → empService.list()
+  → empDao.list()
+```
+
+
+
+
+
+##### 声明Bean
+
+怎么让一个类成为 Bean？
+
+![image-20261206182958970](./assets/image-20261206182958970.png)
+
+@Component　通用声明注解。类不属于三层中的任何一层（如工具类、配置类）时使用。其余三个注解都是它的“语义化”版本。
+
+@Controller　标识控制层的类。功能上等同 @Component，更清楚地表明这是接收请求的类。
+
+@Service　标识业务逻辑层的类，如 `EmpServiceImpl`。
+
+@Repository　标识数据访问层的类，如 `EmpDaoImpl`。
+
+@RestController　= `@Controller` + `@ResponseBody`。既声明了 Bean，又让方法返回值直接作为响应体（JSON）。
+
+
+
+类 `EmpServiceImpl` 的默认 Bean 名：`empServiceImpl`
+
+可以自定义：`@Service("DataRead")` → Bean 名变为 `DataRead`
+
+
+
+
+
+##### 组件扫描
+
+Spring Boot 默认只扫描启动类所在的包及其子包。
+
+
+
+启动类 QuickStartApp 所在包：com.itheima
+
+![image-20261206183430383](./assets/image-20261206183430383.png)
+
+
+
+启动类 QuickStartApp 所在包：com.itheima.controller
+
+![image-20261206183546480](./assets/image-20261206183546480.png)
+
+
+
+启动类 QuickStartApp 所在包：com.itheima.dao.impl
+
+![image-20261206183727059](./assets/image-20261206183727059.png)
+
+
+
+Bean 必须同时满足两个条件，① 类上有声明注解，② 位于扫描范围内。
+
+
+
+
+
+##### DI与冲突
+
+注入时，容器拿字段的**类型**去 Bean 池里找。
+
+`@Autowired` 是 Spring 的自动注入（依赖注入，DI）注解，加上`@Autowired` 后，Spring 容器会自动从 Bean 池里找一个匹配的对象，赋给它。
+
+
+
+池里的 EmpDao 类型 Bean，一个都没有
+
+![image-20261207005857161](./assets/image-20261207005857161.png)
+
+
+
+池里的 EmpDao 类型 Bean，一个
+
+![image-20261207010901470](./assets/image-20261207010901470.png)
+
+
+
+池里的 EmpDao 类型 Bean，两个，出现冲突，不知道选谁
+
+![image-20261207010932666](./assets/image-20261207010932666.png)
+
+
+
+`@Primary`给其中一个Bean打上首选标签
+
+![image-20261207232317992](./assets/image-20261207232317992.png)
+
+
+
+`@Qualifier("名")`在注入处按名字指定要注入的依赖对象
+
+![image-20261207232810253](./assets/image-20261207232810253.png)
+
+
+
+`@Resource(name="名")`，直接按名字找。前面两种方式都要先筛选一遍类型
+
+![image-20261207233000628](./assets/image-20261207233000628.png)
+
+
+
+让字段名等于 Bean 名
+
+![image-20261207233330387](./assets/image-20261207233330387.png)
+
+
+
+
+
+##### 实际代码改造
+
+Controller 控制层
+
+取消类的引用，自己不在new，不保存实现类
+
+<img src="./assets/image-20261209110155841.png" alt="image-20261209110155841" style="zoom: 67%;" />
+
+给字段加 `@Autowired`
+
+<img src="./assets/image-20261209110210302.png" alt="image-20261209110210302" style="zoom:67%;" />
+
+
+
+Service 业务层
+
+不在引入类并new出来
+
+<img src="./assets/image-20261209110740310.png" alt="image-20261209110740310" style="zoom:67%;" />
+
+在当前文件负责业务的 类上加 `@Service`：声明成 Bean，字段加 `@Autowired`
+
+<img src="./assets/image-20261209110854595.png" alt="image-20261209110854595" style="zoom:67%;" />
+
+
+
+Repository数据访问层
+
+类上加 `@Repository`：声明成 Bean
+
+依赖链最末端，不依赖别的Bean
+
+以后该文件中的类换成 `EmpDaoImpl2`，Service层一行代码都不用改。（只要该文件中只有一个类是EmpDao）的实现类
+
+<img src="./assets/image-20261209111656821.png" alt="image-20261209111656821" style="zoom:67%;" />
+
+
+
+
+
+
+

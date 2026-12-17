@@ -1,6 +1,26 @@
 ai编码语句
 
 
+
+
+
+
+
+2026.12.05:
+请用可视化技能教我【主题】，帮我建立能在脑中想象和推演的心智模型。
+
+按理解顺序拆成几个小节。每节先用一小段话讲清这个概念，告诉我可以在脑中把它想象成什么，接着紧贴正文放一张独立的示意图。所有图随正文依次展开。
+
+把图画成教材里的结构图。用清楚的轮廓画出对象，用箭头、括号和短标签直接标在对应位置。讲结构时，画出哪里是内部、哪里是外部。讲过程时，画出什么从哪里到哪里、经过这一步之后发生了什么变化。每张图集中解释当前小节的一个关系。
+
+尽量用同一个具体例子贯穿各节，让我能认出前面出现过的对象。优先用一眼能看懂的静态图。需要我亲手改变输入、观察结果时，再加简单交互。如果我贴了自己的笔记，请在讲到对应概念时指出并修正错误。
+
+
+
+
+
+
+
 2026.11.27：
 请用可视化工具解释【主题】。把关键代码放在左边，右边画出执行这行代码后，脑子里该怎么想象它，再用箭头把两边一一对应。把所有关键步骤按顺序摆在同一张图里。如果几份数据共同组成一个对象，就用汇合箭头画出它们的关系。每步配一句短说明。
 
@@ -46,105 +66,14 @@ ai讲解
 你可以在当前工作区的index.glsl中编写内容，我复制到shadertoy网站去查看效果
 
 
-讲解 arr.xxx() 方法，要求：
-1、用一句话说明它的核心价值（它存在的意义是什么）
-2、给一个生活中的比喻或画面，帮我建立直觉
-3、给出语法，参数用注释说明
-4、指出回调是否需要 return，以及 return 的内容决定了什么
-5、聊天框里用 ASCII 图示适当展示数组元素的流转过程（原数组 → 操作 → 结果），例子：
-[1,  2,  3,  4,  5 ]  原数组（不变）
- ↓   ↓   ↓   ↓   ↓   每个元素被你 return 的值替换
-[2,  4,  6,  8,  10]  全新数组（等长）
 
 
 
 
 
+CPAEWZM6S56KVUFBYUQE9V3GH
+ 接码地址： https://sms.haokelab.cc
 
 
-
-
-
-
-
-
-
-
-
-
-笔记相关
-
-数据笔记标题命名规范是"方法名 + 冒号 + 直观展示该方法处理数据后得到的结果形态"，让人看到标题就能立刻知道这个方法会产出什么。你想用同样的规范给这三个方法命名标题。
-
-
-
-
-
-
-
-
-
-新时代编码所在意的点：
-宏观层：系统思维与架构能力学习如何设计高内聚低耦合的系统学习不同架构模式（微服务、事件驱动、分层架构）的优缺点学习权衡：时间 vs 成本 vs 性能 vs 可维护性
-
-中观层：原理与核心概念学习框架背后的原理（React的Fiber、Vue的响应式）学习数据库索引的工作原理学习HTTP/2、HTTP/3的核心改进学习容器和虚拟化的区别知道“是什么”，更要知道“为什么”。
-
-微观层：调试与排错能力学习使用浏览器DevTools、Performance面板学习分析内存快照、CPU Profile学习看日志、查监控、定位慢查询这些是AI暂时帮不了的“手艺活”。
-
-横向层：AI工具本身学习如何写好Prompt（提示词工程）学习AI编程助手的最佳实践了解AI的边界和局限性
-
-原先的高级工程师所必会的：
-如何组织代码？如何拆分模块？如何保证可维护性、可扩展性？如何做Code Review、自动化测试、CI/CD？这些是高级工程师的必备技能。
-
-
-
-
-function mountComponent(vnode, container, anchor) {
-  const options = vnode.type
-  // ① 先把用户写的钩子从选项对象里「取出来」
-  const { render, data, beforeCreate, created,
-          beforeMount, mounted, beforeUpdate, updated } = options
-
-  beforeCreate && beforeCreate()          // ← 就是在这一行调用
-
-  const state = reactive(data())          // 初始化响应式数据（选项式 API）
-  const instance = { state, isMounted: false, subTree: null }
-  vnode.component = instance
-
-  created && created.call(state)          // ← 数据好了，DOM 还没，所以 created 能读数据
-
-  effect(() => {                          // 这个 effect 就是「更新引擎」
-    const subTree = render.call(state, state)
-    if (!instance.isMounted) {            // isMounted 是「首次 or 更新」的开关
-      beforeMount && beforeMount.call(state)
-      patch(null, subTree, container, anchor)   // 首次挂载：第一个参数 null
-      instance.isMounted = true
-      mounted && mounted.call(state)      // ← patch 之后才有 DOM，所以 mounted 能操作 DOM
-    } else {
-      beforeUpdate && beforeUpdate.call(state)
-      patch(instance.subTree, subTree, container, anchor)  // 更新：新旧子树 diff
-      updated && updated.call(state)
-    }
-    instance.subTree = subTree
-  }, { scheduler: queueJob })
-}
-
-以后一个复杂函数的流程图可以简化成这样：
-
-beforeCreate
-    ↓
-reactive(data())        ← 响应式数据初始化
-    ↓
-created
-    ↓
-  effect(() => {        ← 副作用/更新引擎（数据变化时自动重跑）
-      render()
-        ↓
-    [首次]  beforeMount → patch(null, subTree) → mounted
-    [更新]  beforeUpdate → patch(old, new)     → updated
-  })
-
-
-
-
+身份验证器应用密钥：62M4PZHCBLV5PGZEY4PRVVTFBBKCFRWI
 
