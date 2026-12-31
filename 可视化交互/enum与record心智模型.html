@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>enum 与 record 心智模型</title>
+<style>
+:root{--bg:#0f1115;--line:#2b313b;--fg:#d9dee7;--mute:#858e9c;--a:#7fd1ae;--b:#8ab4f8;--c:#e5c07b}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--fg);font:15px/1.8 system-ui,"Microsoft YaHei",sans-serif;padding:40px 20px 100px}
+main{max-width:940px;margin:0 auto}
+h1{font-size:26px;font-weight:600}
+h2{font-size:19px;font-weight:600;margin:64px 0 14px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+h3{font-size:15px;margin:26px 0 8px;color:var(--a)}
+p{margin:8px 0}
+.mute{color:var(--mute)}
+a{color:var(--b);text-decoration:none}
+nav{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;font-size:13px}
+code,pre{font-family:Consolas,monospace}
+code{color:var(--c)}
+pre{border:1px solid var(--line);border-radius:6px;padding:14px 16px;overflow-x:auto;font-size:13.5px;line-height:1.7;margin:10px 0}
+pre i{font-style:normal;color:var(--mute)}
+pre b{font-weight:400;color:var(--a)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:720px){.two{grid-template-columns:1fr}}
+.box{border:1px solid var(--line);border-radius:6px;padding:12px 16px;min-width:0}
+.big{border-color:var(--a);text-align:center;font-size:17px;padding:18px}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{color:var(--mute);font-weight:400}
+button{background:none;border:1px solid var(--line);color:var(--fg);border-radius:4px;padding:5px 14px;cursor:pointer;font:13px Consolas,"Microsoft YaHei",monospace}
+button:hover,button.on{border-color:var(--a);color:var(--a)}
+button:disabled{opacity:.35;cursor:default}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+svg{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:6px}
+svg text{fill:var(--fg);font:13px Consolas,"Microsoft YaHei",monospace}
+svg .m{fill:var(--mute)}
+svg rect,svg path{fill:none;stroke:var(--line);stroke-width:1.2}
+svg g[data-s]{opacity:0;transition:opacity .3s}
+svg g.show{opacity:1}
+svg .hot rect,svg .hot path{stroke:var(--a)}
+svg .hb{stroke:var(--b)}
+#note,#src{min-height:64px}
+</style>
+</head>
+<body>
+<main>
+
+<h1>enum 与 record 心智模型</h1>
+<p class="mute">看到它们时，脑子里应该出现什么画面</p>
+<nav><a href="#core">0 总图</a><a href="#trans">1 翻译</a><a href="#movie">2 内存电影</a><a href="#source">3 方法从哪来</a><a href="#record">4 record</a><a href="#check">5 自测</a></nav>
+
+<h2 id="core">0 · 一句话总图</h2>
+<div class="box big">enum 和 record 都是<b>缩写版的 class</b><br><span class="mute">你写几行，编译器在背后补成一个完整的类</span></div>
+<div class="two" style="margin-top:16px">
+  <div class="box"><b>enum</b>：我要<code>固定几个对象</code><p class="mute">类自己把对象全造好，别人只能拿，不能 new。</p></div>
+  <div class="box"><b>record</b>：我要<code>一种装数据的对象</code><p class="mute">想 new 几个都行，造好后字段不能换。</p></div>
+</div>
+
+<h2 id="trans">1 · 先把缩写翻译回普通类</h2>
+<p><code>PAID(1, "已支付")</code> <b>不是方法</b>。它的意思是：“造一个对象，起名叫 PAID，构造参数是 1 和 已支付”。</p>
+<div class="two">
+<div><p class="mute">你写的</p>
+<pre>public enum OrderStatus {
+    <b>UNPAID(0, "待支付"),</b>
+    <b>PAID(1, "已支付"),</b>
+    <b>SHIPPED(2, "已发货");</b>
+
+    private final int code;
+    private final String desc;
+
+    OrderStatus(int code, String desc) {
+        this.code = code;
+        this.desc = desc;
+    }
+    public String getDesc() { return desc; }
+}</pre></div>
+<div><p class="mute">脑中应该看到的（示意，不能照抄编译）</p>
+<pre>class OrderStatus <b>extends Enum</b> {
+    <b>static final OrderStatus UNPAID
+        = new OrderStatus(0, "待支付");</b>
+    <b>static final OrderStatus PAID
+        = new OrderStatus(1, "已支付");</b>
+    <b>static final OrderStatus SHIPPED
+        = new OrderStatus(2, "已发货");</b>
+
+    private final int code;
+    private final String desc;
+
+    private OrderStatus(int code, String desc) {…}
+    public String getDesc() { return desc; }
+
+    <i>// 编译器补的</i>
+    static OrderStatus[] values() {…}
+    static OrderStatus valueOf(String s) {…}
+}</pre></div>
+</div>
+<p class="mute">所以那三行“传值进去的方法”，其实是三次构造器调用。<code>PAID</code> 是一个<b>静态字段名</b>，和你熟悉的 <code>static final</code> 常量是同一种东西。</p>
+
+<h2 id="movie">2 · 在脑子里放这部电影</h2>
+<div class="bar">
+  <button id="prev">上一步</button><button id="next">下一步</button><span id="count" class="mute"></span>
+</div>
+<svg viewBox="0 0 900 340" role="img" aria-label="枚举对象在内存中的示意图">
+  <text x="20" y="24" class="m">变量</text><text x="230" y="24" class="m">OrderStatus 类（静态字段）</text><text x="600" y="24" class="m">堆：真正的对象</text>
+  <g data-s="1">
+    <rect x="230" y="40" width="220" height="250" rx="6"/>
+    <text x="250" y="90">UNPAID ●</text><text x="250" y="175">PAID ●</text><text x="250" y="260">SHIPPED ●</text>
+    <rect x="600" y="40" width="280" height="70" rx="6"/><text x="615" y="65">name="UNPAID"  ordinal=0</text><text x="615" y="92">code=0  desc="待支付"</text>
+    <path d="M330 85 L600 75"/>
+    <rect x="600" y="135" width="280" height="70" rx="6"/><text x="615" y="160">name="PAID"  ordinal=1</text><text x="615" y="187">code=1  desc="已支付"</text>
+    <path d="M310 170 L600 170"/>
+    <rect x="600" y="230" width="280" height="70" rx="6"/><text x="615" y="255">name="SHIPPED"  ordinal=2</text><text x="615" y="282">code=2  desc="已发货"</text>
+    <path d="M338 255 L600 265"/>
+  </g>
+  <g data-s="2" class="hot">
+    <rect x="20" y="150" width="90" height="40" rx="4"/><text x="55" y="175">s</text>
+    <path d="M110 170 C160 215 190 215 250 188 C360 140 480 140 600 150"/>
+    <text x="20" y="215" class="m">和 PAID 指向</text><text x="20" y="235" class="m">同一个对象</text>
+  </g>
+  <g data-s="3"><rect class="hb" x="595" y="130" width="290" height="80" rx="8"/><text x="600" y="224">← s.getDesc() 在这里读 desc</text></g>
+</svg>
+<div id="note" class="box" style="margin-top:10px"></div>
+
+<h2 id="source">3 · s 的方法是从哪来的</h2>
+<p><b>不是赋值时“突然长出来”的。</b>对象是哪个类造的，就自带那个类的全部能力；变量 <code>s</code> 只是一根指向它的线。和 <code>Dog d = new Dog("旺财"); d.eat();</code> 一样：eat 写在父类 Animal 里，Dog 继承到了。</p>
+<div class="bar" id="methods">
+  <button data-m="getDesc">s.getDesc()</button><button data-m="name">s.name()</button><button data-m="ordinal">s.ordinal()</button><button data-m="valueOf">OrderStatus.valueOf("PAID")</button><button data-m="values">OrderStatus.values()</button>
+</div>
+<div id="src" class="box"></div>
+<table>
+  <tr><th>来源</th><th>有什么</th><th>怎么调</th></tr>
+  <tr><td>你自己写的</td><td><code>getDesc()</code></td><td>对象.方法</td></tr>
+  <tr><td>继承自 <code>java.lang.Enum</code></td><td><code>name()</code> <code>ordinal()</code> <code>toString()</code> <code>equals()</code></td><td>对象.方法</td></tr>
+  <tr><td>编译器生成</td><td><code>values()</code> <code>valueOf(String)</code></td><td>类名.方法（静态）</td></tr>
+</table>
+<h3>switch 时的画面</h3>
+<p><code>switch (s)</code> 就是问：“s 这根线指着清单里的哪一个？”类型已经知道了，所以直接写 <code>case PAID</code>。<span class="mute">s 为 null 时，这种写法会抛空指针异常。</span></p>
+
+<h2 id="record">4 · record：一张填好就封口的小票</h2>
+<div class="two">
+<div><p class="mute">你写的</p>
+<pre><b>record UserDTO(Long id, String name) {}</b></pre>
+<p class="mute">括号里不是在传值，是在<b>声明这张票有哪些栏目</b>。</p></div>
+<div><p class="mute">脑中应该看到的（示意）</p>
+<pre>final class UserDTO <b>extends Record</b> {
+    private final Long id;
+    private final String name;
+
+    UserDTO(Long id, String name) {…}
+    public Long id()     { return id; }
+    public String name() { return name; }
+    <i>// equals / hashCode / toString</i>
+}</pre></div>
+</div>
+<pre>var a = new UserDTO(1L, "张三");
+var b = new UserDTO(1L, "张三");
+a.name();       <i>// "张三"（不是 getName()）</i>
+a.equals(b);    <i>// true  内容一样</i>
+a == b;         <i>// false 是两张票</i></pre>
+<svg viewBox="0 0 900 140" role="img" aria-label="两个内容相同的 record 对象">
+  <text x="40" y="45">a</text><path d="M55 40 L200 40"/><rect x="200" y="15" width="250" height="50" rx="6"/><text x="215" y="45">id=1  name="张三"</text>
+  <text x="40" y="110">b</text><path d="M55 105 L200 105"/><rect x="200" y="80" width="250" height="50" rx="6"/><text x="215" y="110">id=1  name="张三"</text>
+  <text x="490" y="78" class="m">两个对象：== 为 false，equals 为 true</text>
+</svg>
+<p><b>“不能改”只锁第一层</b>：字段不能换指向，但如果字段是 <code>List</code>，List 里面的内容仍可能被增删。</p>
+<p class="mute">别和 enum 的 name() 混淆：这里的 <code>name()</code> 只是因为你声明了一个叫 name 的栏目。</p>
+
+<table>
+  <tr><th></th><th>enum</th><th>record</th></tr>
+  <tr><td>对象数量</td><td>固定，声明时列完</td><td>随便 new</td></tr>
+  <tr><td>括号里写的</td><td>实参（具体的值）</td><td>栏目（类型 + 名字）</td></tr>
+  <tr><td>用途</td><td>状态、类型、选项</td><td>接口返回值、查询结果</td></tr>
+</table>
+
+<h2 id="check">5 · 自测（先想再点）</h2>
+<div id="quiz"></div>
+
+</main>
+<script>
+const steps = [
+  '开始：程序还没碰过 OrderStatus，什么都没有。',
+  '<b>第一次用到 OrderStatus</b>：类初始化，构造器执行 3 次，造出 3 个对象，分别挂在 3 个静态字段上。此后不会再造。',
+  '<code>OrderStatus s = OrderStatus.PAID;</code><br>把 PAID 字段里保存的<b>引用</b>复制给 s。没有调用方法，也没有新对象。所以 <code>s == OrderStatus.PAID</code> 为 true。',
+  '<code>s.getDesc()</code><br>顺着线找到对象，执行它所属类里的方法，返回 <code>"已支付"</code>。'
+];
+let step = 0;
+const $ = s => document.querySelector(s);
+function draw() {
+  document.querySelectorAll('g[data-s]').forEach(g => g.classList.toggle('show', step >= +g.dataset.s));
+  $('#note').innerHTML = steps[step];
+  $('#count').textContent = step + ' / ' + (steps.length - 1);
+  $('#prev').disabled = step === 0;
+  $('#next').disabled = step === steps.length - 1;
+}
+$('#prev').onclick = () => { step--; draw(); };
+$('#next').onclick = () => { step++; draw(); };
+draw();
+
+const src = {
+  getDesc: 's → PAID 对象 → 它的类 <code>OrderStatus</code> 里有你写的 getDesc → 返回 <code>"已支付"</code>',
+  name: 's → PAID 对象 → OrderStatus 里没有 → 找父类 <code>Enum</code> → 有 → 返回 <code>"PAID"</code>',
+  ordinal: '同样来自父类 <code>Enum</code>，返回声明顺序（从 0 开始）：<code>1</code>。它碰巧等于这里的 code，但两者无关；调整常量顺序会改变 ordinal。',
+  valueOf: '编译器生成的静态方法：拿字符串按名字查清单，返回<b>现成的</b> PAID 对象。名字对不上（如 "paid"）抛 <code>IllegalArgumentException</code>。',
+  values: '编译器生成的静态方法：返回 <code>[UNPAID, PAID, SHIPPED]</code>。每次是一个新数组，里面仍是那 3 个对象。'
+};
+document.querySelectorAll('#methods button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#methods button').forEach(x => x.classList.toggle('on', x === b));
+  $('#src').innerHTML = src[b.dataset.m];
+});
+$('#methods button').click();
+
+[
+  ['这个 enum 一共会执行几次构造器？', '3 次，每个常量一次，在类初始化时完成。'],
+  ['OrderStatus.valueOf("PAID") == OrderStatus.PAID ？', 'true，拿到的是同一个对象。'],
+  ['new OrderStatus(3, "已取消") 可以吗？', '不可以。想加选项只能在声明里加一行 CANCELLED(3, "已取消")。'],
+  ['record Point(int x, int y)，怎么读 x？', 'p.x()']
+].forEach(([q, a]) => {
+  const d = document.createElement('details');
+  d.className = 'box';
+  d.style.marginBottom = '8px';
+  d.innerHTML = '<summary style="cursor:pointer"></summary><p></p>';
+  d.firstChild.textContent = q;
+  d.lastChild.textContent = a;
+  $('#quiz').append(d);
+});
+</script>
+</body>
+</html>

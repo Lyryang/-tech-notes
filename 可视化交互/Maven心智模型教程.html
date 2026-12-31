@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maven 心智模型教程 · 够用就能上手</title>
+<style>
+:root{
+  --bg:#14161a; --panel:#1c1f25; --panel2:#232730; --line:#353b47; --text:#e6e8ec; --muted:#9aa3b2;
+  --blue:#5aa9ff; --green:#4cd18a; --orange:#ffb454; --purple:#b78cff; --red:#ff6b6b; --cyan:#4fd6e0;
+  --mono:"Cascadia Code","JetBrains Mono",Consolas,"Microsoft YaHei",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;line-height:1.8;font-size:16px}
+nav{position:fixed;top:0;left:0;width:236px;height:100vh;overflow:auto;background:#0f1114;border-right:1px solid var(--line);padding:22px 14px}
+nav .logo{font-weight:700;font-size:17px;margin:0 8px 14px}
+nav .logo span{color:var(--orange)}
+nav a{display:block;color:var(--muted);text-decoration:none;padding:5px 10px;border-radius:6px;font-size:14px;line-height:1.5;margin:2px 0}
+nav a:hover,nav a.active{background:var(--panel2);color:var(--text)}
+nav a.sub{padding-left:24px;font-size:13px}
+main{margin-left:236px;max-width:1100px;padding:36px 52px 140px}
+@media (max-width:900px){nav{display:none}main{margin-left:0;padding:24px 18px}}
+h1{font-size:34px;margin:8px 0 6px;line-height:1.3}
+h2{font-size:26px;margin:0 0 14px;padding-top:12px;display:flex;align-items:center;gap:12px}
+h2 .no{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);font-size:18px;color:var(--orange)}
+h3{font-size:19px;margin:30px 0 10px;color:#cfd6e2}
+section{padding:34px 0 26px;border-bottom:1px solid #22262e}
+p{margin:8px 0}
+.muted{color:var(--muted)}
+code,.mono{font-family:var(--mono);font-size:.92em}
+p code,li code,td code{background:#262b35;padding:1px 6px;border-radius:5px;color:#ffd59a}
+pre{background:#0e1013;border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow:auto;font-family:var(--mono);font-size:13.5px;line-height:1.6;margin:10px 0}
+.cm{color:#6f7a8c}
+.hl-b{color:var(--blue)}.hl-g{color:var(--green)}.hl-o{color:var(--orange)}.hl-p{color:var(--purple)}.hl-r{color:var(--red)}.hl-c{color:var(--cyan)}
+.lead{font-size:18px;color:#c9d1dd}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:14px 0}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.codegrid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(520px,1fr))}
+.codegrid>*{margin:0}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:900px){.g2,.g3{grid-template-columns:1fr}}
+.pill{display:inline-block;font-size:12px;padding:1px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted);margin-right:6px}
+.remember{border-left:4px solid var(--orange);background:linear-gradient(90deg,rgba(255,180,84,.10),transparent);padding:12px 18px;border-radius:0 10px 10px 0;margin:18px 0}
+.remember b:first-child{color:var(--orange)}
+.warn{border-left:4px solid var(--red);background:linear-gradient(90deg,rgba(255,107,107,.10),transparent);padding:12px 18px;border-radius:0 10px 10px 0;margin:14px 0}
+.tip{border-left:4px solid var(--cyan);background:linear-gradient(90deg,rgba(79,214,224,.08),transparent);padding:12px 18px;border-radius:0 10px 10px 0;margin:14px 0}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}
+th{background:var(--panel2);font-weight:600}
+td{background:#181b20}
+.hero{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:22px}
+@media (max-width:900px){.hero{grid-template-columns:1fr}}
+.hero .card{margin:0}
+.hero .big{font-size:30px}
+.hero h4{margin:6px 0 4px;font-size:18px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+button{font:inherit;font-size:14px;background:var(--panel2);color:var(--text);border:1px solid var(--line);padding:7px 14px;border-radius:8px;cursor:pointer;transition:.15s}
+button:hover{border-color:var(--blue)}
+button.sel{background:#21344d;border-color:var(--blue)}
+button:disabled{opacity:.4;cursor:not-allowed}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:"Segoe UI","Microsoft YaHei",sans-serif}
+.t{fill:#e6e8ec;font-size:14px}
+.tm{fill:#9aa3b2;font-size:12.5px}
+.tb{fill:#e6e8ec;font-size:16px;font-weight:700}
+.c{text-anchor:middle}
+.figure{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
+.caption{color:var(--muted);font-size:14px;text-align:center;margin-top:6px}
+
+/* project nesting */
+.nest{border:1px dashed #556;border-radius:12px;padding:12px 14px 14px;position:relative}
+.nest>.lbl{font-size:13px;color:var(--muted);margin-bottom:8px}
+.nest.module{border:2px solid var(--orange);background:rgba(255,180,84,.05)}
+.nest.module>.lbl{color:var(--orange);font-weight:600}
+.nest.pkg{border-color:#4a5263;background:#181b21}
+.cls{display:inline-block;background:#262b35;border-radius:6px;padding:2px 10px;margin:3px;font-size:13px;font-family:var(--mono)}
+.badge{display:inline-block;background:var(--orange);color:#201406;font-size:12px;font-weight:700;padding:1px 8px;border-radius:6px;margin-left:6px}
+
+/* pom anatomy */
+.pom-wrap{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:1350px){.pom-wrap{grid-template-columns:1fr}}
+.pom-wrap pre{margin:0;padding:10px 6px;font-size:13px}
+.seg{display:block;padding:2px 10px;border-radius:6px;border-left:3px solid transparent;cursor:pointer;transition:.15s}
+.seg:hover,.seg.on{background:#1d2633;border-left-color:var(--blue)}
+.pom-panel{position:sticky;top:20px;min-height:260px}
+.pom-panel h4{margin:0 0 6px;font-size:18px;color:var(--blue)}
+.tag-map{display:inline-block;font-size:12px;padding:2px 8px;border-radius:6px;background:#2b2216;color:var(--orange);margin-bottom:8px}
+
+/* coordinate */
+.coord{font-family:var(--mono);font-size:18px;text-align:center;padding:14px;line-height:2.2}
+.coord .g{color:var(--blue)}.coord .a{color:var(--green)}.coord .v{color:var(--orange)}
+.coord .arrow{color:var(--muted);font-size:22px}
+
+/* flow simulator */
+.flow{display:flex;align-items:stretch;gap:0;margin:16px 0}
+@media (max-width:700px){.flow{flex-direction:column}.arr{width:auto;transform:rotate(90deg)}}
+.node{flex:1;min-width:0;background:var(--panel2);border:2px solid var(--line);border-radius:12px;padding:12px;text-align:center;transition:.25s;font-weight:600}
+.node small{display:block;font-weight:400;color:var(--muted);font-size:12.5px;margin-top:4px}
+.node.active{border-color:var(--blue);box-shadow:0 0 0 4px rgba(90,169,255,.18)}
+.node.hit{border-color:var(--green);box-shadow:0 0 0 4px rgba(76,209,138,.18)}
+.node.miss{border-color:var(--red);box-shadow:0 0 0 4px rgba(255,107,107,.15)}
+.arr{width:40px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:26px;color:#4a5263;transition:.25s}
+.arr.go{color:var(--blue)}
+.arr.back{color:var(--green)}
+.log{background:#0e1013;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-family:var(--mono);font-size:13px;min-height:120px;white-space:pre-wrap;line-height:1.65}
+.log .ok{color:var(--green)}.log .err{color:var(--red)}.log .cmd{color:var(--orange)}.log .info{color:#aeb8c8}.log .note{color:var(--cyan)}
+
+/* classpath */
+.cp{display:grid;grid-template-columns:1fr 60px 1.4fr;align-items:center;gap:8px}
+@media (max-width:900px){.cp{grid-template-columns:1fr}}
+.cp-list div{font-family:var(--mono);font-size:13px;background:#181b21;border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:5px 0}
+.cp-list div.found{border-color:var(--green);color:var(--green)}
+
+/* tree */
+.tree{font-family:var(--mono);font-size:14px;line-height:1.9;background:#0e1013;border:1px solid var(--line);border-radius:10px;padding:14px 16px;white-space:pre;overflow:auto}
+.win{color:var(--green);font-weight:700}
+.lose{color:var(--red);text-decoration:line-through;opacity:.8}
+.dim{color:#6f7a8c}
+.new{color:var(--green);background:rgba(76,209,138,.12);border-radius:4px}
+
+/* scope */
+.stages{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+.stage{background:var(--panel2);border:2px solid var(--line);border-radius:12px;padding:14px;text-align:center;transition:.25s;min-height:132px}
+.stage .jar{display:inline-block;margin-top:10px;padding:4px 12px;border-radius:8px;background:#21344d;border:1px solid var(--blue);font-family:var(--mono);font-size:13px;transition:.25s}
+.stage.off{opacity:.45}
+.stage.off .jar{visibility:hidden}
+.stage.on{border-color:var(--green)}
+
+/* lifecycle */
+.phases{display:flex;align-items:center;gap:6px;margin:14px 0}
+.phase{flex:1 1 0;min-width:0;text-align:center;line-height:1.3;padding:8px 6px}
+.phase small{display:block;color:var(--muted);font-size:12px}
+.phase.run{border-color:var(--blue);box-shadow:0 0 0 4px rgba(90,169,255,.2)}
+.phase.done{border-color:var(--green);background:#1b3326}
+.phase.fail{border-color:var(--red);background:#3a1c1c}
+.phase.skip{border-style:dashed;opacity:.7}
+.ph-arrow{color:#556;font-size:20px}
+.ph-sep{width:10px;flex-shrink:0}
+@media (max-width:700px){.phases{flex-wrap:wrap}.phase{flex:0 0 auto;min-width:90px}}
+.lc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(440px,1fr));gap:14px}
+@media (max-width:900px){.lc-grid{grid-template-columns:1fr}}
+.lc-grid .log{min-height:330px;max-height:420px;overflow:auto}
+.lc-grid .tree{min-height:330px;font-size:13px;line-height:1.75}
+.opts label{margin-right:18px;color:#c9d1dd;cursor:pointer;font-size:14px}
+
+/* multi module */
+#mm .agg,#mm .inh,#mm .dep{opacity:.08;transition:.3s}
+#mm.s-agg .agg,#mm.s-all .agg{opacity:1}
+#mm.s-inh .inh,#mm.s-all .inh{opacity:1}
+#mm.s-dep .dep,#mm.s-all .dep{opacity:1}
+
+/* timeline */
+.timeline{display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:0;margin:14px 0}
+@media (max-width:900px){.timeline{grid-template-columns:1fr}}
+.tl-col{background:var(--panel);border:1px solid var(--line);padding:16px}
+.tl-col:first-child{border-radius:14px 0 0 14px}
+.tl-col:last-child{border-radius:0 14px 14px 0}
+.tl-col.maven{background:#1d2533;border-color:var(--blue)}
+.tl-h{font-weight:700;margin-bottom:8px}
+.tl-col.maven .tl-h{color:var(--blue)}
+.tl-col ol{margin:0;padding-left:20px}
+
+/* steps */
+.steps{counter-reset:s}
+.step{position:relative;padding:12px 16px 12px 60px;background:var(--panel);border:1px solid var(--line);border-radius:12px;margin:10px 0}
+.step::before{counter-increment:s;content:counter(s);position:absolute;left:14px;top:12px;width:32px;height:32px;border-radius:50%;background:#21344d;color:var(--blue);display:flex;align-items:center;justify-content:center;font-weight:700}
+.step b{color:#fff}
+.once{font-size:12px;color:var(--orange);border:1px solid var(--orange);border-radius:6px;padding:0 6px;margin-left:6px}
+
+.summary li{margin:10px 0;font-size:17px}
+.summary li b{color:var(--orange)}
+footer{color:var(--muted);font-size:13px;margin-top:40px;text-align:center}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">Maven <span>心智模型</span></div>
+  <a href="#s0">0 · 先看结论</a>
+  <a href="#s1">1 · 用前端类比</a>
+  <a href="#s2">2 · 总地图（最重要）</a>
+  <a href="#s3">3 · Maven 管到哪一层</a>
+  <a href="#s4">4 · pom.xml 拆解</a>
+  <a href="#s5">5 · ① 依赖管理</a>
+  <a class="sub" href="#s5-1">坐标</a>
+  <a class="sub" href="#s5-2">仓库查找（模拟器）</a>
+  <a class="sub" href="#s5-3">classpath</a>
+  <a class="sub" href="#s5-4">传递与冲突</a>
+  <a class="sub" href="#s5-5">scope 范围</a>
+  <a class="sub" href="#s5-6">排除依赖</a>
+  <a href="#s6">6 · ② 构建与生命周期</a>
+  <a href="#s7">7 · ③ 多模块</a>
+  <a href="#s8">8 · Maven 改了什么</a>
+  <a href="#s9">9 · 上手流程</a>
+  <a href="#s10">10 · 命令与报错</a>
+  <a href="#s11">11 · 五句话总结</a>
+</nav>
+
+<main>
+
+<!-- ============ 0 ============ -->
+<section id="s0">
+  <span class="pill">Java 后端入门</span><span class="pill">只讲够用的</span>
+  <h1>Maven：Java 项目的「采购员 + 流水线」</h1>
+  <p class="lead">先建立框架，再学细节。Maven 只负责三件事，记住它们，后面每个知识点都能找到位置。</p>
+  <div class="hero">
+    <div class="card"><div class="big">📄</div><h4 class="hl-o">说明书 pom.xml</h4>我是谁（坐标）、我要什么（依赖）、怎么造（插件 / 属性）</div>
+    <div class="card"><div class="big">🚚</div><h4 class="hl-b">① 依赖管理 · 进货</h4>按坐标去仓库拿 jar 包，放到 classpath 上，让你的代码能 <code>import</code></div>
+    <div class="card"><div class="big">🏭</div><h4 class="hl-g">② 构建 · 加工出厂</h4>按生命周期调用插件：<code>.java → .class → .jar</code></div>
+  </div>
+  <p class="muted" style="margin-top:14px">③ 多模块（聚合、继承）不是新功能，它把 ① 和 ② 扩展到很多个模块上。</p>
+</section>
+
+<!-- ============ 1 ============ -->
+<section id="s1">
+  <h2><span class="no">1</span>用你熟悉的前端类比</h2>
+  <p>Maven 大致相当于 <b>npm（管依赖）+ vite / webpack（管构建）</b> 合在一起。</p>
+  <table>
+    <tr><th>前端</th><th>Maven</th><th>说明</th></tr>
+    <tr><td><code>package.json</code></td><td><code>pom.xml</code></td><td>描述项目和依赖</td></tr>
+    <tr><td><code>"lodash": "^4.17.21"</code></td><td>坐标 <code>groupId : artifactId : version</code></td><td>指定一个库</td></tr>
+    <tr><td>npm registry</td><td>中央仓库</td><td>网上的大仓库</td></tr>
+    <tr><td>npmmirror 淘宝镜像</td><td>阿里云镜像（settings.xml 里配置）</td><td>国内下载更快</td></tr>
+    <tr><td><code>node_modules/</code>（每个项目一份）</td><td><code>~/.m2/repository</code>（<b>整台电脑共用一份</b>）</td><td>⚠️ 这是最大的不同：项目目录里看不到 jar 包</td></tr>
+    <tr><td><code>devDependencies</code></td><td><code>&lt;scope&gt;test / provided&lt;/scope&gt;</code></td><td>只在开发、测试时使用</td></tr>
+    <tr><td><code>npm run build</code></td><td><code>mvn package</code></td><td>构建打包</td></tr>
+    <tr><td><code>dist/</code></td><td><code>target/xxx.jar</code></td><td>产物</td></tr>
+    <tr><td>monorepo / workspaces</td><td>聚合 + 继承</td><td>管理多个子项目</td></tr>
+  </table>
+  <div class="tip">差别：前端打包是把代码<b>压缩合并</b>成浏览器能运行的 html / css / js；Java 打包是把源码<b>编译</b>成 JVM 能运行的字节码（<code>.class</code>），再压缩成 jar。两者的目的相同：<b>开发时用工具，部署时只交付产物</b>。</div>
+</section>
+
+<!-- ============ 2 ============ -->
+<section id="s2">
+  <h2><span class="no">2</span>总地图：一份说明书 · 两条主线 · 一个闭环</h2>
+  <p>这张图是整个教程的骨架。后面每一节都会标明它对应图上的哪一块。</p>
+  <div class="figure">
+  <svg viewBox="0 0 1000 570" role="img" aria-label="Maven 总地图">
+    <defs>
+      <marker id="m-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8a93a3"/></marker>
+      <marker id="m-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5aa9ff"/></marker>
+      <marker id="m-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4cd18a"/></marker>
+      <marker id="m-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b78cff"/></marker>
+    </defs>
+    <!-- pom -->
+    <rect x="370" y="14" width="260" height="118" rx="12" fill="#2b2216" stroke="#ffb454" stroke-width="2"/>
+    <text x="500" y="44" class="tb c">📄 pom.xml · 说明书</text>
+    <text x="500" y="72" class="t c">我是谁：坐标 g : a : v</text>
+    <text x="500" y="94" class="t c">我要什么：&lt;dependencies&gt;</text>
+    <text x="500" y="116" class="t c">怎么造：&lt;properties&gt; &lt;build&gt;</text>
+    <line x1="430" y1="132" x2="250" y2="182" stroke="#8a93a3" stroke-width="2" marker-end="url(#m-gray)"/>
+    <line x1="570" y1="132" x2="750" y2="182" stroke="#8a93a3" stroke-width="2" marker-end="url(#m-gray)"/>
+    <text x="500" y="166" class="tm c">Maven 读取说明书</text>
+
+    <!-- left box -->
+    <rect x="40" y="186" width="400" height="150" rx="14" fill="#18222f" stroke="#5aa9ff" stroke-width="2"/>
+    <text x="240" y="216" class="tb c" style="fill:#5aa9ff">① 依赖管理 · 进货</text>
+    <rect x="62" y="248" width="92" height="42" rx="8" fill="#232730" stroke="#353b47"/><text x="108" y="274" class="t c">坐标</text>
+    <rect x="186" y="248" width="92" height="42" rx="8" fill="#232730" stroke="#353b47"/><text x="232" y="274" class="t c">仓库</text>
+    <rect x="310" y="248" width="110" height="42" rx="8" fill="#232730" stroke="#5aa9ff"/><text x="365" y="274" class="t c">classpath</text>
+    <line x1="154" y1="269" x2="184" y2="269" stroke="#5aa9ff" stroke-width="2" marker-end="url(#m-blue)"/>
+    <line x1="278" y1="269" x2="308" y2="269" stroke="#5aa9ff" stroke-width="2" marker-end="url(#m-blue)"/>
+    <text x="240" y="318" class="tm c">按坐标找 jar → 放到「类的查找清单」上</text>
+
+    <!-- right box -->
+    <rect x="560" y="186" width="400" height="150" rx="14" fill="#16261e" stroke="#4cd18a" stroke-width="2"/>
+    <text x="760" y="216" class="tb c" style="fill:#4cd18a">② 构建 · 加工出厂</text>
+    <rect x="582" y="248" width="92" height="42" rx="8" fill="#232730" stroke="#353b47"/><text x="628" y="274" class="t c">.java</text>
+    <rect x="706" y="248" width="92" height="42" rx="8" fill="#232730" stroke="#353b47"/><text x="752" y="274" class="t c">.class</text>
+    <rect x="830" y="248" width="110" height="42" rx="8" fill="#232730" stroke="#4cd18a"/><text x="885" y="274" class="t c">.jar</text>
+    <line x1="674" y1="269" x2="704" y2="269" stroke="#4cd18a" stroke-width="2" marker-end="url(#m-green)"/>
+    <line x1="798" y1="269" x2="828" y2="269" stroke="#4cd18a" stroke-width="2" marker-end="url(#m-green)"/>
+    <text x="760" y="318" class="tm c">生命周期调用插件：编译 → 测试 → 打包</text>
+
+    <!-- link -->
+    <line x1="440" y1="269" x2="558" y2="269" stroke="#5aa9ff" stroke-width="2.5" marker-end="url(#m-blue)"/>
+    <text x="500" y="258" class="tm c">编译时要用</text>
+
+    <!-- repos -->
+    <line x1="170" y1="336" x2="110" y2="406" stroke="#5aa9ff" stroke-width="2" marker-end="url(#m-blue)"/>
+    <text x="190" y="380" class="tm">先查本地，没有再上网</text>
+    <g>
+      <path d="M40,424 V484 A60,12 0 0 0 160,484 V424" fill="#232730" stroke="#5aa9ff" stroke-width="2"/>
+      <ellipse cx="100" cy="424" rx="60" ry="12" fill="#2a303b" stroke="#5aa9ff" stroke-width="2"/>
+      <text x="100" y="458" class="t c">本地仓库</text><text x="100" y="478" class="tm c">~/.m2</text>
+    </g>
+    <g>
+      <path d="M200,424 V484 A60,12 0 0 0 320,484 V424" fill="#232730" stroke="#8a93a3" stroke-width="1.5"/>
+      <ellipse cx="260" cy="424" rx="60" ry="12" fill="#2a303b" stroke="#8a93a3" stroke-width="1.5"/>
+      <text x="260" y="458" class="t c">镜像 / 私服</text><text x="260" y="478" class="tm c">阿里云</text>
+    </g>
+    <g>
+      <path d="M360,424 V484 A60,12 0 0 0 480,484 V424" fill="#232730" stroke="#8a93a3" stroke-width="1.5"/>
+      <ellipse cx="420" cy="424" rx="60" ry="12" fill="#2a303b" stroke="#8a93a3" stroke-width="1.5"/>
+      <text x="420" y="458" class="t c">中央仓库</text><text x="420" y="478" class="tm c">国外 · 全世界的 jar</text>
+    </g>
+    <line x1="162" y1="455" x2="198" y2="455" stroke="#8a93a3" stroke-width="1.5" stroke-dasharray="4 3" marker-start="url(#m-gray)" marker-end="url(#m-gray)"/>
+    <line x1="322" y1="455" x2="358" y2="455" stroke="#8a93a3" stroke-width="1.5" stroke-dasharray="4 3" marker-start="url(#m-gray)" marker-end="url(#m-gray)"/>
+
+    <!-- output -->
+    <line x1="860" y1="336" x2="820" y2="406" stroke="#4cd18a" stroke-width="2" marker-end="url(#m-green)"/>
+    <rect x="690" y="410" width="250" height="80" rx="12" fill="#241d33" stroke="#b78cff" stroke-width="2"/>
+    <text x="815" y="443" class="t c" style="font-family:Consolas,monospace">target/demo-1.0.jar</text>
+    <text x="815" y="468" class="tm c">产物：自己也有坐标</text>
+
+    <!-- loop -->
+    <path d="M815,490 V540 H100 V498" fill="none" stroke="#b78cff" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#m-purple)"/>
+    <text x="458" y="532" class="t c" style="fill:#b78cff">mvn install：你的 jar 也进入仓库 → 其他项目可以依赖它（闭环）</text>
+  </svg>
+  <div class="caption">图：Maven 总地图。③ 多模块 = 同时有 N 个这样的模块，让它们一起构建、共享配置。</div>
+  </div>
+  <div class="remember"><b>记住：</b>在 Maven 里，<b>所有东西都是带坐标的构件（artifact）</b>。lombok、Spring 是，你自己的项目打出来的 jar 也是。你的项目一边按坐标<b>消费</b>别人的 jar，一边<b>产出</b>自己的 jar。坐标、仓库、install、<code>&lt;parent&gt;</code> 本质上都是「按坐标去仓库找东西」。</div>
+</section>
+
+<!-- ============ 3 ============ -->
+<section id="s3">
+  <h2><span class="no">3</span>Maven 管到你项目的哪一层？</h2>
+  <p>你原有的理解是：<code>project → module → package → class →（运行时）对象</code>。Maven 只管其中<b class="hl-o">橙色的 module 层</b>：</p>
+  <div class="nest">
+    <div class="lbl">Project 工程（IDEA 的窗口 / 文件夹，Maven 不关心）</div>
+    <div class="grid g2">
+      <div class="nest module">
+        <div class="lbl">Module 模块 <span class="badge">1 个 pom.xml · 1 个坐标 · 产出 1 个 jar</span></div>
+        <div class="nest pkg"><div class="lbl">package com.itheima.controller</div><span class="cls">UserController</span><span class="cls">DeptController</span></div>
+        <div class="nest pkg" style="margin-top:8px"><div class="lbl">package com.itheima.service</div><span class="cls">UserService</span></div>
+      </div>
+      <div class="nest module">
+        <div class="lbl">Module 模块 <span class="badge">1 个 pom.xml · 1 个坐标 · 产出 1 个 jar</span></div>
+        <div class="nest pkg"><div class="lbl">package com.itheima.pojo</div><span class="cls">User</span><span class="cls">Dept</span></div>
+        <div class="nest pkg" style="margin-top:8px"><div class="lbl">package com.itheima.utils</div><span class="cls">JwtUtils</span></div>
+      </div>
+    </div>
+  </div>
+  <p class="muted">package、class、对象属于 Java 语言和 JVM 运行时，Maven 基本不管。在 Maven 眼里，<b>一个模块 = 一个 pom.xml = 一个坐标 = 一个 jar</b>。</p>
+
+  <div class="grid g2">
+    <div class="card"><b>🏠 Spring Boot 三层架构</b><br>相当于<b>房子内部的房间布局</b>：Controller、Service、Mapper 怎么分工。<br><span class="muted">→ 属于代码内部的事</span></div>
+    <div class="card"><b>👷 Maven</b><br>相当于<b>施工队 + 建材采购 + 物流</b>：材料从哪来、怎么施工、怎么交付。<br><span class="muted">→ 属于代码外部的事</span></div>
+  </div>
+
+  <h3>约定的目录结构：Maven 靠它知道「料在哪、货放哪」</h3>
+  <div class="codegrid">
+<div class="tree">demo/
+├─ <span class="hl-o">pom.xml</span>              <span class="dim">← 说明书</span>
+├─ src/
+│  ├─ main/
+│  │  ├─ <span class="hl-b">java/</span>          <span class="dim">← 业务源码（会打进 jar）</span>
+│  │  └─ <span class="hl-b">resources/</span>     <span class="dim">← 配置文件（会打进 jar）</span>
+│  └─ test/
+│     └─ <span class="hl-c">java/</span>          <span class="dim">← 测试代码（不打进 jar）</span>
+└─ <span class="hl-g">target/</span>              <span class="dim">← Maven 的输出（随时可删）</span></div>
+    <div class="card" style="margin:0">
+      <b>约定优于配置</b><br>
+      目录是<b>固定</b>的，所以 pom.xml 里不用写「源码在哪」「产物放哪」。Maven 默认就知道。<br><br>
+      <span class="hl-g">target/</span> 就像前端的 <code>dist/</code>：它是生成出来的，删了重新构建就会再出现，<b>不要在里面改代码</b>，也不用提交到 git。
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4 ============ -->
+<section id="s4">
+  <h2><span class="no">4</span>pom.xml 拆解：说明书里写了什么</h2>
+  <p>把鼠标移到（或点击）左侧代码的每一块上，右边会解释它的作用，以及它对应总地图的哪个位置。这是一个典型的 Spring Boot 项目 pom。</p>
+  <div class="pom-wrap">
+<pre><span class="seg" data-k="head">&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;project xmlns="http://maven.apache.org/POM/4.0.0"&gt;
+    &lt;modelVersion&gt;4.0.0&lt;/modelVersion&gt;</span><span class="seg" data-k="parent">    &lt;parent&gt;
+        &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+        &lt;artifactId&gt;spring-boot-starter-parent&lt;/artifactId&gt;
+        &lt;version&gt;3.5.0&lt;/version&gt;
+    &lt;/parent&gt;</span><span class="seg" data-k="coord">    &lt;groupId&gt;com.itheima&lt;/groupId&gt;
+    &lt;artifactId&gt;demo&lt;/artifactId&gt;
+    &lt;version&gt;1.0-SNAPSHOT&lt;/version&gt;</span><span class="seg" data-k="packaging">    &lt;packaging&gt;jar&lt;/packaging&gt;</span><span class="seg" data-k="props">    &lt;properties&gt;
+        &lt;java.version&gt;21&lt;/java.version&gt;
+        &lt;project.build.sourceEncoding&gt;UTF-8&lt;/project.build.sourceEncoding&gt;
+    &lt;/properties&gt;</span><span class="seg" data-k="deps">    &lt;dependencies&gt;
+        &lt;dependency&gt;
+            &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+            &lt;artifactId&gt;spring-boot-starter-web&lt;/artifactId&gt;
+        &lt;/dependency&gt;
+        &lt;dependency&gt;
+            &lt;groupId&gt;org.projectlombok&lt;/groupId&gt;
+            &lt;artifactId&gt;lombok&lt;/artifactId&gt;
+            &lt;scope&gt;provided&lt;/scope&gt;
+        &lt;/dependency&gt;
+        &lt;dependency&gt;
+            &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+            &lt;artifactId&gt;spring-boot-starter-test&lt;/artifactId&gt;
+            &lt;scope&gt;test&lt;/scope&gt;
+        &lt;/dependency&gt;
+    &lt;/dependencies&gt;</span><span class="seg" data-k="build">    &lt;build&gt;
+        &lt;plugins&gt;
+            &lt;plugin&gt;
+                &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+                &lt;artifactId&gt;spring-boot-maven-plugin&lt;/artifactId&gt;
+            &lt;/plugin&gt;
+        &lt;/plugins&gt;
+    &lt;/build&gt;</span><span class="seg" data-k="head">&lt;/project&gt;</span></pre>
+    <div class="card pom-panel" id="pomPanel"><h4>← 指向左边任意一块</h4><p class="muted">一共 7 块，对应 Maven 的三件事：说明书（我是谁）、依赖管理（我要什么）、构建（怎么造）。</p></div>
+  </div>
+</section>
+
+<!-- ============ 5 ============ -->
+<section id="s5">
+  <h2><span class="no">5</span>① 依赖管理：进货</h2>
+  <div class="remember"><b>本节的主线：</b>依赖管理的所有知识点，都在回答同一个问题：<b>最终有哪些 jar、哪个版本、在哪个阶段出现在 classpath 上？</b></div>
+
+  <h3 id="s5-1">5.1 坐标：jar 在 Maven 世界里的唯一地址</h3>
+  <div class="card coord">
+    <span class="g">org.projectlombok</span> : <span class="a">lombok</span> : <span class="v">1.18.38</span><br>
+    <span class="arrow">⬇ 直接对应本地仓库里的文件夹路径 ⬇</span><br>
+    <span style="font-size:15px">C:\Users\19425\.m2\repository\<span class="g">org\projectlombok</span>\<span class="a">lombok</span>\<span class="v">1.18.38</span>\lombok-1.18.38.jar</span>
+  </div>
+  <table>
+    <tr><th>部分</th><th>含义</th><th>类比</th></tr>
+    <tr><td class="hl-b">groupId</td><td>组织，通常是域名倒写</td><td>省 / 市</td></tr>
+    <tr><td class="hl-g">artifactId</td><td>项目 / 库的名字</td><td>街道门牌</td></tr>
+    <tr><td class="hl-o">version</td><td>版本；带 <code>-SNAPSHOT</code> 表示开发中的快照版</td><td>第几期</td></tr>
+  </table>
+  <p>坐标去哪找？<b>https://mvnrepository.com</b> 搜索库名，选择版本，复制 <code>&lt;dependency&gt;</code> 代码块即可。</p>
+
+  <h3 id="s5-2">5.2 仓库查找：Maven 怎么拿到 jar（可以点的模拟器）</h3>
+  <div class="flow">
+    <div class="node" id="n-proj">📄 你的项目<small>pom.xml 写了坐标</small></div>
+    <div class="arr" id="a1">→</div>
+    <div class="node" id="n-local">🗄️ 本地仓库<small>C:\Users\19425\.m2</small></div>
+    <div class="arr" id="a2">→</div>
+    <div class="node" id="n-mirror">☁️ 阿里云镜像<small>settings.xml 配置的 mirror</small></div>
+    <div class="arr" id="a3">⇢</div>
+    <div class="node" id="n-central">🌍 中央仓库<small>镜像从这里同步数据</small></div>
+  </div>
+  <div class="btns">
+    <button onclick="repoRun('lombok')">需要 lombok 1.18.38</button>
+    <button onclick="repoRun('fastjson')">需要 fastjson2 2.0.53</button>
+    <button onclick="repoRun('wrong')">坐标写错：lombok 9.9.9</button>
+    <button onclick="repoReset()">🧹 清空本地仓库（模拟换新电脑）</button>
+  </div>
+  <div class="log" id="repoLog"><span class="info">点上面的按钮看 Maven 是怎么进货的。提示：fastjson2 第一次点会从网上下载，第二次点会直接从本地拿。</span></div>
+  <div class="tip"><b>在 IDEA 里对应的操作：</b>改完 pom 后点 Maven 刷新按钮（或 <code>Ctrl+Shift+O</code>），就是触发上面的流程。<code>settings.xml</code> 里的本地仓库路径和阿里云镜像，配置一次就够了。</div>
+
+  <h3 id="s5-3">5.3 classpath：Java 找类的清单</h3>
+  <p>这是很多教程略过、但对理解最关键的概念。<b>javac（编译）和 JVM（运行）找类时，只在 classpath 这张清单上找。</b>Maven 依赖管理的最终结果，就是生成这张清单。</p>
+  <div class="cp card">
+    <div><pre style="margin:0">import lombok.Data;
+import org.springframework...;
+
+@Data
+public class User { ... }</pre><div class="muted" style="font-size:13px">你的代码要用 <code>lombok.Data</code></div></div>
+    <div style="text-align:center;font-size:28px;color:var(--blue)">→</div>
+    <div class="cp-list">
+      <div class="muted" style="border:none;background:none;padding:0 2px">classpath 清单（逐个查找）：</div>
+      <div>target/classes/ <span class="dim">（你自己的类）</span></div>
+      <div class="found">~/.m2/…/lombok-1.18.38.jar ✔ 找到 lombok/Data.class</div>
+      <div>~/.m2/…/spring-web-6.x.jar</div>
+      <div>~/.m2/…/spring-core-6.x.jar <span class="dim">…</span></div>
+    </div>
+  </div>
+  <p>IDEA 左侧项目树里的 <b>External Libraries</b> 显示的就是这张清单。代码<b>报红、提示找不到类</b>，意思是清单里没有这个 jar。去 pom 里加上依赖并刷新就能解决。</p>
+
+  <h3 id="s5-4">5.4 依赖传递与冲突：清单上的 jar 是一棵树</h3>
+  <div class="btns" id="treeBtns">
+    <button data-t="t1" class="sel">依赖传递</button>
+    <button data-t="t2">冲突①：路径短的优先</button>
+    <button data-t="t3">冲突②：同层先声明优先</button>
+    <button data-t="t4">冲突③：自己直接写的最优先</button>
+  </div>
+  <div class="tree" id="treeView"></div>
+  <p id="treeNote" class="muted"></p>
+  <div class="tip"><b>实战只需要两招：</b>① 用 <code>mvn dependency:tree</code>（或 IDEA Maven 面板里展开 Dependencies）查看<b>实际生效</b>的是哪个版本；② 想要哪个版本，就<b>在自己的 pom 里直接写上它</b>（直接依赖路径最短，一定会被选中）。</div>
+
+  <h3 id="s5-5">5.5 scope：jar 在哪个阶段出现在清单上</h3>
+  <div class="btns" id="scopeBtns">
+    <button data-s="compile" class="sel">compile（默认）</button>
+    <button data-s="provided">provided</button>
+    <button data-s="runtime">runtime</button>
+    <button data-s="test">test</button>
+  </div>
+  <div class="stages">
+    <div class="stage" id="st0"><b>编译 src/main</b><div class="muted" style="font-size:13px">写业务代码时能 import 吗？</div><span class="jar">📦 jar</span></div>
+    <div class="stage" id="st1"><b>测试 src/test</b><div class="muted" style="font-size:13px">测试代码里能用吗？</div><span class="jar">📦 jar</span></div>
+    <div class="stage" id="st2"><b>运行 / 打进最终 jar</b><div class="muted" style="font-size:13px">部署到服务器时会带上吗？</div><span class="jar">📦 jar</span></div>
+  </div>
+  <p id="scopeNote" class="card"></p>
+  <p class="muted">日常只需记住：<b>不写 scope 就是 compile</b>；测试框架用 <code>test</code>；lombok 用 <code>provided</code>（或 <code>&lt;optional&gt;true&lt;/optional&gt;</code>）；MySQL 驱动可以用 <code>runtime</code>。</p>
+
+  <h3 id="s5-6">5.6 排除依赖：手动剪掉树上的一枝</h3>
+  <div class="codegrid">
+<pre>&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-starter-web&lt;/artifactId&gt;
+    <span class="hl-r">&lt;exclusions&gt;
+        &lt;exclusion&gt;
+            &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+            &lt;artifactId&gt;spring-boot-starter-tomcat&lt;/artifactId&gt;
+        &lt;/exclusion&gt;
+    &lt;/exclusions&gt;</span>
+&lt;/dependency&gt;</pre>
+<div class="tree" style="margin:10px 0">myapp
+└─ spring-boot-starter-web
+   ├─ spring-web
+   ├─ spring-webmvc
+   └─ <span class="lose">spring-boot-starter-tomcat</span>  <span class="hl-r">✂ 剪掉</span>
+<span class="dim">不写版本号：排除的是这个库的所有版本</span></div>
+  </div>
+  <p class="muted">使用场景：想换成另一个实现（例如把 tomcat 换成 undertow），或者某个间接依赖和别的依赖冲突。入门阶段很少用到。</p>
+</section>
+
+<!-- ============ 6 ============ -->
+<section id="s6">
+  <h2><span class="no">6</span>② 构建：生命周期 + 插件</h2>
+  <p><b>生命周期</b>是一串固定顺序的阶段（相当于工序），<b>插件</b>是每道工序上真正干活的人。点击任意阶段，看看会发生什么：</p>
+  <div class="phases" id="phases">
+    <button class="phase" data-p="clean">clean<small>清理 target</small></button>
+    <span class="ph-sep"></span>
+    <button class="phase" data-p="compile">compile<small>编译</small></button><span class="ph-arrow">→</span>
+    <button class="phase" data-p="test">test<small>测试</small></button><span class="ph-arrow">→</span>
+    <button class="phase" data-p="package">package<small>打包</small></button><span class="ph-arrow">→</span>
+    <button class="phase" data-p="install">install<small>装进本地仓库</small></button><span class="ph-arrow">→</span>
+    <button class="phase" disabled title="发布到公司私服，入门用不到">deploy<small>发布到私服</small></button>
+  </div>
+  <div class="opts">
+    <label><input type="checkbox" id="optSkip"> 加 <code>-DskipTests</code>（跳过测试）</label>
+    <label><input type="checkbox" id="optFail"> 让一个测试失败</label>
+  </div>
+  <div class="lc-grid" style="margin-top:12px">
+    <div class="log" id="console"><span class="info">← 点一个阶段，例如 package</span></div>
+    <div class="tree" id="ftree"></div>
+  </div>
+  <div class="remember"><b>记住两点：</b>① <b>执行某个阶段时，它前面的阶段都会自动执行</b>，所以 <code>mvn package</code> = 编译 + 测试 + 打包；测试失败的话，打包就不会进行。② 控制台里每个 <code>--- xxx-plugin:yyy ---</code> 就是一个插件在干活，<b>阶段只是名字，插件才是实际执行的</b>。</div>
+  <div class="tip"><b>IDEA 对应：</b>右侧 Maven 面板 → Lifecycle → 双击 <code>package</code>，等同于在终端里输入 <code>mvn package</code>。<code>clean</code> 和其他阶段相互独立，常一起使用：<code>mvn clean package</code>（先清空再重新构建，避免旧文件残留）。</div>
+</section>
+
+<!-- ============ 7 ============ -->
+<section id="s7">
+  <h2><span class="no">7</span>③ 多模块：把 ①② 扩展到 N 个模块</h2>
+  <p>真实项目通常会拆成多个模块。多模块只涉及三种关系，点按钮分别查看：</p>
+  <div class="btns" id="mmBtns">
+    <button data-m="s-agg">聚合（一起构建）</button>
+    <button data-m="s-inh">继承（共享配置）</button>
+    <button data-m="s-dep">模块间依赖</button>
+    <button data-m="s-all" class="sel">全部</button>
+  </div>
+  <div class="figure">
+  <svg id="mm" class="s-all" viewBox="0 0 900 400">
+    <defs>
+      <marker id="m-or" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#ffb454"/></marker>
+      <marker id="m-cy" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4fd6e0"/></marker>
+      <marker id="m-pu" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b78cff"/></marker>
+    </defs>
+    <rect x="330" y="16" width="240" height="96" rx="12" fill="#2b2216" stroke="#ffb454" stroke-width="2"/>
+    <text x="450" y="46" class="tb c">demo-parent</text>
+    <text x="450" y="72" class="tm c">&lt;packaging&gt;pom&lt;/packaging&gt;</text>
+    <text x="450" y="94" class="tm c">只管配置，不写业务代码</text>
+
+    <rect x="60" y="232" width="200" height="86" rx="12" fill="#232730" stroke="#8a93a3"/>
+    <text x="160" y="266" class="tb c">demo-pojo</text><text x="160" y="292" class="tm c">实体类 User、Dept</text>
+    <rect x="350" y="232" width="200" height="86" rx="12" fill="#232730" stroke="#8a93a3"/>
+    <text x="450" y="266" class="tb c">demo-utils</text><text x="450" y="292" class="tm c">工具类 JwtUtils</text>
+    <rect x="640" y="232" width="200" height="86" rx="12" fill="#232730" stroke="#8a93a3"/>
+    <text x="740" y="266" class="tb c">demo-web</text><text x="740" y="292" class="tm c">Controller/Service/Mapper</text>
+
+    <g class="agg">
+      <line x1="400" y1="112" x2="170" y2="228" stroke="#ffb454" stroke-width="2.5" marker-end="url(#m-or)"/>
+      <line x1="430" y1="112" x2="430" y2="228" stroke="#ffb454" stroke-width="2.5" marker-end="url(#m-or)"/>
+      <line x1="460" y1="112" x2="700" y2="228" stroke="#ffb454" stroke-width="2.5" marker-end="url(#m-or)"/>
+      <text x="20" y="150" class="t" style="fill:#ffb454">聚合 &lt;modules&gt;</text>
+      <text x="20" y="170" class="tm">父：我替你们一起构建</text>
+    </g>
+    <g class="inh">
+      <path d="M210,232 Q240,120 328,80" fill="none" stroke="#4fd6e0" stroke-width="2.5" stroke-dasharray="7 5" marker-end="url(#m-cy)"/>
+      <line x1="470" y1="232" x2="470" y2="116" stroke="#4fd6e0" stroke-width="2.5" stroke-dasharray="7 5" marker-end="url(#m-cy)"/>
+      <path d="M690,232 Q660,120 572,80" fill="none" stroke="#4fd6e0" stroke-width="2.5" stroke-dasharray="7 5" marker-end="url(#m-cy)"/>
+      <text x="745" y="150" class="t" style="fill:#4fd6e0">继承 &lt;parent&gt;</text>
+      <text x="745" y="170" class="tm">子：我用你的版本和配置</text>
+    </g>
+    <g class="dep">
+      <path d="M740,318 V352 H160 V322" fill="none" stroke="#b78cff" stroke-width="2.5" marker-end="url(#m-pu)"/>
+      <path d="M450,352 V322" fill="none" stroke="#b78cff" stroke-width="2.5" marker-end="url(#m-pu)"/>
+      <text x="450" y="382" class="t c" style="fill:#b78cff">模块间依赖：web 在 &lt;dependencies&gt; 里写 pojo、utils 的坐标</text>
+    </g>
+  </svg>
+  </div>
+
+  <table>
+    <tr><th>关系</th><th>写在哪</th><th>解决什么问题</th><th>扩展了哪条主线</th></tr>
+    <tr><td class="hl-o">聚合</td><td>父 pom：<code>&lt;modules&gt;</code></td><td>20 个模块不用逐个点 package，在父模块执行一次就够</td><td>② 构建</td></tr>
+    <tr><td class="hl-c">继承</td><td>子 pom：<code>&lt;parent&gt;</code></td><td>JDK 版本、依赖版本统一管理，不用每个模块重复写</td><td>① 依赖 + 配置</td></tr>
+    <tr><td class="hl-p">模块间依赖</td><td>子 pom：<code>&lt;dependency&gt;</code></td><td>web 模块要用 pojo 模块里的类</td><td>① 依赖（和引入 lombok 完全一样）</td></tr>
+  </table>
+  <p class="muted">实际项目里，同一个父 pom 通常<b>既做聚合又被继承</b>，所以容易把两者混在一起。区分方法：箭头方向不同。聚合是父指向子，继承是子指向父。</p>
+
+  <h3>父 pom 里最容易混淆的一对</h3>
+  <div class="grid g2">
+    <div class="card"><b class="hl-g">&lt;dependencies&gt;</b> —— 直接上菜<br>父 pom 里写的依赖，<b>所有子模块自动拥有</b>，子模块不需要写。<br><span class="muted">适合：lombok 这种每个模块都要的。</span></div>
+    <div class="card"><b class="hl-b">&lt;dependencyManagement&gt;</b> —— 价目表<br>只<b>规定版本号</b>，不会引入任何 jar。子模块<b>自己写了坐标才会引入</b>，并且<b>可以不写 version</b>，版本由父 pom 决定。<br><span class="muted">适合：只有部分模块用的库，比如 jjwt。</span></div>
+  </div>
+  <div class="codegrid">
+<pre><span class="cm">&lt;!-- 父 pom：demo-parent/pom.xml --&gt;</span>
+&lt;packaging&gt;pom&lt;/packaging&gt;
+<span class="hl-o">&lt;modules&gt;</span>                      <span class="cm">&lt;!-- 聚合 --&gt;</span>
+    &lt;module&gt;demo-pojo&lt;/module&gt;
+    &lt;module&gt;demo-utils&lt;/module&gt;
+    &lt;module&gt;demo-web&lt;/module&gt;
+<span class="hl-o">&lt;/modules&gt;</span>
+<span class="hl-b">&lt;dependencyManagement&gt;</span>         <span class="cm">&lt;!-- 价目表 --&gt;</span>
+  &lt;dependencies&gt;
+    &lt;dependency&gt;
+      &lt;groupId&gt;io.jsonwebtoken&lt;/groupId&gt;
+      &lt;artifactId&gt;jjwt&lt;/artifactId&gt;
+      &lt;version&gt;0.9.1&lt;/version&gt;
+    &lt;/dependency&gt;
+  &lt;/dependencies&gt;
+<span class="hl-b">&lt;/dependencyManagement&gt;</span></pre>
+<pre><span class="cm">&lt;!-- 子 pom：demo-utils/pom.xml --&gt;</span>
+<span class="hl-c">&lt;parent&gt;</span>                       <span class="cm">&lt;!-- 继承 --&gt;</span>
+    &lt;groupId&gt;com.itheima&lt;/groupId&gt;
+    &lt;artifactId&gt;demo-parent&lt;/artifactId&gt;
+    &lt;version&gt;1.0-SNAPSHOT&lt;/version&gt;
+<span class="hl-c">&lt;/parent&gt;</span>
+&lt;artifactId&gt;demo-utils&lt;/artifactId&gt;  <span class="cm">&lt;!-- groupId/version 继承父的 --&gt;</span>
+
+&lt;dependencies&gt;
+    &lt;dependency&gt;
+        &lt;groupId&gt;io.jsonwebtoken&lt;/groupId&gt;
+        &lt;artifactId&gt;jjwt&lt;/artifactId&gt;
+        <span class="cm">&lt;!-- 不写 version，用价目表里的 --&gt;</span>
+    &lt;/dependency&gt;
+&lt;/dependencies&gt;</pre>
+  </div>
+</section>
+
+<!-- ============ 8 ============ -->
+<section id="s8">
+  <h2><span class="no">8</span>Maven 到底改了什么？</h2>
+  <p>Maven 只在<b>开发和构建阶段</b>出现，程序在服务器上运行时它已经不参与了，这和 vite 不会被部署到服务器上一样。</p>
+  <div class="timeline">
+    <div class="tl-col"><div class="tl-h">✍️ 写代码（IDEA）</div>写 <code>.java</code>、<code>application.yml</code><br><br><span class="muted">Maven 的作用：让 <code>import</code> 不报红（提供 classpath）</span></div>
+    <div class="tl-col maven"><div class="tl-h">🏭 Maven 的工作时间（你的电脑 / CI）</div>
+      <ol>
+        <li>按 pom 下载 jar → <code>~/.m2</code></li>
+        <li>带着 classpath 调用 javac 编译 → <code>target/classes</code></li>
+        <li>运行 <code>src/test</code> 里的测试</li>
+        <li>压缩成 <code>target/demo.jar</code></li>
+        <li>（可选）install 到本地仓库</li>
+      </ol></div>
+    <div class="tl-col"><div class="tl-h">🚀 服务器运行</div><code>java -jar demo.jar</code><br>JVM 加载 .class → <b>new 对象、调方法</b> → 监听 8080<br><br><span class="muted">这时只需要 JDK + jar，<b>不需要 Maven</b></span></div>
+  </div>
+  <table>
+    <tr><th>对象</th><th>Maven 改了吗</th><th>具体表现</th></tr>
+    <tr><td>你写的 <code>.java</code> 源码</td><td class="hl-g"><b>❌ 不改</b></td><td>一个字都不改。src 目录对 Maven 来说是只读的</td></tr>
+    <tr><td>classpath（代码能 import 谁）</td><td>✅ 改</td><td>加了依赖后，<code>import lombok.Data</code> 不再报红</td></tr>
+    <tr><td><code>~/.m2/repository</code></td><td>✅ 改</td><td>下载来的 jar，以及 install 进去的你自己的 jar</td></tr>
+    <tr><td><code>target/</code></td><td>✅ 改</td><td>.class 文件、测试报告、jar 包</td></tr>
+    <tr><td>程序运行时的行为</td><td>⚠️ 间接影响</td><td>取决于打进去的是<b>哪些 jar、哪个版本</b>：版本选错会报 <code>NoSuchMethodError</code>，scope 设错会报 <code>ClassNotFoundException</code></td></tr>
+  </table>
+  <div class="tip">Lombok 的 <code>@Data</code> 看起来像是「改了代码」，其实是 <b>javac 编译时</b> Lombok 往 <code>.class</code> 里生成了 getter/setter，源码本身没变。Maven 只负责把 Lombok 放到编译时的 classpath 上。</div>
+</section>
+
+<!-- ============ 9 ============ -->
+<section id="s9">
+  <h2><span class="no">9</span>上手流程：从零到 jar 运行</h2>
+  <div class="steps">
+    <div class="step"><b>装好 JDK + Maven，配置 settings.xml</b><span class="once">只做一次</span><br>本地仓库路径 + 阿里云镜像；IDEA → Settings → Build Tools → Maven，指定 Maven 目录和 settings.xml。<span class="muted">（你笔记里已经写得很详细，这部分属于「准备工具」，不是 Maven 的概念）</span></div>
+    <div class="step"><b>新建项目 / 模块</b><br>普通 Java：IDEA → New Module → 选 Maven；Spring Boot：用 Spring Initializr，它会自动生成带 <code>&lt;parent&gt;</code> 的 pom。</div>
+    <div class="step"><b>确认 pom 的「我是谁」</b><br>groupId（如 <code>com.itheima</code>）、artifactId（模块名）、JDK 版本（与你安装的 JDK 一致）。</div>
+    <div class="step"><b>需要库 → 加坐标 → 刷新</b><br>mvnrepository.com 复制坐标 → 粘贴进 <code>&lt;dependencies&gt;</code> → 点 Maven 刷新（<code>Ctrl+Shift+O</code>）→ External Libraries 里出现该库 → 可以 import 了。<br><span class="muted">Spring Boot 项目里 starter 一般<b>不用写版本</b>，parent 已经管理好了。</span></div>
+    <div class="step"><b>写代码</b><br>业务代码放 <code>src/main/java</code>（先建包，再建类），配置放 <code>src/main/resources</code>，测试放 <code>src/test/java</code>。</div>
+    <div class="step"><b>打包</b><br><code>mvn clean package</code>（或 IDEA 里先双击 clean 再双击 package）→ 得到 <code>target/xxx.jar</code>。</div>
+    <div class="step"><b>运行</b><br>Spring Boot 项目：<code>java -jar target/xxx.jar</code>。开发时直接在 IDEA 里运行 main 方法也可以，IDEA 会用 Maven 算好的 classpath。</div>
+  </div>
+</section>
+
+<!-- ============ 10 ============ -->
+<section id="s10">
+  <h2><span class="no">10</span>命令速查 & 报错排查</h2>
+  <h3>常用命令（对应 IDEA Maven 面板）</h3>
+  <table>
+    <tr><th>命令</th><th>作用</th><th>属于哪条主线</th></tr>
+    <tr><td><code>mvn -v</code></td><td>检查 Maven 和 JDK 是否装好</td><td>准备工具</td></tr>
+    <tr><td><code>mvn clean</code></td><td>删除 target/</td><td>② 构建</td></tr>
+    <tr><td><code>mvn compile</code></td><td>只编译</td><td>② 构建</td></tr>
+    <tr><td><code>mvn test</code></td><td>编译 + 运行测试</td><td>② 构建</td></tr>
+    <tr><td><code>mvn clean package</code></td><td>清理后重新打包（最常用）</td><td>② 构建</td></tr>
+    <tr><td><code>mvn clean package -DskipTests</code></td><td>打包但跳过测试</td><td>② 构建</td></tr>
+    <tr><td><code>mvn install</code></td><td>打包并装进本地仓库，供其他项目依赖</td><td>② → 闭环</td></tr>
+    <tr><td><code>mvn dependency:tree</code></td><td>查看依赖树和实际生效的版本</td><td>① 依赖</td></tr>
+  </table>
+
+  <h3>报错排查：先判断属于哪条主线</h3>
+  <table>
+    <tr><th>现象</th><th>原因</th><th>处理</th></tr>
+    <tr><td>pom 改了，代码还是报红</td><td>① IDEA 还没重新读取 pom</td><td>点 Maven 刷新 / <code>Ctrl+Shift+O</code></td></tr>
+    <tr><td>依赖一直下载失败、很慢</td><td>① 镜像没配好，或 IDEA 没使用你的 settings.xml</td><td>检查 IDEA Maven 设置里的 settings 路径；到本地仓库对应目录删除 <code>*.lastUpdated</code> 文件后重新刷新</td></tr>
+    <tr><td><code>Could not find artifact …</code></td><td>① 坐标写错，或版本不存在</td><td>去 mvnrepository.com 重新复制坐标</td></tr>
+    <tr><td><code>'dependencies.dependency.version' is missing</code></td><td>① 没写版本，父 pom 里也没有管理这个依赖</td><td>补上 <code>&lt;version&gt;</code>，或在父 pom 的 dependencyManagement 里加上</td></tr>
+    <tr><td>运行时报 <code>NoSuchMethodError</code> / <code>ClassNotFoundException</code></td><td>① 依赖冲突选中了旧版本，或 scope 设错</td><td><code>mvn dependency:tree</code> 查看实际版本 → 在自己的 pom 里直接写想要的版本 / 改 scope</td></tr>
+    <tr><td>打包时 <code>Tests run … Failures: 1</code>，BUILD FAILURE</td><td>② 测试没通过，打包被中断</td><td>修好测试；紧急时可以用 <code>-DskipTests</code></td></tr>
+    <tr><td><code>release version 21 not supported</code></td><td>② pom 要求的 JDK 版本高于实际使用的 JDK</td><td>统一 pom 里的版本号、JAVA_HOME、IDEA 的 Project SDK</td></tr>
+    <tr><td><code>no main manifest attribute, in xxx.jar</code></td><td>② 打出的是普通库 jar，不能直接运行</td><td>Spring Boot 项目要加 <code>spring-boot-maven-plugin</code></td></tr>
+  </table>
+</section>
+
+<!-- ============ 11 ============ -->
+<section id="s11">
+  <h2><span class="no">11</span>五句话总结（忘了就回来看这里）</h2>
+  <ol class="summary">
+    <li><b>pom.xml 是说明书</b>：我是谁（坐标）、我要什么（依赖）、怎么造（属性 / 插件）。</li>
+    <li><b>依赖管理 = 进货</b>：按坐标从「本地 → 镜像 → 中央」拿 jar，最终决定 classpath 上有<b>哪些 jar、哪个版本、在哪个阶段</b>出现（传递、冲突、scope、排除都服务于这件事）。</li>
+    <li><b>构建 = 加工出厂</b>：生命周期按顺序调用插件，把 <code>src</code> 变成 <code>target/xxx.jar</code>；执行后面的阶段时，前面的阶段会自动执行。</li>
+    <li><b>闭环</b>：你的项目也是一个带坐标的构件，install 之后可以被其他项目或模块依赖。</li>
+    <li><b>Maven 不改源码</b>，只在开发和构建阶段出现；服务器上只需要 JDK + jar。多模块 = 聚合（一起构建）+ 继承（共享配置）。</li>
+  </ol>
+  <footer>Maven 心智模型教程 · 配合《Maven笔记.md》使用：笔记记录操作细节，本教程提供整体框架。</footer>
+</section>
+
+</main>
+
+<script>
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const $ = id => document.getElementById(id);
+
+/* ---------- nav scroll spy ---------- */
+const navLinks = [...document.querySelectorAll('nav a')];
+const spy = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) navLinks.forEach(l => l.classList.toggle('active', l.getAttribute('href') === '#' + e.target.id));
+  });
+}, { rootMargin: '-35% 0px -60% 0px' });
+document.querySelectorAll('section[id], h3[id]').forEach(s => spy.observe(s));
+
+/* ---------- pom anatomy ---------- */
+const pomInfo = {
+  head: { t: '文件头', m: '格式声明', d: '固定写法，告诉 Maven「这是一份 4.0.0 格式的 POM」。IDEA 会自动生成，<b>永远不用改</b>。' },
+  parent: { t: '&lt;parent&gt; 继承', m: '③ 多模块 · 继承', d: '「我继承这份父 pom 的配置」。Spring Boot 项目都会继承 <code>spring-boot-starter-parent</code>，它<b>帮你统一管理了几百个常用库的版本</b>，所以下面的 starter 依赖可以不写 version。<br><br>Maven 找父 pom 的方式和找依赖一样：按坐标查仓库。' },
+  coord: { t: '项目坐标：我是谁', m: '说明书 · 我是谁', d: '这三行就是<b>你这个项目自己的坐标</b>。打包后生成 <code>demo-1.0-SNAPSHOT.jar</code>，install 后存放在 <code>~/.m2/repository/com/itheima/demo/1.0-SNAPSHOT/</code>，别的项目写这个坐标就能依赖你。<br><br><code>SNAPSHOT</code> = 开发中的快照版；正式发布时一般改成 <code>1.0.0</code>。' },
+  packaging: { t: '&lt;packaging&gt; 打包方式', m: '② 构建 · 产物类型', d: '决定 package 阶段产出什么：<br>• <code>jar</code>（默认，不写也是它）：现在最常用<br>• <code>war</code>：放进外部 Tomcat 运行，属于老式做法<br>• <code>pom</code>：父工程专用，不打包代码，只负责管理子模块' },
+  props: { t: '&lt;properties&gt; 属性', m: '说明书 · 怎么造', d: '构建参数。最重要的是 <b>JDK 版本</b>（要和你安装的 JDK 一致）和 <b>源码编码</b>（UTF-8，避免中文乱码）。<br><br>继承了 Spring Boot parent 时写 <code>java.version</code>；普通 Maven 项目写 <code>maven.compiler.source</code> / <code>maven.compiler.target</code>，作用相同。' },
+  deps: { t: '&lt;dependencies&gt; 我要什么', m: '① 依赖管理', d: '要用到的库，每个 <code>&lt;dependency&gt;</code> 是一个坐标：<br>• <code>starter-web</code>：一行就通过<b>依赖传递</b>带进来 Spring MVC、Tomcat、Jackson 等一整棵树<br>• <code>lombok</code> + <code>scope=provided</code>：只在编译时使用<br>• <code>starter-test</code> + <code>scope=test</code>：只在测试时使用，不会打进最终 jar<br><br>这里都没写 version，因为 <b>parent 已经管理了版本</b>。' },
+  build: { t: '&lt;build&gt; 插件配置', m: '② 构建 · 插件', d: '给构建过程<b>额外加插件</b>。编译、测试、打包这些默认插件 Maven 已经自带，不用写。<br><br><code>spring-boot-maven-plugin</code> 会在 package 阶段把<b>所有依赖 jar 一起打包</b>成一个可执行 jar（fat jar），这样 <code>java -jar</code> 才能直接运行。没有它会报 <i>no main manifest attribute</i>。' }
+};
+function showPom(k) {
+  document.querySelectorAll('.seg').forEach(x => x.classList.toggle('on', x.dataset.k === k));
+  const i = pomInfo[k];
+  $('pomPanel').innerHTML = `<span class="tag-map">对应：${i.m}</span><h4>${i.t}</h4><p>${i.d}</p>`;
+}
+document.querySelectorAll('.seg').forEach(s => {
+  s.addEventListener('mouseenter', () => showPom(s.dataset.k));
+  s.addEventListener('click', () => showPom(s.dataset.k));
+});
+
+/* ---------- repository simulator ---------- */
+const localHas = new Set(['lombok']);
+let repoBusy = false;
+const libs = {
+  lombok: { coord: 'org.projectlombok:lombok:1.18.38', path: 'org/projectlombok/lombok/1.18.38/', remote: true },
+  fastjson: { coord: 'com.alibaba.fastjson2:fastjson2:2.0.53', path: 'com/alibaba/fastjson2/fastjson2/2.0.53/', remote: true },
+  wrong: { coord: 'org.projectlombok:lombok:9.9.9', path: 'org/projectlombok/lombok/9.9.9/', remote: false }
+};
+function repoClear() {
+  ['n-proj', 'n-local', 'n-mirror', 'n-central'].forEach(id => $(id).className = 'node');
+  ['a1', 'a2', 'a3'].forEach(id => { $(id).className = 'arr'; $(id).textContent = id === 'a3' ? '⇢' : '→'; });
+}
+function rlog(html, cls = 'info') { $('repoLog').innerHTML += `<span class="${cls}">${html}</span>\n`; $('repoLog').scrollTop = 1e9; }
+function repoReset() {
+  if (repoBusy) return;
+  localHas.clear(); repoClear();
+  $('repoLog').innerHTML = '';
+  rlog('🧹 本地仓库已清空（相当于换了新电脑）。现在任何依赖都要先从网上下载。', 'note');
+}
+async function repoRun(key) {
+  if (repoBusy) return; repoBusy = true;
+  const lib = libs[key];
+  repoClear(); $('repoLog').innerHTML = '';
+  rlog(`需要依赖：${lib.coord}`, 'cmd');
+  $('n-proj').classList.add('active'); await sleep(500);
+  $('a1').classList.add('go'); await sleep(400);
+  $('n-local').classList.add('active');
+  rlog(`① 查本地仓库：~/.m2/repository/${lib.path}`); await sleep(700);
+  if (localHas.has(key)) {
+    $('n-local').className = 'node hit';
+    rlog('   ✔ 本地已有，直接使用，不联网', 'ok'); await sleep(500);
+    $('a1').className = 'arr back'; $('a1').textContent = '←'; await sleep(400);
+    $('n-proj').className = 'node hit';
+    rlog('✔ jar 已加入 classpath，可以 import 了', 'ok');
+    repoBusy = false; return;
+  }
+  $('n-local').className = 'node miss';
+  rlog('   ✘ 本地没有', 'err'); await sleep(500);
+  $('a2').classList.add('go'); await sleep(400);
+  $('n-mirror').classList.add('active');
+  rlog('② 去远程仓库（阿里云镜像，代替中央仓库）'); await sleep(500);
+  $('a3').classList.add('go'); $('n-central').classList.add('active'); await sleep(600);
+  if (!lib.remote) {
+    $('n-mirror').className = 'node miss'; $('n-central').className = 'node miss';
+    rlog('   ✘ 远程也找不到这个版本', 'err'); await sleep(400);
+    rlog(`[ERROR] Could not find artifact ${lib.coord.replace(/:([^:]+)$/, ':jar:$1')} in aliyunmaven`, 'err');
+    rlog('💡 坐标或版本写错了 → 去 mvnrepository.com 复制正确的坐标。\n   失败后本地会留下 *.lastUpdated 文件，修好后如果还拉不下来，删掉它再刷新。', 'note');
+    repoBusy = false; return;
+  }
+  $('n-mirror').className = 'node hit';
+  rlog(`   ✔ 找到！Downloading from aliyunmaven: https://maven.aliyun.com/repository/public/${lib.path}…jar`, 'ok'); await sleep(700);
+  $('a2').className = 'arr back'; $('a2').textContent = '←';
+  $('n-local').className = 'node hit';
+  rlog(`③ 下载并缓存到本地仓库 ~/.m2/repository/${lib.path}`, 'ok'); localHas.add(key); await sleep(600);
+  $('a1').className = 'arr back'; $('a1').textContent = '←';
+  $('n-proj').className = 'node hit';
+  rlog('✔ jar 已加入 classpath，可以 import 了', 'ok');
+  rlog('💡 再点一次同一个按钮试试：这次会直接命中本地仓库。所有项目共用这份缓存。', 'note');
+  repoBusy = false;
+}
+
+/* ---------- dependency trees ---------- */
+const trees = {
+  t1: {
+    html: `myapp <span class="dim">（你的 pom 只写了 1 行）</span>
+└─ <span class="hl-b">spring-boot-starter-web</span>        <span class="dim">第1层 · 直接依赖</span>
+   ├─ spring-boot-starter          <span class="dim">第2层 · 间接依赖（自动带进来）</span>
+   ├─ spring-web                   <span class="dim">第2层</span>
+   ├─ spring-webmvc                <span class="dim">第2层</span>
+   │  └─ spring-context            <span class="dim">第3层</span>
+   ├─ spring-boot-starter-json     <span class="dim">第2层</span>
+   │  └─ jackson-databind          <span class="dim">第3层</span>
+   └─ spring-boot-starter-tomcat   <span class="dim">第2层</span>
+      └─ tomcat-embed-core         <span class="dim">第3层</span>`,
+    note: '依赖传递：你声明了 A，A 的 pom 里声明了 B，Maven 就自动把 B 也拉进来。这就是 Spring Boot starter 写一行就能用的原因。'
+  },
+  t2: {
+    html: `myapp
+├─ A
+│  └─ <span class="win">fastjson 1.2.70  ✔ 第2层，路径更短，胜出</span>
+└─ B
+   └─ C
+      └─ <span class="lose">fastjson 1.2.83</span>  <span class="hl-r">✘ 第3层</span>`,
+    note: '规则一：路径最短优先。同一个库出现多个版本时，层级浅的版本胜出。注意：胜出的不一定是新版本，这正是运行时 NoSuchMethodError 的常见来源。'
+  },
+  t3: {
+    html: `myapp
+├─ A    <span class="dim">← pom 里先写的</span>
+│  └─ <span class="win">fastjson 1.2.70  ✔ 同为第2层，A 先声明，胜出</span>
+└─ B    <span class="dim">← pom 里后写的</span>
+   └─ <span class="lose">fastjson 1.2.83</span>  <span class="hl-r">✘</span>`,
+    note: '规则二：层级相同时，在 pom 里先声明的胜出。所以 <dependency> 的书写顺序有时会影响结果。'
+  },
+  t4: {
+    html: `myapp
+├─ <span class="win">fastjson 2.0.53  ✔ 第1层，自己直接写的，一定胜出</span>
+└─ A
+   └─ <span class="lose">fastjson 1.2.70</span>  <span class="hl-r">✘ 第2层</span>`,
+    note: '实战解法：直接依赖永远在第1层，路径最短。所以想指定哪个版本，就在自己的 pom 里直接声明它。（同一个 pom 里同一个库写了两次时，后写的会覆盖先写的，Maven 会给出警告，不要这样写。）'
+  }
+};
+function showTree(k) {
+  document.querySelectorAll('#treeBtns button').forEach(b => b.classList.toggle('sel', b.dataset.t === k));
+  $('treeView').innerHTML = trees[k].html;
+  $('treeNote').textContent = trees[k].note;
+}
+document.querySelectorAll('#treeBtns button').forEach(b => b.addEventListener('click', () => showTree(b.dataset.t)));
+showTree('t1');
+
+/* ---------- scope ---------- */
+const scopes = {
+  compile: { s: [1, 1, 1], d: '<b>compile（默认）</b>：处处可用，并且会打进最终 jar。绝大多数依赖都是它，例如 spring-boot-starter-web、hutool。' },
+  provided: { s: [1, 1, 0], d: '<b>provided</b>：编译时要用，但运行时由别处提供或已经不需要，所以<b>不打进 jar</b>。例如 lombok（编译时已经把 getter/setter 生成好了）、servlet-api（外部 Tomcat 会提供）。' },
+  runtime: { s: [0, 1, 1], d: '<b>runtime</b>：写代码时用不到（代码只面向 JDBC 接口编程），<b>运行时才需要</b>具体实现。典型例子：mysql-connector-j 数据库驱动。' },
+  test: { s: [0, 1, 0], d: '<b>test</b>：只在 <code>src/test</code> 里能用，业务代码里 import 会报红，也不会打进 jar。例如 junit、spring-boot-starter-test。' }
+};
+function showScope(k) {
+  document.querySelectorAll('#scopeBtns button').forEach(b => b.classList.toggle('sel', b.dataset.s === k));
+  scopes[k].s.forEach((on, i) => { $('st' + i).className = 'stage ' + (on ? 'on' : 'off'); });
+  $('scopeNote').innerHTML = scopes[k].d;
+}
+document.querySelectorAll('#scopeBtns button').forEach(b => b.addEventListener('click', () => showScope(b.dataset.s)));
+showScope('compile');
+
+/* ---------- lifecycle simulator ---------- */
+const files = { classes: false, testClasses: false, reports: false, jar: false, m2: false };
+let prevFiles = { ...files };
+let lcBusy = false;
+function line(on, isNew, text) {
+  if (!on) return '';
+  return isNew ? `<span class="new">${text}</span>\n` : text + '\n';
+}
+function renderTree() {
+  const n = k => files[k] && !prevFiles[k];
+  const anyTarget = files.classes || files.testClasses || files.reports || files.jar;
+  let t = `demo/
+├─ <span class="hl-o">pom.xml</span>
+├─ src/  <span class="dim">← 你写的，Maven 只读不改</span>
+│  ├─ main/java/com/example/App.java
+│  ├─ main/resources/application.yml
+│  └─ test/java/com/example/AppTest.java
+`;
+  if (!anyTarget) t += `└─ <span class="dim">（还没有 target/）</span>\n`;
+  else {
+    t += `└─ <span class="hl-g">target/</span>  <span class="dim">← Maven 的输出</span>\n`;
+    t += line(files.classes, n('classes'), '   ├─ classes/com/example/App.class');
+    t += line(files.classes, n('classes'), '   ├─ classes/application.yml');
+    t += line(files.testClasses, n('testClasses'), '   ├─ test-classes/com/example/AppTest.class');
+    t += line(files.reports, n('reports'), '   ├─ surefire-reports/  <span class="dim">测试报告</span>');
+    t += line(files.jar, n('jar'), '   └─ <b>demo-1.0-SNAPSHOT.jar</b>');
+  }
+  t += `\n<span class="hl-b">C:\\Users\\19425\\.m2\\repository\\</span>\n`;
+  t += files.m2
+    ? line(true, n('m2'), '└─ com/example/demo/1.0-SNAPSHOT/\n   ├─ demo-1.0-SNAPSHOT.jar\n   └─ demo-1.0-SNAPSHOT.pom')
+    : `└─ <span class="dim">（还没有你自己的 jar）</span>\n`;
+  $('ftree').innerHTML = t;
+}
+function clog(html, cls = 'info') { $('console').innerHTML += `<span class="${cls}">${html}</span>\n`; $('console').scrollTop = 1e9; }
+function chip(p, state) { const b = document.querySelector(`.phase[data-p="${p}"]`); b.classList.remove('run', 'done', 'fail', 'skip'); if (state) b.classList.add(state); }
+const order = ['compile', 'test', 'package', 'install'];
+async function doPhase(ph, skip, fail) {
+  if (ph === 'compile') {
+    clog('[INFO] --- maven-resources-plugin:resources @ demo ---');
+    clog('[INFO] Copying 1 resource from src\\main\\resources to target\\classes');
+    await sleep(350);
+    clog('[INFO] --- maven-compiler-plugin:compile @ demo ---');
+    clog('[INFO] Compiling 1 source file with javac [release 21] to target\\classes');
+    files.classes = true; renderTree(); return true;
+  }
+  if (ph === 'test') {
+    clog('[INFO] --- maven-compiler-plugin:testCompile @ demo ---');
+    clog('[INFO] Compiling 1 source file to target\\test-classes');
+    files.testClasses = true; renderTree(); await sleep(350);
+    clog('[INFO] --- maven-surefire-plugin:test @ demo ---');
+    if (skip) { clog('[INFO] Tests are skipped.', 'note'); return 'skip'; }
+    files.reports = true; renderTree(); await sleep(300);
+    if (fail) {
+      clog('[ERROR] Tests run: 3, Failures: 1, Errors: 0, Skipped: 0', 'err');
+      clog('[ERROR] AppTest.testAdd:12 expected: &lt;3&gt; but was: &lt;4&gt;', 'err');
+      return false;
+    }
+    clog('[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0', 'ok');
+    return true;
+  }
+  if (ph === 'package') {
+    clog('[INFO] --- maven-jar-plugin:jar @ demo ---');
+    clog('[INFO] Building jar: target\\demo-1.0-SNAPSHOT.jar');
+    files.jar = true; renderTree(); return true;
+  }
+  if (ph === 'install') {
+    clog('[INFO] --- maven-install-plugin:install @ demo ---');
+    clog('[INFO] Installing target\\demo-1.0-SNAPSHOT.jar to C:\\Users\\19425\\.m2\\repository\\com\\example\\demo\\1.0-SNAPSHOT\\demo-1.0-SNAPSHOT.jar');
+    files.m2 = true; renderTree(); return true;
+  }
+}
+async function runPhase(p) {
+  if (lcBusy) return; lcBusy = true;
+  ['clean', ...order].forEach(x => chip(x, null));
+  prevFiles = { ...files };
+  $('console').innerHTML = '';
+  const skip = $('optSkip').checked, fail = $('optFail').checked;
+  const usesTest = order.indexOf(p) >= 1;
+  clog(`$ mvn ${p}${skip && usesTest ? ' -DskipTests' : ''}`, 'cmd');
+  if (p === 'clean') {
+    chip('clean', 'run'); await sleep(450);
+    clog('[INFO] --- maven-clean-plugin:clean @ demo ---');
+    clog('[INFO] Deleting C:\\...\\demo\\target');
+    files.classes = files.testClasses = files.reports = files.jar = false;
+    renderTree(); chip('clean', 'done');
+    clog('[INFO] BUILD SUCCESS', 'ok');
+    clog('💡 clean 只删 target/，本地仓库 ~/.m2 不受影响', 'note');
+    lcBusy = false; return;
+  }
+  const upto = order.indexOf(p);
+  clog(`💡 你只点了 ${p}，但 Maven 会从 compile 开始，依次执行到 ${p}`, 'note');
+  for (let i = 0; i <= upto; i++) {
+    const ph = order[i];
+    chip(ph, 'run'); await sleep(450);
+    const r = await doPhase(ph, skip, fail);
+    await sleep(250);
+    if (r === false) {
+      chip(ph, 'fail');
+      clog('[INFO] BUILD FAILURE', 'err');
+      if (i < upto) clog(`💡 test 失败 → 后面的阶段不会执行，所以没有生成 jar`, 'note');
+      lcBusy = false; return;
+    }
+    chip(ph, r === 'skip' ? 'skip' : 'done');
+  }
+  clog('[INFO] BUILD SUCCESS', 'ok');
+  if (p === 'install') clog('💡 现在别的项目写坐标 com.example:demo:1.0-SNAPSHOT 就能依赖你了（闭环）', 'note');
+  lcBusy = false;
+}
+document.querySelectorAll('.phase[data-p]').forEach(b => b.addEventListener('click', () => runPhase(b.dataset.p)));
+renderTree();
+
+/* ---------- multi-module ---------- */
+document.querySelectorAll('#mmBtns button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#mmBtns button').forEach(x => x.classList.toggle('sel', x === b));
+  $('mm').setAttribute('class', b.dataset.m);
+}));
+</script>
+</body>
+</html>

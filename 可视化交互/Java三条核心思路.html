@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Java 设计者的三条核心思路 · 可视化</title>
+<style>
+:root{
+  --bg:#0e1113;--ink:#e6ece8;--muted:#7f8b85;--line:#2a3136;--line2:#46525a;
+  --c1:#7aa7f0;--c2:#6fd1a1;--c3:#e6b86a;--err:#f07a7a;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.8 "PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+code,pre,.mono,svg .mono{font-family:"JetBrains Mono","Cascadia Code",Consolas,monospace;font-variant-ligatures:none}
+main{max-width:1040px;margin:0 auto;padding:48px 24px 80px}
+h1{font-size:28px;font-weight:500;margin:0;letter-spacing:1px}
+h2{font-size:22px;font-weight:500;margin:0 0 6px}
+h2 span{font-family:Consolas,monospace;color:var(--c);margin-right:12px}
+h3{font-size:15px;font-weight:500;color:var(--muted);margin:34px 0 10px}
+h3::before{content:"— ";color:var(--c)}
+.sub,.lead{color:var(--muted);margin:6px 0 0}
+section{border-top:1px solid var(--line);margin-top:56px;padding-top:36px}
+#s1{--c:var(--c1)}#s2{--c:var(--c2)}#s3{--c:var(--c3)}#s4{--c:var(--ink)}
+svg{display:block;width:100%;height:auto;fill:none;stroke-width:1.2}
+svg text{fill:var(--ink);stroke:none;font-size:14px}
+svg .m{fill:var(--muted);font-size:12.5px}
+.stage{border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.stage svg{min-width:620px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+button{font:inherit;font-size:14px;cursor:pointer;background:none;color:var(--ink);border:1px solid var(--line2);border-radius:6px;padding:4px 14px}
+button:hover{border-color:var(--c,var(--ink))}
+button.on{border-color:var(--c,var(--ink));color:var(--c,var(--ink))}
+.say{border-left:1px solid var(--c);padding:2px 0 2px 16px;margin:14px 0;min-height:32px}
+.say b{font-weight:600;color:var(--c)}
+.say .bad{color:var(--err)}
+pre{margin:0;border:1px solid var(--line);border-radius:10px;padding:12px 0;font-size:13.5px;line-height:1.75;overflow-x:auto}
+pre div{padding:0 16px;border-left:2px solid transparent;min-height:1.75em;white-space:pre}
+pre .chg{border-left-color:var(--err);color:var(--err)}
+pre .dim{color:#5b6660}
+pre .hl{border-left-color:var(--c);color:var(--c)}
+.cm{color:#66736c}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.cap{font-size:13.5px;color:var(--muted);margin:0 0 6px;display:flex;justify-content:space-between;gap:8px}
+.cap em{font-style:normal;color:var(--err)}
+.cap em.ok{color:var(--c2)}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:10px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px 7px 0;text-align:left;font-weight:400}
+th{color:var(--muted)}
+.note{font-size:13px;color:var(--muted);margin-top:14px}
+.node{cursor:pointer}
+.node:hover circle{stroke-width:2.4}
+/* 外卖列表 */
+.sorter{display:grid;grid-template-columns:200px 1fr;gap:20px}
+.cards{display:flex;flex-direction:column;gap:8px}
+.cards button{text-align:left;border-style:dashed}
+.cards button.on{border-style:solid}
+.slot{font-family:Consolas,monospace;font-size:14px;margin-bottom:10px}
+.slot i{font-style:normal;display:inline-block;border:1px solid var(--c3);color:var(--c3);border-radius:6px;padding:0 10px;margin:0 2px}
+.slot i.fly{animation:fly .45s ease-out}
+@keyframes fly{from{transform:translate(-190px,30px);opacity:.2}to{transform:none;opacity:1}}
+.shops{position:relative;height:204px}
+.shop{position:absolute;left:0;right:0;height:44px;border:1px solid var(--line2);border-radius:8px;display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;align-items:center;padding:0 14px;font-size:14px;transition:top .6s,opacity .4s}
+.shop.out{opacity:.2;border-style:dashed}
+.shop b{font-weight:500}
+.shop .key{color:var(--c3)}
+@media (max-width:760px){.two,.sorter{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>Java 设计者的三条核心思路</h1>
+  <p class="sub">一条主线：<b>先立合同 → 只认合同 → 连“动作”也按合同装成对象</b>。点圆圈跳到对应演示。</p>
+</header>
+
+<div class="stage" style="margin-top:24px">
+<svg viewBox="0 0 900 190" aria-label="三条思路的递进关系">
+  <g class="node" data-go="s1">
+    <circle cx="150" cy="75" r="52" stroke="#7aa7f0" fill="#0e1113"/>
+    <path stroke="#7aa7f0" d="M135,52 h22 l10,10 v36 h-32 z M157,52 v10 h10 M141,72 h19 M141,80 h19 M141,88 l4,4 l8,-8"/>
+    <text x="150" y="152" text-anchor="middle">① 先签合同，再干活</text>
+    <text x="150" y="174" text-anchor="middle" class="m">类型 = 合同</text>
+  </g>
+  <g class="node" data-go="s2">
+    <circle cx="450" cy="75" r="52" stroke="#6fd1a1" fill="#0e1113"/>
+    <path stroke="#6fd1a1" d="M434,62 h32 v14 a16,16 0 0 1 -32,0 z M442,62 v-14 M458,62 v-14 M450,92 v12"/>
+    <text x="450" y="152" text-anchor="middle">② 依赖合同，不依赖人</text>
+    <text x="450" y="174" text-anchor="middle" class="m">接口 = 单独拎出来的合同</text>
+  </g>
+  <g class="node" data-go="s3">
+    <circle cx="750" cy="75" r="52" stroke="#e6b86a" fill="#0e1113"/>
+    <path stroke="#e6b86a" d="M750,47 l26,14 v29 l-26,14 l-26,-14 v-29 z M724,61 l26,14 l26,-14 M750,75 v29"/>
+    <text x="750" y="152" text-anchor="middle">③ 一切都是对象</text>
+    <text x="750" y="174" text-anchor="middle" class="m">动作也能装进盒子传递</text>
+  </g>
+  <path stroke="#46525a" d="M208,75 h180 m-8,-5 l8,5 l-8,5 M508,75 h180 m-8,-5 l8,5 l-8,5"/>
+  <text x="300" y="64" text-anchor="middle" class="m">合同单独写出来</text>
+  <text x="600" y="64" text-anchor="middle" class="m">合同里只写一个动作</text>
+</svg>
+</div>
+
+<!-- ================= ① ================= -->
+<section id="s1">
+  <h2><span>①</span>先签合同，再干活</h2>
+  <p class="lead">声明类型 = 签合同，编译器 = 质检员。写错的地方，不让你出厂。</p>
+
+  <h3>同一个错误，在哪里爆炸？</h3>
+  <p>场景：给一杯<b>美式咖啡</b>“加珍珠”，代码写作 <code>coffee.addPearl()</code>，可咖啡根本没有这个功能。</p>
+  <div class="stage">
+    <svg viewBox="0 0 900 230" id="track">
+      <g stroke="#46525a"><path d="M150,60 H830"/><path d="M150,170 H830"/></g>
+      <text x="10" y="56">没有类型合同</text><text x="10" y="76" class="m">如 JavaScript</text>
+      <text x="10" y="166">有类型合同</text><text x="10" y="186" class="m">Java</text>
+      <g stroke="#46525a" fill="#0e1113">
+        <circle cx="170" cy="60" r="5"/><circle cx="330" cy="60" r="5"/><circle cx="490" cy="60" r="5"/><circle cx="650" cy="60" r="5"/><circle cx="810" cy="60" r="5"/>
+        <circle cx="170" cy="170" r="5"/><circle cx="330" cy="170" r="5"/><circle cx="490" cy="170" r="5"/><circle cx="650" cy="170" r="5"/><circle cx="810" cy="170" r="5"/>
+      </g>
+      <g text-anchor="middle">
+        <text x="170" y="120" class="m">写代码</text><text x="330" y="120" class="m">编译</text><text x="490" y="120" class="m">启动</text><text x="650" y="120" class="m">上线</text><text x="810" y="120" class="m">顾客点单</text>
+      </g>
+      <path id="gate" stroke="#7aa7f0" stroke-width="2" d="M352,145 v50"/>
+      <circle id="dotA" cx="170" cy="60" r="8" stroke="#f07a7a" fill="#0e1113"/>
+      <circle id="dotB" cx="170" cy="170" r="8" stroke="#f07a7a" fill="#0e1113"/>
+      <g id="boom" opacity="0" stroke="#f07a7a">
+        <path d="M810,34 v-18 M828,42 l12,-13 M792,42 l-12,-13 M836,60 h18 M828,78 l12,13 M792,78 l-12,13"/>
+        <text x="730" y="30" text-anchor="middle" style="fill:#f07a7a">顾客面前报错</text>
+      </g>
+      <g id="stop" opacity="0"><text x="370" y="212" style="fill:#7aa7f0">质检员拦下：编译不通过，程序根本出不了门</text></g>
+    </svg>
+  </div>
+  <div class="row"><button id="fire">发射这个错误</button></div>
+
+  <h3>质检员只看合同，不看实物</h3>
+  <p>手里的实物永远是一杯珍珠奶茶。换一下左边声明的类型，再点功能按钮。</p>
+  <div class="row" id="types">
+    <button class="on" data-t="MilkTea">MilkTea tea = new MilkTea();</button>
+    <button data-t="Drink">Drink tea = new MilkTea();</button>
+  </div>
+  <div class="stage">
+    <svg viewBox="0 0 900 230">
+      <rect x="30" y="20" width="260" height="190" rx="8" stroke="#7aa7f0"/>
+      <text x="50" y="48" class="mono" id="cTitle">合同：MilkTea</text>
+      <path stroke="#2a3136" d="M50,62 H270"/>
+      <g class="mono"><text x="50" y="94">drink()    喝</text><text x="50" y="126">addIce()   加冰</text><text x="50" y="158" id="cPearl">addPearl() 加珍珠</text></g>
+      <path id="wire" stroke="#6fd1a1" d="M290,115 H600 m-9,-5 l9,5 l-9,5"/>
+      <text x="445" y="102" text-anchor="middle" class="mono">tea</text>
+      <text x="445" y="140" text-anchor="middle" class="m">变量 = 指向实物的遥控器</text>
+      <path stroke="#e6b86a" d="M640,60 h180 l-22,150 h-136 z M630,60 h200 M735,60 l25,-45"/>
+      <g stroke="#e6b86a"><circle cx="690" cy="188" r="9"/><circle cx="714" cy="192" r="9"/><circle cx="738" cy="186" r="9"/><circle cx="762" cy="191" r="9"/></g>
+      <g text-anchor="middle"><text x="730" y="92">实物：珍珠奶茶</text><text x="730" y="118" class="m">会喝、会加冰、会加珍珠</text></g>
+      <text x="445" y="180" text-anchor="middle" id="stamp" style="font-size:18px"></text>
+    </svg>
+  </div>
+  <div class="row" id="calls">
+    <button data-m="drink">tea.drink()</button><button data-m="addIce">tea.addIce()</button><button data-m="addPearl">tea.addPearl()</button><button data-m="fly">tea.fly()</button>
+  </div>
+  <div class="say" id="say1">点一个按钮，看质检员怎么判。</div>
+  <p class="note">补充：合同能拦住“调用了不存在的功能、类型放错”这类错误，拦不住所有问题，例如空指针、除以零仍然在运行时才出现。</p>
+</section>
+
+<!-- ================= ② ================= -->
+<section id="s2">
+  <h2><span>②</span>依赖合同，不依赖具体的人</h2>
+  <p class="lead">墙上的插座只规定“两孔、220V”。插台灯还是插风扇，墙都不用拆。接口就是这个插座。</p>
+
+  <h3>换一种支付方式</h3>
+  <div class="row" id="pays">
+    <button class="on" data-p="0">微信支付</button><button data-p="1">支付宝</button><button data-p="2">银行卡</button>
+  </div>
+  <div class="stage">
+    <svg viewBox="0 0 900 250">
+      <rect x="30" y="85" width="200" height="80" rx="8" stroke="#46525a"/>
+      <g text-anchor="middle"><text x="130" y="119">下单代码</text><text x="130" y="143" class="mono m">pay.pay(99)</text></g>
+      <path stroke="#6fd1a1" d="M230,125 H365"/>
+      <circle cx="420" cy="125" r="55" stroke="#6fd1a1"/>
+      <path stroke="#6fd1a1" stroke-width="3" d="M402,114 v22 M438,114 v22"/>
+      <g text-anchor="middle"><text x="420" y="206" class="mono">interface PayService</text><text x="420" y="228" class="m">插座：只承诺“能付钱”</text></g>
+      <path id="plugLine" stroke="#6fd1a1" d=""/>
+      <g id="impls" text-anchor="middle">
+        <g><rect x="660" y="20" width="200" height="50" rx="8"/><text x="760" y="50" class="mono">WeChatPay</text></g>
+        <g><rect x="660" y="100" width="200" height="50" rx="8"/><text x="760" y="130" class="mono">AliPay</text></g>
+        <g><rect x="660" y="180" width="200" height="50" rx="8"/><text x="760" y="210" class="mono">CardPay</text></g>
+      </g>
+    </svg>
+  </div>
+  <div class="say" id="say2"></div>
+
+  <h3>对比：切换时，代码要改几行？（红色 = 这次必须改）</h3>
+  <div class="two">
+    <div><p class="cap"><span>认人：写死具体类</span><em id="nBad">点上面切换看看</em></p><pre id="codeBad"></pre></div>
+    <div><p class="cap"><span>认合同：只写接口</span><em class="ok" id="nGood"></em></p><pre id="codeGood"></pre></div>
+  </div>
+
+  <h3>你在项目里见到的，都是同一个结构</h3>
+  <table>
+    <tr><th>插座（合同 / 接口）</th><th>插上去的东西（实现类）</th><th>代码里长这样</th></tr>
+    <tr><td><code>PayService</code></td><td><code>WeChatPay</code>、<code>AliPay</code></td><td><code>PayService pay = new AliPay();</code></td></tr>
+    <tr><td><code>List</code></td><td><code>ArrayList</code>、<code>LinkedList</code></td><td><code>List&lt;String&gt; l = new ArrayList&lt;&gt;();</code></td></tr>
+    <tr><td><code>UserService</code></td><td><code>UserServiceImpl</code></td><td><code>private final UserService userService;</code><br><span class="cm">// new 和插线由 Spring 代劳</span></td></tr>
+  </table>
+</section>
+
+<!-- ================= ③ ================= -->
+<section id="s3">
+  <h2><span>③</span>一切都是对象</h2>
+  <p class="lead">外卖 App 点“按价格排序”时，排序功能是同一个，换的只是“怎么比大小”。Java 把这条规则装进对象，像递一张卡片一样递给 <code>sort</code>。</p>
+
+  <h3>挑一张规则卡，塞进排序机器</h3>
+  <div class="stage">
+    <div class="sorter">
+      <div class="cards" id="rules">
+        <span class="note" style="margin:0">排序规则卡（对象）</span>
+        <button class="on" data-r="price">便宜的在前</button>
+        <button data-r="rating">评分高的在前</button>
+        <button data-r="km">离得近的在前</button>
+        <span class="note" style="margin:8px 0 0">过滤条件卡（对象）</span>
+        <button id="filter">只看 20 元以内</button>
+      </div>
+      <div>
+        <div class="slot" id="slot"></div>
+        <div class="shops" id="shops"></div>
+      </div>
+    </div>
+  </div>
+
+  <h3>同一张卡片，三种写法</h3>
+  <div class="row" id="styles">
+    <button data-s="0">写一个类</button><button data-s="1">匿名内部类</button><button class="on" data-s="2">Lambda</button>
+  </div>
+  <pre id="code3"></pre>
+  <div class="say" id="say3"></div>
+  <p class="note">例外：<code>int</code>、<code>double</code>、<code>boolean</code> 等 8 种基本类型不是对象；需要当对象用时（如放进 <code>List</code>），使用 <code>Integer</code> 等包装类。</p>
+</section>
+
+<!-- ================= 串联 ================= -->
+<section id="s4">
+  <h2>三条思路，藏在同一段代码里</h2>
+  <p class="lead">点一条思路，看它落在代码的哪一行。</p>
+  <div class="row" id="ideas">
+    <button data-i="1" style="--c:var(--c1)">① 合同</button><button data-i="2" style="--c:var(--c2)">② 只认接口</button><button data-i="3" style="--c:var(--c3)">③ 都是对象</button>
+  </div>
+  <pre id="code4"></pre>
+  <div class="say" id="say4">读任何 Java 代码时，问三个问题：合同是什么？它认的是接口还是具体类？传来传去的是哪个对象？</div>
+</section>
+
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const pick = (group, btn) => $$(group+' button').forEach(b => b.classList.toggle('on', b === btn));
+const render = (el, lines) => el.innerHTML = lines.map(([text, cls]) =>
+  `<div class="${cls||''}">${esc(text).replace(/(\/\/.*)$/,'<span class="cm">$1</span>')}</div>`).join('');
+
+$$('.node').forEach(n => n.onclick = () => document.getElementById(n.dataset.go).scrollIntoView());
+
+/* ① 错误轨道 */
+let timer;
+$('#fire').onclick = () => {
+  cancelAnimationFrame(timer);
+  $('#boom').setAttribute('opacity',0); $('#stop').setAttribute('opacity',0);
+  const start = performance.now();
+  const step = now => {
+    const x = 170 + Math.max(0, now - start) * .28;
+    $('#dotA').setAttribute('cx', Math.min(x, 810));
+    $('#dotB').setAttribute('cx', Math.min(x, 342));
+    if (x >= 342) $('#stop').setAttribute('opacity',1);
+    if (x >= 810) $('#boom').setAttribute('opacity',1);
+    else timer = requestAnimationFrame(step);
+  };
+  timer = requestAnimationFrame(step);
+};
+
+/* ① 合同按钮 */
+let type = 'MilkTea';
+$$('#types button').forEach(b => b.onclick = () => {
+  pick('#types', b); type = b.dataset.t;
+  const narrow = type === 'Drink';
+  $('#cTitle').textContent = '合同：' + type;
+  $('#cPearl').style.fill = narrow ? '#5b6660' : '';
+  $('#cPearl').textContent = narrow ? '（合同里没写加珍珠）' : 'addPearl() 加珍珠';
+  $('#stamp').textContent = '';
+  $('#wire').style.stroke = '';
+  $('#say1').innerHTML = narrow ? '合同换成了更宽泛的 <b>Drink（饮品）</b>，它只约定“能喝、能加冰”。实物没变。' : '合同是 <b>MilkTea</b>，三个功能都写在上面。';
+});
+$$('#calls button').forEach(b => b.onclick = () => {
+  const m = b.dataset.m;
+  const ok = m === 'drink' || m === 'addIce' || (m === 'addPearl' && type === 'MilkTea');
+  pick('#calls', b);
+  $('#stamp').textContent = ok ? '通过' : '编译不过';
+  $('#stamp').style.fill = ok ? '#6fd1a1' : '#f07a7a';
+  $('#wire').style.stroke = ok ? '' : '#f07a7a';
+  $('#say1').innerHTML = ok
+    ? `<code>${m}()</code> 写在 <b>${type}</b> 合同上，放行。`
+    : m === 'addPearl'
+      ? `<span class="bad">找不到符号 addPearl()</span>。实物明明会加珍珠，但 <b>Drink</b> 合同上没写。<b>能调什么，看变量声明的类型。</b>`
+      : `<span class="bad">找不到符号 fly()</span>。合同上没有，写的当场就标红，不会等到运行。`;
+});
+
+/* ② 插座 */
+const impls = [
+  {cls:'WeChatPay', method:'wxPay',   name:'微信支付', y:45},
+  {cls:'AliPay',    method:'aliPay',  name:'支付宝',   y:125},
+  {cls:'CardPay',   method:'cardPay', name:'银行卡',   y:205},
+];
+function showPay(i, changed){
+  const p = impls[i];
+  $('#plugLine').setAttribute('d', `M475,125 C560,125 570,${p.y} 660,${p.y}`);
+  $$('#impls > g').forEach((g, j) => {
+    g.querySelector('rect').setAttribute('stroke', i === j ? '#6fd1a1' : '#46525a');
+    g.style.opacity = i === j ? 1 : .45;
+  });
+  $('#say2').innerHTML = `现在插的是 <b>${p.name}</b>。下单代码仍然只说 <code>pay.pay(99)</code>，它不知道、也不需要知道是谁在收钱。`;
+  const c = changed ? 'chg' : '';
+  render($('#codeBad'), [
+    ['class OrderService {'],
+    [`  ${p.cls} pay = new ${p.cls}();`, c],
+    [`  void buy()   { pay.${p.method}(99); }`, c],
+    [`  void renew() { pay.${p.method}(30); }`, c],
+    [`  void tip()   { pay.${p.method}(5); }`, c],
+    ['}'],
+  ]);
+  render($('#codeGood'), [
+    ['// 组装处：决定插哪个'],
+    [`PayService p = new ${p.cls}();`, c],
+    ['new OrderService(p);'],
+    [''],
+    ['class OrderService {'],
+    ['  final PayService pay;'],
+    ['  OrderService(PayService p) { pay = p; }'],
+    ['  void buy()   { pay.pay(99); }'],
+    ['  void renew() { pay.pay(30); }'],
+    ['  void tip()   { pay.pay(5); }'],
+    ['}'],
+  ]);
+  if (changed) {
+    $('#nBad').textContent = '改 4 行，方法名也得跟着改';
+    $('#nGood').textContent = '改 1 行，OrderService 改 0 行';
+  }
+}
+let payNow = 0;
+$$('#pays button').forEach(b => b.onclick = () => {
+  const i = +b.dataset.p;
+  if (i === payNow) return;
+  payNow = i; pick('#pays', b); showPay(i, true);
+});
+showPay(0, false);
+
+/* ③ 排序机器 */
+const shops = [
+  {name:'老王面馆', price:18, rating:4.6, km:2.1},
+  {name:'轻食沙拉', price:32, rating:4.9, km:1.5},
+  {name:'黄焖鸡',   price:22, rating:4.2, km:0.4},
+  {name:'包子铺',   price:9,  rating:4.4, km:3.0},
+];
+const rules = {
+  price:  {cls:'ByPrice',    body:'Integer.compare(a.price(), b.price())',  cmp:(a,b)=>a.price-b.price,   card:'便宜优先'},
+  rating: {cls:'ByRating',   body:'Double.compare(b.rating(), a.rating())', cmp:(a,b)=>b.rating-a.rating, card:'高分优先'},
+  km:     {cls:'ByDistance', body:'Double.compare(a.km(), b.km())',         cmp:(a,b)=>a.km-b.km,         card:'就近优先'},
+};
+let rule = 'price', style = 2, filtering = false;
+const rows = shops.map(s => {
+  const d = document.createElement('div');
+  d.className = 'shop';
+  d.innerHTML = `<b>${s.name}</b><span data-k="price">¥${s.price}</span><span data-k="rating">${s.rating} 分</span><span data-k="km">${s.km} km</span>`;
+  $('#shops').appendChild(d);
+  return d;
+});
+function show3(){
+  const r = rules[rule];
+  [...shops].sort(r.cmp).forEach((s, pos) => {
+    const row = rows[shops.indexOf(s)];
+    row.style.top = pos * 52 + 'px';
+    row.classList.toggle('out', filtering && s.price > 20);
+    row.querySelectorAll('span').forEach(x => x.classList.toggle('key', x.dataset.k === rule));
+  });
+  $('#slot').innerHTML = `shops.sort( <i class="fly">${r.card}</i> )` +
+    (filtering ? '<br>shops.stream().filter( <i class="fly">≤ 20 元</i> )' : '');
+  const code = [
+    [
+      [`class ${r.cls} implements Comparator<Shop> {`, 'dim'],
+      ['  public int compare(Shop a, Shop b) {', 'dim'],
+      [`    return ${r.body};`, 'hl'],
+      ['  }', 'dim'], ['}', 'dim'], [''],
+      [`shops.sort(new ${r.cls}());   // 先造对象，再递进去`],
+    ],
+    [
+      ['shops.sort(new Comparator<Shop>() {   // 当场造，不起名字', 'dim'],
+      ['  public int compare(Shop a, Shop b) {', 'dim'],
+      [`    return ${r.body};`, 'hl'],
+      ['  }', 'dim'], ['});', 'dim'],
+    ],
+    [[`shops.sort((a, b) -> ${r.body});`, 'hl']],
+  ][style];
+  if (filtering) code.push([''], ['// 过滤条件也是对象（Predicate），这里用 Lambda 写'],
+    ['shops.stream().filter(s -> s.price() <= 20).toList();']);
+  render($('#code3'), code);
+  $('#say3').innerHTML = [
+    '规则住在一个<b>有名字的类</b>里。高亮那一行才是真正有用的逻辑，其余是外壳。',
+    '外壳还在，只是<b>类名省掉了</b>，适合只用一次的规则。',
+    '外壳全部省略，编译器根据“合同” <b>Comparator</b> 自动补齐。传进去的依然是一个对象。',
+  ][style] + ' <span class="cm">sort 只认 Comparator 这个接口（思路②）。</span>';
+}
+$$('#rules [data-r]').forEach(b => b.onclick = () => {
+  rule = b.dataset.r;
+  $$('#rules [data-r]').forEach(x => x.classList.toggle('on', x === b));
+  show3();
+});
+$('#filter').onclick = e => { filtering = !filtering; e.target.classList.toggle('on', filtering); show3(); };
+$$('#styles button').forEach(b => b.onclick = () => { style = +b.dataset.s; pick('#styles', b); show3(); });
+show3();
+
+/* 串联 */
+const last = [
+  ['record Shop(String name, int price) {}', [1,3]],
+  ['', []],
+  ['List<Shop> shops = new ArrayList<>();', [1,2,3]],
+  ['shops.add(new Shop("老王面馆", 18));', [1,3]],
+  ['shops.sort((a, b) -> Integer.compare(a.price(), b.price()));', [2,3]],
+];
+const why = {
+  1:'<b>合同</b>：record 声明了每个字段的类型，<code>List&lt;Shop&gt;</code> 规定只能放 Shop。塞一个字符串进去会编译不过。',
+  2:'<b>只认接口</b>：左边写 <code>List</code> 而非 <code>ArrayList</code>；<code>sort</code> 只要求你给它一个 <code>Comparator</code>。',
+  3:'<b>对象</b>：商家是对象，列表是对象，那条比价格的 Lambda 规则也是对象。',
+};
+const showLast = i => render($('#code4'), last.map(([t, tags]) => [t, !i ? '' : tags.includes(i) ? 'hl' : 'dim']));
+$$('#ideas button').forEach(b => b.onclick = () => {
+  const i = +b.dataset.i;
+  pick('#ideas', b);
+  const sec = $('#s4');
+  sec.style.setProperty('--c', `var(--c${i})`);
+  showLast(i);
+  $('#say4').innerHTML = why[i];
+});
+showLast(0);
+</script>
+</body>
+</html>

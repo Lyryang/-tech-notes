@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>接口：只要求，不实现</title>
+<style>
+  :root{
+    color-scheme:dark;
+    --bg:#0b0d10; --fg:#d5dbe2; --muted:#7d8793; --line:#2b3138;
+    --ask:#e3b868; --run:#62d9c4; --err:#ff7575;
+    --mono:"Cascadia Code","JetBrains Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.75 system-ui,"Segoe UI","Microsoft YaHei",sans-serif}
+  main{max-width:960px;margin:0 auto;padding:56px 24px 80px}
+  h1{font-weight:300;font-size:36px;letter-spacing:2px;margin:0 0 6px}
+  h1 b{font-weight:300;color:var(--ask)}
+  h1 i{font-style:normal;color:var(--run)}
+  h2{font-weight:400;font-size:19px;margin:72px 0 4px;padding-top:28px;border-top:1px solid var(--line)}
+  h2 span{font-family:var(--mono);color:var(--muted);margin-right:14px}
+  p{margin:6px 0 18px}
+  .muted{color:var(--muted)}
+  code{font-family:var(--mono);font-size:.93em}
+  svg{display:block;width:100%;height:auto;font-family:system-ui,"Microsoft YaHei",sans-serif}
+  svg .m{font-family:var(--mono)}
+  svg text{fill:var(--fg)}
+  svg text.dim{fill:var(--muted)}
+  svg text.ask{fill:var(--ask)}
+  svg text.run{fill:var(--run)}
+  svg text.err{fill:var(--err)}
+  .ln{fill:none;stroke:#59636e;stroke-width:1}
+  .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}
+  .bar>span{color:var(--muted);width:76px;font-size:13px}
+  button{background:transparent;color:var(--fg);border:1px solid var(--line);padding:6px 14px;font:13px var(--mono);cursor:pointer;transition:border-color .2s,color .2s}
+  button:hover{border-color:var(--muted)}
+  button:focus-visible{outline:1px solid var(--run);outline-offset:2px}
+  button[aria-pressed="true"]{border-color:var(--run);color:var(--run)}
+  button:disabled{opacity:.4;cursor:default}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:18px}
+  .panel{border-top:1px solid var(--line);padding-top:10px;min-width:0}
+  .panel h3{margin:0 0 8px;font-weight:400;font-size:12px;letter-spacing:2px;color:var(--muted)}
+  pre{margin:0;font:12.5px/1.8 var(--mono);white-space:pre-wrap;word-break:break-word}
+  pre .hit{display:inline-block;width:100%;background:rgba(98,217,196,.13)}
+  pre .bad{color:var(--err)}
+  pre .ok{color:var(--run)}
+  pre .c{color:var(--muted)}
+  table{width:100%;border-collapse:collapse;margin-top:14px}
+  th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-weight:400;font-size:12px;letter-spacing:2px;color:var(--muted)}
+  @media (max-width:700px){.cols{grid-template-columns:1fr}h1{font-size:28px}}
+</style>
+</head>
+<body>
+<main>
+  <h1>接口：<b>只要求</b>，<i>不实现</i></h1>
+  <p class="muted">接口夹在“用的人”和“干活的人”中间。它规定必须有哪些方法，自己一行活都不干。</p>
+
+  <h2><span>01</span>看一次调用穿过接口</h2>
+  <p>虚线 = 只有要求、里面是空的；实线 = 有真正的代码。换下面的实现，再点调用。</p>
+
+  <div class="bar"><span>插入实现</span>
+    <button data-impl="alipay">AlipayPayer</button>
+    <button data-impl="wechat">WechatPayer</button>
+    <button data-impl="lazy">LazyPayer（漏写 refund）</button>
+    <button data-impl="none">不给实现 null</button>
+  </div>
+  <div class="bar"><span>执行</span>
+    <button data-call="pay">payer.pay(100)</button>
+    <button data-call="refund">payer.refund(100)</button>
+    <button data-call="new">new Payer()</button>
+  </div>
+
+  <svg id="stage" viewBox="0 0 900 546" role="img" aria-label="OrderService 通过 Payer 接口调用实现类的示意图">
+    <defs>
+      <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#59636e"/></marker>
+      <marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="13" markerHeight="13" orient="auto"><path d="M1,1 L11,6 L1,11 Z" fill="#0b0d10" stroke="#8a949f"/></marker>
+    </defs>
+
+    <text x="20" y="55" class="dim" font-size="13">调用方</text>
+    <text x="20" y="272" class="dim" font-size="13">合同</text>
+    <text x="20" y="485" class="dim" font-size="13">实现方</text>
+
+    <rect x="320" y="16" width="260" height="70" fill="none" stroke="#8a949f"/>
+    <text x="450" y="45" text-anchor="middle" class="m" font-size="15">OrderService</text>
+    <text x="450" y="69" text-anchor="middle" class="m dim" font-size="12">private Payer payer;</text>
+
+    <path class="ln" d="M410,86 L295,190" marker-end="url(#arr)"/>
+    <path class="ln" d="M490,86 L605,190" marker-end="url(#arr)"/>
+    <text x="450" y="152" text-anchor="middle" class="dim" font-size="12">只认合同，看不见下面是谁</text>
+
+    <rect x="120" y="192" width="660" height="150" fill="none" stroke="#e3b868" stroke-dasharray="7 6"/>
+    <text x="450" y="218" text-anchor="middle" class="m ask" font-size="14">«interface» Payer</text>
+    <g id="slot-pay">
+      <text x="295" y="258" text-anchor="middle" class="m" font-size="14">boolean pay(long cents);</text>
+      <rect class="hole" x="170" y="274" width="250" height="48" fill="none" stroke="#59636e" stroke-dasharray="3 5"/>
+      <text class="note dim" x="295" y="303" text-anchor="middle" font-size="12">空的 · 没有方法体</text>
+    </g>
+    <g id="slot-refund">
+      <text x="605" y="258" text-anchor="middle" class="m" font-size="14">boolean refund(long cents);</text>
+      <rect class="hole" x="480" y="274" width="250" height="48" fill="none" stroke="#59636e" stroke-dasharray="3 5"/>
+      <text class="note dim" x="605" y="303" text-anchor="middle" font-size="12">空的 · 没有方法体</text>
+    </g>
+    <text x="800" y="260" class="ask" font-size="17">只要求</text>
+    <text x="800" y="292" class="dim" font-size="17">不实现</text>
+
+    <g id="impl"></g>
+    <circle id="dot" r="6" fill="#62d9c4" opacity="0"/>
+    <text id="ret" class="m run" font-size="13" opacity="0">true</text>
+  </svg>
+
+  <div class="cols">
+    <div class="panel"><h3>实现方代码</h3><pre id="code"></pre></div>
+    <div class="panel"><h3>控制台</h3><pre id="log" aria-live="polite"></pre>
+      <p class="muted" style="margin-top:14px">换过 <span id="swaps">0</span> 次实现，<code>OrderService</code> 改动了 <span style="color:var(--run)">0</span> 行。</p>
+    </div>
+  </div>
+
+  <h2><span>02</span>接口的位置：依赖关系的“收腰处”</h2>
+  <p>切换“有 / 没有接口”，再新增一种支付方式，数一数要动几条线。</p>
+  <div class="bar"><span>结构</span>
+    <button data-mode="direct">没有接口</button>
+    <button data-mode="iface">有接口</button>
+    <button id="add">+ 新增 UnionPayer</button>
+  </div>
+  <svg id="waist" viewBox="0 0 900 370" role="img" aria-label="有接口和没有接口时的依赖连线对比"></svg>
+  <p id="waistNote" aria-live="polite"></p>
+
+  <h2><span>03</span>分工清单</h2>
+  <table>
+    <tr><th></th><th>接口规定（要求）</th><th>接口不管（留给实现类）</th></tr>
+    <tr><td class="muted">方法</td><td>名字、参数、返回类型</td><td>方法体：调哪个 SDK、怎么算</td></tr>
+    <tr><td class="muted">状态</td><td>只能放常量</td><td>实例字段：账号、密钥、连接</td></tr>
+    <tr><td class="muted">对象</td><td>可以当变量类型、参数类型</td><td>能被 <code>new</code> 出来干活的实体</td></tr>
+    <tr><td class="muted">检查时机</td><td colspan="2">编译期。非抽象类漏写任何一个抽象方法，都编译不过。</td></tr>
+  </table>
+  <p class="muted" style="margin-top:14px">边界情况：Java 8 起接口可以有 <code>default</code> / <code>static</code> 方法（9 起还有 <code>private</code>），它们带方法体。那是补充工具和兼容旧实现用的，“只要求、不实现”说的是抽象方法，也是接口的本职。</p>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const NS = 'http://www.w3.org/2000/svg';
+const SLOW = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1;
+
+function el(parent, tag, attrs, text){
+  const n = document.createElementNS(NS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (text !== undefined) n.textContent = text;
+  parent.appendChild(n);
+  return n;
+}
+
+/* ---------- 01 调用穿过接口 ---------- */
+const IMPLS = {
+  alipay: { cls:'AlipayPayer', pay:'调支付宝 SDK 收款', refund:'退回支付宝账户' },
+  wechat: { cls:'WechatPayer', pay:'调微信 SDK 收款',   refund:'退回微信零钱' },
+  lazy:   { cls:'LazyPayer',   pay:'只写了收款',        refund:null },
+  none:   null
+};
+const METHODS = { pay:{x:295, btn:150}, refund:{x:605, btn:460} };
+let current = 'alipay', swaps = 0, run = 0;
+
+function drawImpl(){
+  const g = $('#impl'); g.textContent = '';
+  const impl = IMPLS[current];
+  if (!impl){
+    el(g,'rect',{x:120,y:420,width:660,height:112,fill:'none',stroke:'#2b3138','stroke-dasharray':'3 6'});
+    el(g,'text',{x:450,y:481,'text-anchor':'middle',class:'dim','font-size':13},'没有任何对象 —— 合同自己不会干活');
+    return;
+  }
+  const broken = impl.refund === null, color = broken ? '#ff7575' : '#8a949f';
+  el(g,'path',{d:'M450,420 L450,344',fill:'none',stroke:color,'stroke-dasharray':broken?'4 6':'7 5','marker-end':'url(#tri)'});
+  el(g,'text',{x:462,y:386,class:broken?'m err':'m dim','font-size':12}, broken ? '✕ 签约被拒' : 'implements');
+  el(g,'rect',{x:120,y:420,width:660,height:112,fill:'none',stroke:color});
+  el(g,'text',{x:450,y:443,'text-anchor':'middle',class:'m','font-size':14},`class ${impl.cls} implements Payer`);
+  for (const [name, m] of Object.entries(METHODS)){
+    const missing = impl[name] === null;
+    if (!missing) el(g,'path',{class:'ln',d:`M${m.x},344 L${m.x},452`,'stroke-dasharray':'2 5'});
+    el(g,'rect',{id:'body-'+name,x:m.btn,y:454,width:290,height:66,fill:'none',stroke:missing?'#ff7575':'#d5dbe2','stroke-dasharray':missing?'3 5':'none'});
+    el(g,'text',{x:m.x,y:480,'text-anchor':'middle',class:missing?'m err':'m','font-size':13}, missing ? `${name}() 缺失` : `${name}() { … }`);
+    el(g,'text',{x:m.x,y:504,'text-anchor':'middle',class:missing?'err':'dim','font-size':12}, missing ? '合同要求了，这里没交' : impl[name]);
+  }
+}
+
+function drawCode(hit){
+  const impl = IMPLS[current];
+  if (!impl){
+    $('#code').innerHTML = `<span class="c">// 没有实现类对象，只传了个 null</span>\nnew OrderService(null);   <span class="c">// 能编译</span>`;
+    return;
+  }
+  const method = name => {
+    if (impl[name] === null) return `\n<span class="bad">    // refund(long) 没写</span>\n`;
+    const line = `    public boolean ${name}(long cents) {\n        <span class="c">// ${impl[name]}</span>\n        return true;\n    }`;
+    return hit === name ? `\n<span class="hit">${line}</span>\n` : `\n${line}\n`;
+  };
+  $('#code').innerHTML = `public class ${impl.cls} implements Payer {${method('pay')}${method('refund')}}`;
+}
+
+function log(html){ $('#log').innerHTML = html; }
+
+function resetSlots(){
+  for (const name in METHODS){
+    const slot = $('#slot-'+name), note = slot.querySelector('.note');
+    slot.querySelector('.hole').setAttribute('stroke','#59636e');
+    note.textContent = '空的 · 没有方法体';
+    note.setAttribute('class','note dim');
+  }
+  $('#dot').setAttribute('opacity',0);
+  $('#ret').setAttribute('opacity',0);
+  const body = document.querySelectorAll('#impl [id^=body-]');
+  body.forEach(b => { b.style.strokeWidth = ''; if (b.getAttribute('stroke') !== '#ff7575') b.setAttribute('stroke','#d5dbe2'); });
+}
+
+function mark(name, text, cls, color){
+  const slot = $('#slot-'+name), note = slot.querySelector('.note');
+  slot.querySelector('.hole').setAttribute('stroke', color);
+  note.textContent = text;
+  note.setAttribute('class','note '+cls);
+}
+
+function move(points, color, id){
+  const dot = $('#dot');
+  dot.setAttribute('fill', color);
+  dot.setAttribute('opacity', 1);
+  return new Promise(done => {
+    let i = 0, start = null;
+    const step = now => {
+      if (id !== run) return done(false);
+      start ??= now;
+      const [a,b] = [points[i], points[i+1]];
+      const dur = SLOW * Math.hypot(b[0]-a[0], b[1]-a[1]) * 3.2;
+      const t = dur ? Math.min((now-start)/dur, 1) : 1;
+      dot.setAttribute('cx', a[0]+(b[0]-a[0])*t);
+      dot.setAttribute('cy', a[1]+(b[1]-a[1])*t);
+      if (a[1] === 192 && b[1] === 342) mark(a[0] === METHODS.pay.x ? 'pay' : 'refund', '不处理，直接放行 ↓', 'ask', '#e3b868');
+      if (t === 1){ i++; start = now; if (i === points.length-1) return done(true); }
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+}
+
+const compileError = `<span class="bad">编译错误：LazyPayer is not abstract and does not override abstract method refund(long) in Payer</span>\n<span class="c">// 漏一个方法，整个程序都跑不起来</span>`;
+
+async function call(kind){
+  const id = ++run;
+  resetSlots(); drawCode();
+  const impl = IMPLS[current];
+
+  if (kind === 'new'){
+    log('new Payer();');
+    if (!await move([[450,86],[450,192],[450,244]], '#ff7575', id)) return;
+    for (const name in METHODS) mark(name, '✕ 里面没东西可执行', 'err', '#ff7575');
+    log(`new Payer();\n<span class="bad">编译错误：Payer is abstract; cannot be instantiated</span>\n<span class="c">// 要求本身造不出干活的对象</span>`);
+    return;
+  }
+  if (current === 'lazy'){ log(compileError); return; }
+
+  const {x} = METHODS[kind], fromX = kind === 'pay' ? 410 : 490;
+  log(`payer.${kind}(100) …`);
+  if (!await move([[fromX,86],[x,192]], '#62d9c4', id)) return;
+
+  if (!impl){
+    mark(kind, '✕ 下面没人接', 'err', '#ff7575');
+    $('#dot').setAttribute('fill','#ff7575');
+    log(`payer.${kind}(100)\n<span class="bad">NullPointerException</span>\n<span class="c">// 接口只提要求，没有对象就没人干活</span>`);
+    return;
+  }
+  if (!await move([[x,192],[x,342],[x,454]], '#62d9c4', id)) return;
+
+  const body = $('#body-'+kind);
+  body.setAttribute('stroke','#62d9c4');
+  body.style.strokeWidth = 2;
+  drawCode(kind);
+  log(`payer.${kind}(100)\n<span class="ok">${impl.cls}.${kind}() 执行：${impl[kind]}</span>`);
+  await new Promise(r => setTimeout(r, 600*SLOW));
+  if (id !== run) return;
+
+  if (!await move([[x,454],[x,342],[x,192],[fromX,86]], '#d5dbe2', id)) return;
+  $('#dot').setAttribute('opacity',0);
+  const ret = $('#ret');
+  ret.setAttribute('x', fromX + (kind === 'pay' ? -90 : 35));
+  ret.setAttribute('y', 108);
+  ret.textContent = '返回 true';
+  ret.setAttribute('opacity',1);
+  $('#log').innerHTML += `\n返回 true`;
+}
+
+function select(key){
+  if (key !== current) swaps++;
+  current = key; run++;
+  $('#swaps').textContent = swaps;
+  document.querySelectorAll('[data-impl]').forEach(b => b.setAttribute('aria-pressed', b.dataset.impl === key));
+  drawImpl(); resetSlots(); drawCode();
+  if (key === 'lazy') log(compileError);
+  else if (key === 'none') log('<span class="c">// 现在调用试试</span>');
+  else log(`new OrderService(new ${IMPLS[key].cls}());\n<span class="ok">编译通过：合同要求的方法都交齐了</span>`);
+}
+
+document.querySelectorAll('[data-impl]').forEach(b => b.onclick = () => select(b.dataset.impl));
+document.querySelectorAll('[data-call]').forEach(b => b.onclick = () => call(b.dataset.call));
+
+/* ---------- 02 依赖收腰 ---------- */
+let mode = 'direct', added = false;
+const CALLERS = ['OrderService','RefundService','VipService'];
+
+function drawWaist(){
+  const svg = $('#waist'); svg.textContent = '';
+  const impls = ['AlipayPayer','WechatPayer','BankPayer'].concat(added ? ['UnionPayer'] : []);
+  const cy = i => 85 + i*90, iy = i => 40 + i*90;
+  const box = (x,y,label,isNew) => {
+    el(svg,'rect',{x,y:y-22,width:180,height:44,fill:'none',stroke:isNew?'#62d9c4':'#8a949f'});
+    el(svg,'text',{x:x+90,y:y+5,'text-anchor':'middle',class:isNew?'m run':'m','font-size':13},label);
+  };
+  const line = (d, isNew) => el(svg,'path',{d,fill:'none',stroke:isNew?'#62d9c4':'#59636e','stroke-width':isNew?1.5:1});
+
+  if (mode === 'direct'){
+    CALLERS.forEach((_,c) => impls.forEach((_,i) => line(`M240,${cy(c)} L660,${iy(i)}`, added && i === 3)));
+  } else {
+    CALLERS.forEach((_,c) => line(`M240,${cy(c)} L390,175`));
+    impls.forEach((_,i) => line(`M660,${iy(i)} L510,175`, added && i === 3));
+    el(svg,'rect',{x:390,y:145,width:120,height:60,fill:'#0b0d10',stroke:'#e3b868','stroke-dasharray':'6 5'});
+    el(svg,'text',{x:450,y:172,'text-anchor':'middle',class:'m ask','font-size':14},'Payer');
+    el(svg,'text',{x:450,y:192,'text-anchor':'middle',class:'dim','font-size':11},'interface');
+    el(svg,'text',{x:315,y:357,'text-anchor':'middle',class:'dim','font-size':12},'调用方依赖它 →');
+    el(svg,'text',{x:585,y:357,'text-anchor':'middle',class:'dim','font-size':12},'← 实现方满足它');
+  }
+  CALLERS.forEach((n,i) => box(60, cy(i), n));
+  impls.forEach((n,i) => box(660, iy(i), n, added && i === 3));
+
+  const total = mode === 'direct' ? CALLERS.length*impls.length : CALLERS.length+impls.length;
+  let note = `依赖线 <b>${total}</b> 条。`;
+  if (added) note += mode === 'direct'
+    ? `<span style="color:var(--err)">新增一种支付，3 个调用方全都要改。</span>`
+    : `<span style="color:var(--run)">新增一种支付，只多 1 个类签合同，调用方不动。</span><span class="muted">（创建对象、决定传谁的那一处仍需改。）</span>`;
+  else note += mode === 'direct'
+    ? '<span class="muted">每个调用方都要认识每个具体类。</span>'
+    : '<span class="muted">两边互不认识，只认中间这份要求。</span>';
+  $('#waistNote').innerHTML = note;
+
+  document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode));
+  $('#add').setAttribute('aria-pressed', added);
+  $('#add').textContent = added ? '− 撤销 UnionPayer' : '+ 新增 UnionPayer';
+}
+
+document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { mode = b.dataset.mode; drawWaist(); });
+$('#add').onclick = () => { added = !added; drawWaist(); };
+
+select('alipay');
+drawWaist();
+</script>
+</body>
+</html>

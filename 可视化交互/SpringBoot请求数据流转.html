@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spring Boot 请求数据流转 · 用户注册</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0f1214;--panel:#14181b;--line:#2a3136;--ink:#e8efe9;--mute:#8d9a93;
+  --c:#6fd1a1;--s:#e6b86a;--d:#7aa7f0;--pur:#c792ea;--bad:#f07a7a;
+  --mono:Consolas,"JetBrains Mono","Courier New",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:13px/1.5 "Microsoft YaHei",system-ui,sans-serif}
+body{display:grid;grid-template:auto 1fr auto / 1fr 370px}
+button,input{font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:6px;padding:4px 11px}
+button{cursor:pointer}
+button:hover{border-color:var(--mute)}
+button.on{border-color:var(--c);color:var(--c)}
+input{font-family:var(--mono);width:96px;padding:3px 8px}
+header{grid-column:1/3;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+header b{margin-right:8px;font-size:14px}
+#params{display:flex;gap:8px;align-items:center;margin-left:8px;color:var(--mute)}
+.sp{flex:1}
+#stage{position:relative;overflow:hidden;cursor:grab;touch-action:none}
+#stage.drag{cursor:grabbing}
+#world{position:absolute;left:0;top:0;transform-origin:0 0;transition:transform .55s cubic-bezier(.3,.7,.2,1)}
+#stage.drag #world,#stage.wheel #world{transition:none}
+svg.layer{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+#fx{z-index:5}
+.card{position:absolute;background:var(--panel);border:1px solid var(--line);border-radius:10px;--k:var(--mute);width:max-content;transition:border-color .3s,opacity .3s}
+.card.hot{border-color:var(--k)}
+.card .hd{padding:6px 14px;border-bottom:1px solid var(--line);color:var(--k);font-family:var(--mono);display:flex;gap:18px;justify-content:space-between}
+.card .hd small{color:var(--mute);font-family:"Microsoft YaHei",sans-serif}
+.code{padding:8px 0;font:13px/20px var(--mono);min-width:430px}
+.ln{position:relative;white-space:pre;height:20px;padding:0 22px 0 0;border-left:2px solid transparent}
+.ln i{display:inline-block;width:38px;text-align:right;margin-right:14px;color:#4a555c;font-style:normal;user-select:none}
+.ln>span{cursor:text}
+#stage.drag .ln>span{cursor:grabbing}
+.ln.cur{background:color-mix(in srgb,var(--k) 16%,transparent);border-left-color:var(--k)}
+.ln.wait{border-left-color:var(--k);background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--k) 9%,transparent) 0 6px,transparent 6px 10px)}
+.ln.err{background:rgba(240,122,122,.18);border-left-color:var(--bad)}
+.ln .f{background:color-mix(in srgb,var(--k) 38%,transparent);box-shadow:0 1px 0 var(--k)}
+.chip{position:absolute;top:-1px;z-index:6;white-space:nowrap;background:var(--bg);border:1px solid var(--k);color:var(--ink);border-radius:5px;padding:0 8px;line-height:19px;font-size:12px;pointer-events:none}
+.kw{color:#c792ea}.an{color:#e6b86a}.st{color:#a5d6a7}.cm{color:#66757f}.ty{color:#82c7e8}.nu{color:#f4a27a}
+.nd{padding:10px 14px;font-family:var(--mono);font-size:12px;min-height:60px;white-space:pre-wrap;word-break:break-all;width:330px}
+.nd .lab{color:var(--mute);font-family:"Microsoft YaHei",sans-serif;display:block}
+table{border-collapse:collapse;font:12px var(--mono);width:100%}
+td,th{border:1px solid var(--line);padding:4px 9px;text-align:left;font-weight:normal}
+th{color:var(--mute)}
+tr.hit td{background:color-mix(in srgb,var(--k,var(--c)) 22%,transparent);border-color:var(--k,var(--c))}
+.empty{color:var(--mute)}
+.edge{fill:none;stroke:#3a444b;stroke-width:1.2}
+.edge.dash{stroke-dasharray:5 5}
+.edge.on{stroke:var(--c);stroke-width:1.8}
+.elab{fill:var(--mute);font-size:11px}
+aside{border-left:1px solid var(--line);overflow:auto;padding:0 14px 20px;min-height:0}
+aside h3{font-size:12px;font-weight:600;color:var(--mute);margin:14px 0 7px;letter-spacing:.08em}
+.box{border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin-bottom:6px;font:12px/1.65 var(--mono);--k:var(--mute);transition:.3s;word-break:break-all}
+.box.hot{border-color:var(--k);box-shadow:0 0 0 1px var(--k),0 0 14px color-mix(in srgb,var(--k) 30%,transparent)}
+.box .t{color:var(--k);display:flex;justify-content:space-between;gap:8px}
+.box .t small{color:var(--mute);font-family:"Microsoft YaHei",sans-serif;white-space:nowrap}
+.box .hotf{background:color-mix(in srgb,var(--k) 30%,transparent)}
+.box.gone{opacity:.4;border-style:dashed}
+.ref{color:var(--pur)}
+footer{grid-column:1/3;border-top:1px solid var(--line);padding:8px 14px 10px}
+#say{min-height:42px;margin-bottom:6px}
+#say b{color:var(--c);margin-right:8px}
+#say code{font-family:var(--mono);color:#d7efe2;background:#20272b;border-radius:4px;padding:0 5px}
+.ctl{display:flex;gap:8px;align-items:center}
+#bar{flex:1;width:auto;accent-color:var(--c);border:0;padding:0}
+#cnt{font-family:var(--mono);color:var(--mute);min-width:64px;text-align:right}
+label.sm{color:var(--mute);display:flex;gap:6px;align-items:center}
+label.sm input{width:90px;padding:0;border:0;accent-color:var(--c)}
+</style>
+</head>
+<body>
+<header>
+  <b>用户注册 · 数据流转</b>
+  <span id="presets"></span>
+  <span id="params"></span>
+  <span class="sp"></span>
+  <button id="follow" class="on" title="镜头自动跟随当前代码行">跟随</button>
+  <button id="all" title="快捷键 F">全景</button>
+  <button id="reset" title="把 store 恢复为张三、李四">↺ 重置数据</button>
+</header>
+<main id="stage">
+  <div id="world">
+    <svg class="layer" id="edges"></svg>
+    <svg class="layer" id="fx"></svg>
+  </div>
+</main>
+<aside>
+  <h3>调用栈（上面是正在执行的方法）</h3><div id="stack"></div>
+  <h3>Bean 容器（启动时 new，一直常驻）</h3><div id="beans"></div>
+  <h3>数据对象（本次场景中出现的）</h3><div id="heap"></div>
+  <h3>控制台</h3><div id="console"></div>
+</aside>
+<footer>
+  <div id="say"></div>
+  <div class="ctl">
+    <button id="first" title="Home">⏮</button>
+    <button id="prev" title="←">◀ 上一步</button>
+    <button id="play" title="空格">▶ 播放</button>
+    <button id="next" title="→">下一步 ▶</button>
+    <input type="range" id="bar" min="0" value="0">
+    <span id="cnt"></span>
+    <label class="sm">速度<input type="range" id="speed" min="1" max="5" value="2"></label>
+  </div>
+</footer>
+
+<!-- ==================== Java 源码（与教程逐字一致） ==================== -->
+<script type="text/plain" data-f="app">package com.example.demo;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class DemoApplication {
+    public static void main(String[] args) {
+        SpringApplication.run(DemoApplication.class, args);
+    }
+}</script>
+<script type="text/plain" data-f="user">package com.example.demo.entity;
+
+public record User(Long id, String name, Integer age) {
+}</script>
+<script type="text/plain" data-f="repo">package com.example.demo.repository;
+
+import com.example.demo.entity.User;
+
+import java.util.List;
+
+public interface UserRepository {
+    List<User> findAll();
+
+    User findById(Long id);
+
+    boolean existsByName(String name);
+
+    User save(User user);
+}</script>
+<script type="text/plain" data-f="inmem">package com.example.demo.repository;
+
+import com.example.demo.entity.User;
+import org.springframework.stereotype.Repository;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
+
+@Repository
+public class InMemoryUserRepository implements UserRepository {
+
+    // 用 Map 假装数据库；线程安全的集合，因为多个请求会同时用到这同一个对象
+    private final Map<Long, User> store = new ConcurrentHashMap<>();
+    private final AtomicLong nextId = new AtomicLong(1);
+
+    public InMemoryUserRepository() {
+        save(new User(null, "张三", 20));
+        save(new User(null, "李四", 25));
+    }
+
+    @Override
+    public List<User> findAll() {
+        return new ArrayList<>(store.values());
+    }
+
+    @Override
+    public User findById(Long id) {
+        return store.get(id);
+    }
+
+    @Override
+    public boolean existsByName(String name) {
+        for (User u : store.values()) {
+            if (u.name().equals(name)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public User save(User user) {
+        User saved = new User(nextId.getAndIncrement(), user.name(), user.age());
+        store.put(saved.id(), saved);
+        return saved;
+    }
+}</script>
+<script type="text/plain" data-f="svc">package com.example.demo.service;
+
+import com.example.demo.entity.User;
+import com.example.demo.repository.UserRepository;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+@Service
+public class UserService {
+
+    private final UserRepository userRepository;
+
+    public UserService(UserRepository userRepository) {
+        this.userRepository = userRepository;
+    }
+
+    public List<User> list() {
+        return userRepository.findAll();
+    }
+
+    public User getById(Long id) {
+        return userRepository.findById(id);
+    }
+
+    public User register(User user) {
+        if (user.name() == null || user.name().isBlank()) {
+            throw new IllegalArgumentException("用户名不能为空");
+        }
+        if (userRepository.existsByName(user.name())) {
+            throw new IllegalArgumentException("用户名已存在");
+        }
+        return userRepository.save(user);
+    }
+}</script>
+<script type="text/plain" data-f="ctl">package com.example.demo.controller;
+
+import com.example.demo.entity.User;
+import com.example.demo.service.UserService;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/users")
+public class UserController {
+
+    private final UserService userService;
+
+    public UserController(UserService userService) {
+        this.userService = userService;
+    }
+
+    @GetMapping
+    public List<User> list() {
+        return userService.list();
+    }
+
+    @GetMapping("/{id}")
+    public User getById(@PathVariable Long id) {
+        return userService.getById(id);
+    }
+
+    @PostMapping
+    public User register(@RequestBody User user) {
+        return userService.register(user);
+    }
+}</script>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const clone = o => JSON.parse(JSON.stringify(o));
+
+/* ================= 源码与高亮 ================= */
+const SRC = {};
+document.querySelectorAll('script[data-f]').forEach(s => SRC[s.dataset.f] = s.textContent.replace(/\r/g,'').split('\n'));
+
+const TOKEN = /(\/\/.*)|("(?:\\.|[^"\\])*")|(@\w+)|\b(package|import|public|private|final|class|interface|record|implements|return|new|if|for|throw|static|void|this|null|true|false|boolean)\b|\b([A-Z]\w*)\b|\b(\d+)\b/g;
+function paint(text, a, b){
+  const toks = []; let last = 0, m; TOKEN.lastIndex = 0;
+  while ((m = TOKEN.exec(text))){
+    if (m.index > last) toks.push([last, m.index, '']);
+    toks.push([m.index, TOKEN.lastIndex, m[1]?'cm':m[2]?'st':m[3]?'an':m[4]?'kw':m[5]?'ty':'nu']);
+    last = TOKEN.lastIndex;
+  }
+  if (last < text.length) toks.push([last, text.length, '']);
+  let out = '', inF = false;
+  for (const [s, e, c] of toks){
+    const cuts = [s, ...[a, b].filter(x => x > s && x < e), e];
+    for (let i = 0; i < cuts.length - 1; i++){
+      const f = cuts[i] >= a && cuts[i] < b;
+      if (f !== inF){ out += f ? '<span class="f">' : '</span>'; inF = f; }
+      const piece = esc(text.slice(cuts[i], cuts[i+1]));
+      out += c ? `<span class="${c}">${piece}</span>` : piece;
+    }
+  }
+  return out + (inF ? '</span>' : '') || '<br>'; // 空行放一个 <br>，否则复制时会丢掉
+}
+
+/* ================= 画布节点 ================= */
+const FILES = {
+  app:  ['DemoApplication.java','启动类','var(--c)'],
+  user: ['User.java','数据对象','var(--c)'],
+  ctl:  ['UserController.java','Controller 层','var(--c)'],
+  svc:  ['UserService.java','Service 层','var(--s)'],
+  repo: ['UserRepository.java','Repository 接口','var(--d)'],
+  inmem:['InMemoryUserRepository.java','Repository 实现','var(--d)']
+};
+const NODES = {
+  client: ['客户端','浏览器 / curl','var(--ink)'],
+  tomcat: ['Tomcat','框架 · 收发 HTTP','var(--pur)'],
+  disp:   ['DispatcherServlet','框架 · 路由表','var(--pur)'],
+  jack:   ['Jackson','框架 · JSON ⇄ Java','var(--pur)'],
+  db:     ['store（假数据库）','Map<Long, User>','var(--d)']
+};
+const world = $('world'), cards = {}, lines = {};
+function mkCard(key, [title, sub, color], body){
+  const el = document.createElement('section');
+  el.className = 'card'; el.style.setProperty('--k', color);
+  el.innerHTML = `<div class="hd"><span>${esc(title)}</span><small>${esc(sub)}</small></div>${body}`;
+  world.insertBefore(el, $('fx'));
+  cards[key] = el;
+  return el;
+}
+for (const k in FILES){
+  const el = mkCard(k, FILES[k], `<div class="code">${SRC[k].map((t,i)=>`<div class="ln"><i>${i+1}</i><span>${paint(t,-1,-1)}</span></div>`).join('')}</div>`);
+  lines[k] = [...el.querySelectorAll('.ln')];
+}
+for (const k in NODES) mkCard(k, NODES[k], `<div class="nd" id="nd-${k}"></div>`);
+
+function place(){
+  const at = (k,x,y) => { cards[k].style.left = x+'px'; cards[k].style.top = y+'px'; };
+  const w = k => cards[k].offsetWidth, h = k => cards[k].offsetHeight;
+  const top = Math.max(h('app'), h('user')) + 70, gap = 100;
+  let x = 0;
+  at('client', x, top); at('tomcat', x, top + 390); x += w('client') + 70;
+  at('app', 0, 0);
+  at('disp', x, top); at('jack', x, top + 390); x += w('disp') + gap;
+  at('ctl', x, top); x += w('ctl') + gap;
+  at('svc', x, top); at('user', x, 0); x += w('svc') + gap;
+  at('repo', x, top); at('inmem', x, top + h('repo') + 70); x += Math.max(w('repo'), w('inmem')) + gap;
+  at('db', x, top + h('repo') + 70);
+}
+function rect(el){
+  let x = 0, y = 0, e = el;
+  while (e && e !== world){ x += e.offsetLeft + (e !== el ? e.clientLeft : 0); y += e.offsetTop + (e !== el ? e.clientTop : 0); e = e.offsetParent; }
+  return {x, y, w: el.offsetWidth, h: el.offsetHeight};
+}
+const lineNo = (f, pat, nth=0) => {
+  let n = nth;
+  for (let i = 0; i < SRC[f].length; i++) if (SRC[f][i].includes(pat) && n-- === 0) return i;
+  throw new Error(`找不到代码行 ${f}: ${pat}`);
+};
+
+function curve(a, b){
+  const ay = a.y + a.h/2, by = b.y + b.h/2;
+  if (b.x > a.x + a.w){
+    const x1 = a.x+a.w, x2 = b.x, d = Math.max(40,(x2-x1)/2);
+    return `M${x1},${ay} C${x1+d},${ay} ${x2-d},${by} ${x2},${by}`;
+  }
+  if (a.x > b.x + b.w){
+    const x1 = a.x, x2 = b.x+b.w, d = Math.max(40,(x1-x2)/2);
+    return `M${x1},${ay} C${x1-d},${ay} ${x2+d},${by} ${x2},${by}`;
+  }
+  const down = b.y > a.y, x1 = a.x + Math.min(a.w,b.w)/2, x2 = b.x + Math.min(a.w,b.w)/2;
+  const y1 = down ? a.y+a.h : a.y, y2 = down ? b.y : b.y+b.h, d = (y2-y1)/2;
+  return `M${x1},${y1} C${x1},${y1+d} ${x2},${y2-d} ${x2},${y2}`;
+}
+const EDGES = [
+  ['client','tomcat','HTTP'], ['tomcat','disp','请求对象'], ['disp','jack','转换'],
+  ['disp',['ctl','public class'],'按路由表调用'],
+  [['ctl','private final UserService'],['svc','public class'],'字段引用 userService'],
+  [['svc','private final UserRepository'],['repo','public interface'],'字段引用 userRepository'],
+  [['inmem','public class'],'repo','implements',true],
+  [['inmem','private final Map'],'db','store'],
+  ['user','svc','数据类型 User',true]
+];
+const edgeEl = p => Array.isArray(p) ? lines[p[0]][lineNo(p[0], p[1])] : cards[p];
+function drawEdges(){
+  $('edges').innerHTML = EDGES.map(([a,b,label,dash]) => {
+    const A = rect(edgeEl(a)), B = rect(edgeEl(b));
+    return `<path class="edge${dash?' dash':''}" d="${curve(A,B)}" data-a="${[a].flat()[0]}" data-b="${[b].flat()[0]}"/>`;
+  }).join('');
+  $('edges').querySelectorAll('path').forEach((p,i) => {
+    const m = p.getPointAtLength(p.getTotalLength()/2);
+    const t = document.createElementNS('http://www.w3.org/2000/svg','text');
+    t.setAttribute('class','elab'); t.setAttribute('x', m.x+4); t.setAttribute('y', m.y-5); t.textContent = EDGES[i][2];
+    $('edges').appendChild(t);
+  });
+}
+
+/* ================= 模拟执行器：产出一步步的快照 ================= */
+const BEANS = {
+  C1:{cls:'UserController', file:'ctl', fields:{userService:'S1'}},
+  S1:{cls:'UserService', file:'svc', fields:{userRepository:'R1'}},
+  R1:{cls:'InMemoryUserRepository', file:'inmem', fields:{store:'Map → 见画布右侧', nextId:'AtomicLong'}}
+};
+const ROUTES = [
+  ['GET','/users','list'],
+  ['GET','/users/{id}','getById'],
+  ['POST','/users','register']
+];
+const seedDB = () => ({
+  store:[[1,'U2'],[2,'U4']], nextId:3, useq:4,
+  objs:{U2:{cls:'User',f:{id:1,name:'张三',age:20}}, U4:{cls:'User',f:{id:2,name:'李四',age:25}}}
+});
+const ref = id => ({ref:id});
+const val = v => v === null ? 'null' : v && v.ref ? '@' + v.ref : typeof v === 'string' ? `"${v}"` : String(v);
+const brief = (S, id) => { const o = S.objs[id]; return `@${id} User(${val(o.f.id)}, ${val(o.f.name)}, ${val(o.f.age)})`; };
+const json = o => JSON.stringify({id:o.f.id, name:o.f.name, age:o.f.age});
+
+function sim(base){
+  const S = Object.assign(clone(base), {
+    stack:[], beans:['R1','S1','C1'], wired:{C1:true,S1:true,R1:true}, routes:3, route:-1,
+    seen:[], dead:false, req:null, res:null, parsed:null, conv:null, log:[]
+  });
+  const steps = [];
+  const seq = {L:0, E:0};
+  const api = {
+    S, steps,
+    step(o){ steps.push(Object.assign(o, {S:clone(S)})); },
+    at(file, pat, o={}){
+      const line = lineNo(file, pat, o.nth||0), top = S.stack[S.stack.length-1];
+      if (top && top.file === file) top.line = line;
+      api.step(Object.assign(o, {file, line}));
+    },
+    node(node, o){ api.step(Object.assign(o, {node})); },
+    push(file, fn, self, vars){ S.stack.push({file, fn, self, vars, line:null}); },
+    pop(){ S.stack.pop(); },
+    set(name, v){ S.stack[S.stack.length-1].vars[name] = v; },
+    see(id){ if (!S.seen.includes(id)) S.seen.push(id); },
+    user(id, name, age){
+      const k = 'U' + (++S.useq);
+      S.objs[k] = {cls:'User', f:{id, name, age}}; api.see(k); return k;
+    },
+    obj(prefix, o){ const k = prefix + (++seq[prefix]); S.objs[k] = o; api.see(k); return k; }
+  };
+  return api;
+}
+
+/* ---------- 启动期 ---------- */
+function runStartup(){
+  const x = sim({store:[], nextId:1, useq:0, objs:{}}), {S, at, node, push, pop, set} = x;
+  S.beans = []; S.wired = {}; S.routes = 0;
+  push('app','main',null,{args:'String[0]'});
+  at('app','SpringApplication.run',{focus:'SpringApplication.run(DemoApplication.class, args)', t:'<code>main</code> 是唯一的入口。此刻内存里还没有任何 Bean。'});
+  at('app','@SpringBootApplication',{t:'从启动类所在的包 <code>com.example.demo</code> 开始扫描，寻找贴了 <code>@RestController</code>、<code>@Service</code>、<code>@Repository</code> 的类。'});
+  S.stack[0].line = lineNo('app','SpringApplication.run');
+  at('inmem','@Repository',{t:'扫描到 <code>@Repository</code>：这个类要由 Spring 来 new。'});
+  at('svc','@Service',{t:'扫描到 <code>@Service</code>。它的构造器需要 <code>UserRepository</code>，所以得先造 Repository。'});
+  at('ctl','@RestController',{t:'扫描到 <code>@RestController</code>。它的构造器需要 <code>UserService</code>。依赖顺序：Repository → Service → Controller。'});
+
+  push('inmem','new InMemoryUserRepository()','R1',{});
+  at('inmem','public InMemoryUserRepository()',{t:'Spring 调用 <b>new InMemoryUserRepository()</b>。它没有任何依赖，所以最先被造出来。', pk:'Spring: new'});
+  at('inmem','private final Map',{focus:'new ConcurrentHashMap<>()', t:'字段初始化先于构造器主体：先造一个空 Map。'});
+  at('inmem','private final AtomicLong',{focus:'new AtomicLong(1)', t:'发号器从 1 开始。'});
+  [['张三',20],['李四',25]].forEach(([name,age]) => {
+    const tmp = x.user(null,name,age);
+    at('inmem',`"${name}"`,{focus:`new User(null, "${name}", ${age})`, t:`构造器里先 new 一个还没有 id 的临时 User：<b>@${tmp}</b>。`, v:brief(S,tmp)});
+    push('inmem','save','R1',{user:ref(tmp)});
+    const id = S.nextId++;
+    const saved = x.user(id,name,age); set('saved',ref(saved));
+    at('inmem','User saved = new User',{focus:'new User(nextId.getAndIncrement(), user.name(), user.age())', t:`发号 ${id}，拷贝 name、age，得到<b>另一个</b>对象 @${saved}。`, v:'saved = '+brief(S,saved)});
+    S.store.push([id,saved]);
+    at('inmem','store.put',{t:`写入 store：key=${id}，value=@${saved}。`, row:id, pk:'@'+saved});
+    at('inmem','return saved',{t:'返回值在构造器里没人接收；临时对象随即被丢弃。'});
+    pop();
+  });
+  pop();
+  S.beans.push('R1'); S.wired.R1 = true;
+  at('inmem','public class InMemory',{t:'<b>UserRepository@R1</b> 进入 Bean 容器。以后所有请求用的都是这一个。', hot:'R1'});
+
+  push('svc','new UserService(..)','S1',{userRepository:ref('R1')});
+  S.beans.push('S1');
+  at('svc','public UserService(UserRepository',{focus:'UserRepository userRepository', t:'Spring 按<b>类型</b>在容器里找 <code>UserRepository</code>，找到实现类 @R1，作为构造器参数传进来。这就是依赖注入。', hot:'R1', pk:'注入 @R1', v:'userRepository = @R1'});
+  S.wired.S1 = true;
+  at('svc','this.userRepository = userRepository',{t:'把引用存进字段。Service 从此"握住"了 @R1。', hot:'S1', hotField:'userRepository', v:'this.userRepository = @R1'});
+  pop();
+
+  push('ctl','new UserController(..)','C1',{userService:ref('S1')});
+  S.beans.push('C1');
+  at('ctl','public UserController(UserService',{focus:'UserService userService', t:'同理：把已经造好的 @S1 注入给 Controller。', hot:'S1', pk:'注入 @S1', v:'userService = @S1'});
+  S.wired.C1 = true;
+  at('ctl','this.userService = userService',{t:'三个 Bean 连接完毕：C1 → S1 → R1。整个过程你没有写过一个 new。', hot:'C1', hotField:'userService', v:'this.userService = @S1'});
+  pop();
+
+  at('ctl','@RequestMapping("/users")',{t:'Spring MVC 读取 Controller 上的映射注解。类上的 <code>/users</code> 是公共前缀。'});
+  [['@GetMapping',0],['@GetMapping("/{id}")',0],['@PostMapping',1]].forEach(([p],i) => {
+    S.routes = i+1; S.route = i;
+    const r = ROUTES[i];
+    at('ctl', p, {t:`登记路由：<code>${r[0]} ${r[1]}</code> → <code>@C1.${r[2]}()</code>。记录的是"哪个对象的哪个方法"。`, hot:'C1', pk:r[0]+' '+r[1]});
+  });
+  S.route = -1;
+  node('tomcat',{t:'内嵌 Tomcat 开始监听 8080。启动完成，程序停在这里等请求。'});
+  S.log.push('Tomcat started on port 8080 (http)');
+  pop();
+  node('client',{t:'启动完成。在上方选一个请求发出去。'});
+  return x.steps;
+}
+
+/* ---------- 运行期 ---------- */
+function runRequest(base, q){
+  const x = sim(base), {S, at, node, push, pop, set} = x;
+  const method = q.kind === 'post' ? 'POST' : 'GET';
+  const path = q.kind === 'hello' ? '/hello' : q.kind === 'get' ? '/users/' + q.id : '/users';
+  let body = null;
+  if (q.kind === 'post'){
+    const o = {name:q.name}; if (q.age !== null) o.age = q.age;
+    body = JSON.stringify(o);
+  }
+  S.req = `${method} ${path} HTTP/1.1\nHost: localhost:8080` + (body ? `\nContent-Type: application/json\n\n${body}` : '');
+  node('client',{t:'客户端发出 HTTP 请求。此时数据只是一段<b>文本</b>。'});
+  S.parsed = {method, path, body};
+  node('tomcat',{t:'Tomcat 收到字节流，解析成请求对象（HttpServletRequest），交给 DispatcherServlet。', pk:'HTTP 文本'});
+
+  const respond = (status, payload, text) => {
+    S.res = `HTTP/1.1 ${status}\n` + (payload === '' ? 'Content-Length: 0' : `Content-Type: application/json\n\n${payload}`);
+    node('tomcat',{t:'Tomcat 把状态码和响应体写回网络连接。', pk:status, err:status[0] !== '2'});
+    S.dead = true;
+    node('client',{t:text, pk:'HTTP 响应', err:status[0] !== '2'});
+  };
+  const errorBody = (status, error) => JSON.stringify({timestamp:new Date().toISOString(), status, error, path});
+
+  if (q.kind === 'hello'){
+    node('disp',{t:'查路由表：没有任何一行匹配 <code>GET /hello</code>，也没有同名静态资源。', pk:'GET /hello', err:true});
+    respond('404 Not Found', errorBody(404,'Not Found'), '客户端收到 404。<b>你的 Java 代码一行都没有执行</b>。');
+    return x.steps;
+  }
+
+  S.route = q.kind === 'list' ? 0 : q.kind === 'get' ? 1 : 2;
+  const r = ROUTES[S.route];
+  node('disp',{t:`查路由表：<code>${method} ${path}</code> 命中 <code>${r[1]}</code> → 调用容器里现成的 <b>@C1</b> 的 <code>${r[2]}()</code>。不会 new 新的 Controller。`, pk:`${method} ${path}`, hot:'C1'});
+
+  let result;
+  const toJava = (file, fn, self, vars) => push(file, fn, self, vars);
+  const ctlCall = (sig, expr, args) => {
+    at('ctl', sig, {t:`进入 Controller 方法。参数已经由框架准备好。`, v:Object.entries(args).map(([k,v])=>`${k} = ${val(v)}`).join(', ') || null, pk:Object.values(args).map(val).join(', ') || '调用', hot:'C1'});
+    at('ctl', expr, {focus:expr.slice(7,-1), t:`通过字段 <code>this.userService</code> 找到启动时注入的 <b>@S1</b>，调用它的方法。`, hot:'S1', hotBy:'C1', hotField:'userService', v:'userService → @S1'});
+  };
+  const svcToRepo = (expr, focus) => at('svc', expr, {focus, t:`通过字段 <code>this.userRepository</code> 找到 <b>@R1</b>。声明类型是接口，实际对象是 InMemoryUserRepository。`, hot:'R1', hotBy:'S1', hotField:'userRepository', v:'userRepository → @R1'});
+  const viaInterface = (sig, pk) => at('repo', sig, {t:'接口只声明"能做什么"，没有方法体。Java 在运行时根据实际对象 @R1 跳到实现类。', pk, hot:'R1'});
+  const ret = (file, pat, label, focus, extra={}) => at(file, pat, Object.assign({focus, t:`返回值回到调用处：<b>${esc(label)}</b>。当前方法继续把它往上返回。`, v:'⮐ '+label, pk:label, back:true}, extra));
+
+  if (q.kind === 'list'){
+    toJava('ctl','list','C1',{});
+    ctlCall('public List<User> list()', 'return userService.list();', {});
+    toJava('svc','list','S1',{});
+    at('svc','public List<User> list()',{t:'进入 Service。本方法没有业务规则，直接转给 Repository。', pk:'list()', hot:'S1'});
+    svcToRepo('return userRepository.findAll();','userRepository.findAll()');
+    viaInterface('List<User> findAll();','findAll()');
+    toJava('inmem','findAll','R1',{});
+    at('inmem','public List<User> findAll()',{t:'进入真正的实现。', pk:'findAll()', hot:'R1'});
+    const L = x.obj('L',{cls:'ArrayList', items:S.store.map(e=>e[1])});
+    S.store.forEach(e => x.see(e[1]));
+    result = L;
+    at('inmem','return new ArrayList<>(store.values());',{focus:'new ArrayList<>(store.values())', t:`新建一个 List <b>@${L}</b>，里面装的是 store 中那些 User 的<b>引用</b>，对象本身没有复制。`, row:'all', v:`@${L} [${S.objs[L].items.map(i=>'@'+i).join(', ')}]`});
+    pop(); ret('svc','return userRepository.findAll();','@'+L,'userRepository.findAll()');
+    pop(); ret('ctl','return userService.list();','@'+L,'userService.list()');
+  }
+
+  if (q.kind === 'get'){
+    S.conv = `路径片段 "${q.id}" → Long ${q.id}`;
+    node('disp',{t:`<code>@PathVariable</code>：从路径里取出字符串 <code>"${q.id}"</code>，转换成 <code>Long</code>。`, pk:`"${q.id}" → ${q.id}L`});
+    toJava('ctl','getById','C1',{id:q.id});
+    ctlCall('public User getById(', 'return userService.getById(id);', {id:q.id});
+    toJava('svc','getById','S1',{id:q.id});
+    at('svc','public User getById(',{t:'进入 Service。', pk:`id = ${q.id}`, hot:'S1', v:`id = ${q.id}`});
+    svcToRepo('return userRepository.findById(id);','userRepository.findById(id)');
+    viaInterface('User findById(Long id);',`id = ${q.id}`);
+    toJava('inmem','findById','R1',{id:q.id});
+    at('inmem','public User findById(',{t:'进入实现。', pk:`id = ${q.id}`, hot:'R1', v:`id = ${q.id}`});
+    const hit = S.store.find(e => e[0] === q.id);
+    result = hit ? hit[1] : null;
+    if (result) x.see(result);
+    at('inmem','return store.get(id);',{focus:'store.get(id)', t: hit ? `Map 按 key=${q.id} 找到 <b>@${result}</b>，返回它的引用。` : `Map 里没有 key=${q.id}，<code>get</code> 返回 <code>null</code>。`, row: hit ? q.id : null, v: hit ? brief(S,result) : 'null'});
+    const label = result ? '@'+result : 'null';
+    pop(); ret('svc','return userRepository.findById(id);',label,'userRepository.findById(id)');
+    pop(); ret('ctl','return userService.getById(id);',label,'userService.getById(id)');
+  }
+
+  if (q.kind === 'post'){
+    const u = x.user(null, q.name, q.age);
+    S.conv = `${body}\n      ↓ 反序列化\n${brief(S,u)}`;
+    node('jack',{t:`<code>@RequestBody</code>：Jackson 把请求体 JSON <b>new 成一个 User 对象 @${u}</b>。JSON 里没有的字段（id${q.age === null ? '、age' : ''}）是 null。`, pk:body});
+    toJava('ctl','register','C1',{user:ref(u)});
+    ctlCall('public User register(@RequestBody', 'return userService.register(user);', {user:ref(u)});
+    toJava('svc','register','S1',{user:ref(u)});
+    at('svc','public User register(',{t:`进入 Service。传进来的是<b>引用</b>，和 Controller 手里的是同一个 @${u}。`, pk:'@'+u, hot:'S1', v:'user = '+brief(S,u)});
+    at('user','public record User',{focus:'String name', t:'<code>user.name()</code> 是 record 自动生成的访问方法，读取这个组件的值。', pk:'user.name()', v:`@${u}.name() → ${val(q.name)}`});
+    const blank = q.name.trim() === '';
+    at('svc','if (user.name() == null',{focus:'user.name() == null || user.name().isBlank()', t:`规则一：名字 = ${esc(val(q.name))}，条件为 <b>${blank}</b>。`, v:`→ ${blank}`});
+
+    const fail = msg => {
+      const e = x.obj('E',{cls:'IllegalArgumentException', f:{message:msg}});
+      at('svc',`"${msg}"`,{focus:`throw new IllegalArgumentException("${msg}")`, t:`new 一个异常对象 <b>@${e}</b> 并抛出。后面的代码不再执行。`, err:true, v:`✘ @${e}`});
+      pop();
+      at('ctl','return userService.register(user);',{t:'Controller 没有 <code>try/catch</code>，异常穿过这一层，方法不会返回任何值。', err:true, back:true, pk:'✘ @'+e, v:'✘ 异常继续上抛'});
+      pop();
+      S.log.push(`ERROR … java.lang.IllegalArgumentException: ${msg}`);
+      node('disp',{t:'DispatcherServlet 收到异常。项目里没有 <code>@ExceptionHandler</code>，所以交给 Spring Boot 默认的 <code>/error</code> 处理。', err:true, pk:'✘ @'+e});
+      S.conv = 'Spring Boot 默认错误处理\n生成错误 JSON（默认不带异常 message）';
+      node('jack',{t:'默认错误对象被转成 JSON。注意：响应里<b>看不到</b>你写的中文提示，它只在控制台日志里。', err:true});
+      respond('500 Internal Server Error', errorBody(500,'Internal Server Error'), '客户端收到 500。store 没有任何变化。想返回友好提示，需要加异常处理器。');
+    };
+    if (blank){ fail('用户名不能为空'); return x.steps; }
+
+    svcToRepo('if (userRepository.existsByName','userRepository.existsByName(user.name())');
+    viaInterface('boolean existsByName(String name);', val(q.name));
+    toJava('inmem','existsByName','R1',{name:q.name});
+    at('inmem','public boolean existsByName',{t:'进入实现：只传进来一个字符串，不是整个 User。', pk:val(q.name), hot:'R1', v:`name = ${val(q.name)}`});
+    let found = false;
+    for (const [id, o] of S.store){
+      x.see(o); set('u', ref(o));
+      at('inmem','for (User u : store.values())',{focus:'u : store.values()', t:`循环取出 store 中的 <b>@${o}</b>。`, row:id, v:'u = '+brief(S,o)});
+      found = S.objs[o].f.name === q.name;
+      at('inmem','u.name().equals(name)',{focus:'u.name().equals(name)', t:`比较 ${esc(val(S.objs[o].f.name))} 和 ${esc(val(q.name))} → <b>${found}</b>`, row:id, v:`→ ${found}`});
+      if (found){ at('inmem','return true;',{t:'找到重名，立即返回 true。', v:'⮐ true'}); break; }
+    }
+    if (!found) at('inmem','return false;',{t:'遍历完都没有重名，返回 false。', v:'⮐ false'});
+    pop();
+    ret('svc','if (userRepository.existsByName', String(found), 'userRepository.existsByName(user.name())', {t:`<code>existsByName</code> 返回 <b>${found}</b>，${found ? '进入 if 块。' : '跳过 if 块。'}`});
+    if (found){ fail('用户名已存在'); return x.steps; }
+
+    svcToRepo('return userRepository.save(user);','userRepository.save(user)');
+    viaInterface('User save(User user);','@'+u);
+    toJava('inmem','save','R1',{user:ref(u)});
+    at('inmem','public User save(',{t:`进入实现，仍然是同一个 @${u}（id 还是 null）。`, pk:'@'+u, hot:'R1', v:'user = @'+u});
+    const id = S.nextId;
+    at('inmem','User saved = new User',{focus:'nextId.getAndIncrement()', t:`发号器给出 <b>${id}</b>，自己变成 ${id+1}。`, v:`→ ${id}`});
+    S.nextId++;
+    const saved = x.user(id, q.name, q.age); set('saved', ref(saved));
+    at('inmem','User saved = new User',{focus:'new User(nextId.getAndIncrement(), user.name(), user.age())', t:`record 不可变，不能给 @${u} 补 id，只能 new 一个<b>新对象 @${saved}</b>。`, v:'saved = '+brief(S,saved)});
+    S.store.push([id, saved]);
+    at('inmem','store.put',{focus:'store.put(saved.id(), saved)', t:'<b>数据落库</b>：假数据库多了一行。这个对象从此被 store 引用，请求结束也不会消失。', row:id, pk:'@'+saved});
+    at('inmem','return saved;',{t:`返回新对象 @${saved}。`, v:'⮐ @'+saved});
+    result = saved;
+    pop(); ret('svc','return userRepository.save(user);','@'+saved,'userRepository.save(user)');
+    pop(); ret('ctl','return userService.register(user);','@'+saved,'userService.register(user)');
+  }
+
+  pop();
+  node('disp',{t:'Controller 返回了一个 Java 对象。因为有 <code>@RestController</code>，返回值直接作为响应体。', pk: result ? '@'+result : 'null', back:true});
+  let payload = '';
+  if (result){
+    const o = S.objs[result];
+    payload = o.cls === 'ArrayList' ? '[' + o.items.map(i => json(S.objs[i])).join(',') + ']' : json(o);
+    S.conv = `${o.cls === 'ArrayList' ? '@'+result+' List<User>' : brief(S,result)}\n      ↓ 序列化\n${payload}`;
+    node('jack',{t:'Jackson 读取对象的字段，<b>把 Java 对象转回 JSON 文本</b>。', pk:'@'+result});
+  } else {
+    S.conv = 'null → 没有响应体';
+    node('jack',{t:'返回值是 <code>null</code>：没有东西可序列化，响应体为空。状态码仍是 200。', pk:'null'});
+  }
+  respond('200 OK', payload, result ? '客户端收到 200 和 JSON。请求结束，调用栈清空；三个 Bean 原样留着等下一个请求。' : '客户端收到 200 和<b>空响应体</b>。想返回 404，需要自己判断并处理。');
+  return x.steps;
+}
+
+/* ================= 渲染 ================= */
+let steps = [], cur = 0, reached = 0, db = seedDB(), timer = null, follow = true;
+let cam = {x:20, y:20, s:1}, lastAnchor = null, anim = 0;
+const stage = $('stage');
+
+const fmtVar = v => v && typeof v === 'object' ? `<span class="ref">@${v.ref}</span>` : esc(val(v));
+function panel(st){
+  const S = st.S;
+  $('stack').innerHTML = S.stack.length ? S.stack.slice().reverse().map((f,i) => {
+    const k = FILES[f.file][2], name = f.fn.startsWith('new ') ? f.fn : `${FILES[f.file][0].replace('.java','')}.${f.fn}`;
+    const vars = Object.entries(f.vars).map(([n,v]) => `<div>${n} = ${fmtVar(v)}</div>`).join('');
+    return `<div class="box${i?'':' hot'}" style="--k:${k}"><div class="t"><span>${esc(name)}</span><small>${i?'等待返回':'执行中'}</small></div>${f.self?`<div>this = <span class="ref">@${f.self}</span></div>`:''}${vars}</div>`;
+  }).join('') : '<div class="box empty">空：没有 Java 代码在执行</div>';
+
+  $('beans').innerHTML = S.beans.length ? ['C1','S1','R1'].filter(id => S.beans.includes(id)).map(id => {
+    const b = BEANS[id];
+    const fields = Object.entries(b.fields).map(([n,v]) => {
+      const show = !S.wired[id] ? 'null' : BEANS[v] ? `<span class="ref">@${v}</span>` : esc(v);
+      return `<div class="${st.hotField === n ? 'hotf' : ''}">${n} → ${show}</div>`;
+    }).join('');
+    const hot = st.hot === id || st.hotBy === id;
+    const role = st.hotBy === id ? '从它的字段找下一个' : st.hotBy && hot ? '找到了' : '单例';
+    return `<div class="box${hot?' hot':''}" style="--k:${FILES[b.file][2]}"><div class="t"><span>${b.cls}@${id}</span><small>${role}</small></div>${fields}</div>`;
+  }).join('') : '<div class="box empty">容器还是空的</div>';
+
+  const inStore = new Set(S.store.map(e => e[1]));
+  $('heap').innerHTML = S.seen.length ? S.seen.map(id => {
+    const o = S.objs[id];
+    const kept = inStore.has(id);
+    const gone = S.dead && !kept;
+    const bodyHtml = o.items ? `<div>[${o.items.map(i=>`<span class="ref">@${i}</span>`).join(', ')}]</div>`
+      : Object.entries(o.f).map(([n,v]) => `${n}: ${esc(val(v))}`).join(' · ');
+    const k = o.cls === 'IllegalArgumentException' ? 'var(--bad)' : kept ? 'var(--d)' : 'var(--ink)';
+    const isNew = cur > 0 && !steps[cur-1].S.seen.includes(id);
+    return `<div class="box${gone?' gone':''}${isNew?' hot':''}" style="--k:${k}"><div class="t"><span>${o.cls}@${id}</span><small>${gone?'可被 GC 回收':kept?'store 引用中':'临时'}</small></div>${bodyHtml}</div>`;
+  }).join('') : '<div class="box empty">还没有数据对象</div>';
+
+  $('console').innerHTML = `<div class="box"${S.log.some(l=>l.startsWith('ERROR'))?' style="color:var(--bad)"':''}>${S.log.map(esc).join('<br>') || '<span class="empty">（无输出）</span>'}</div>`;
+
+  const lab = (t, v) => `<span class="lab">${t}</span>${v}`;
+  $('nd-client').innerHTML = lab('发出的请求', S.req ? esc(S.req) : '<span class="empty">—</span>') + '\n\n' + lab('收到的响应', S.res ? `<span style="color:var(--${/ 200 /.test(S.res)?'c':'bad'})">${esc(S.res)}</span>` : '<span class="empty">—</span>');
+  $('nd-tomcat').innerHTML = S.parsed ? lab('HttpServletRequest', `method = ${esc(S.parsed.method)}\nuri    = ${esc(S.parsed.path)}\nbody   = ${esc(S.parsed.body || '(无)')}`) : '<span class="empty">监听 :8080，暂无请求</span>';
+  $('nd-jack').innerHTML = S.conv ? esc(S.conv) : '<span class="empty">暂无转换</span>';
+  $('nd-disp').innerHTML = S.routes ? `<table><tr><th>方法 路径</th><th>处理者</th></tr>${ROUTES.slice(0,S.routes).map((r,i) => `<tr class="${S.route===i?'hit':''}"><td>${r[0]} ${r[1]}</td><td>@C1.${r[2]}()</td></tr>`).join('')}</table>` : '<span class="empty">路由表为空</span>';
+  $('nd-db').innerHTML = `<table><tr><th>key</th><th>value</th></tr>${S.store.map(([id,o]) => `<tr class="${st.row===id||st.row==='all'?'hit':''}"><td>${id}</td><td><span class="ref">@${o}</span> ${esc(S.objs[o].f.name)}, ${esc(val(S.objs[o].f.age))}</td></tr>`).join('') || '<tr><td colspan="2" class="empty">空</td></tr>'}</table><span class="lab">nextId = ${S.nextId}</span>`;
+}
+
+function codeView(st){
+  for (const f in lines) lines[f].forEach((el,i) => {
+    if (el.dataset.d){ el.className = 'ln'; el.children[1].innerHTML = paint(SRC[f][i],-1,-1); el.querySelector('.chip')?.remove(); delete el.dataset.d; }
+  });
+  const touch = (f,i,cls) => { const el = lines[f][i]; el.classList.add(cls); el.dataset.d = 1; return el; };
+  st.S.stack.forEach((fr,i) => { if (fr.line !== null && i < st.S.stack.length-1) touch(fr.file, fr.line, 'wait'); });
+  Object.values(cards).forEach(c => c.classList.remove('hot'));
+  if (st.file){
+    const el = touch(st.file, st.line, st.err ? 'err' : 'cur');
+    el.classList.remove('wait');
+    if (st.focus){
+      const a = SRC[st.file][st.line].indexOf(st.focus);
+      if (a >= 0) el.children[1].innerHTML = paint(SRC[st.file][st.line], a, a + st.focus.length);
+    }
+    if (st.v){
+      const c = document.createElement('span'), code = el.children[1];
+      c.className = 'chip'; c.textContent = st.v;
+      c.style.left = (code.offsetLeft + code.offsetWidth + 22) + 'px';
+      el.appendChild(c);
+    }
+    cards[st.file].classList.add('hot');
+  } else cards[st.node].classList.add('hot');
+}
+
+const anchorOf = st => st.file ? {card:st.file, el:lines[st.file][st.line]} : {card:st.node, el:cards[st.node]};
+
+function fly(from, to, label, color){
+  const fx = $('fx'), run = ++anim;
+  fx.innerHTML = '';
+  if (!from || from.card === to.card) return;
+  const NS = 'http://www.w3.org/2000/svg';
+  const mk = (tag, attr) => { const e = document.createElementNS(NS, tag); for (const k in attr) e.setAttribute(k, attr[k]); fx.appendChild(e); return e; };
+  const headOf = a => a.el.classList.contains('card') ? Object.assign(rect(a.el), {h:60}) : rect(a.el);
+  const p = mk('path', {d:curve(headOf(from), headOf(to)), fill:'none', stroke:color, 'stroke-width':1.6, 'stroke-dasharray':'6 6', opacity:.85});
+  const len = p.getTotalLength();
+  const dot = mk('circle', {r:5, fill:color});
+  const text = label ? String(label) : '';
+  const shown = text.length > 34 ? text.slice(0,33) + '…' : text;
+  const bg = mk('rect', {rx:6, height:22, fill:'#0f1214', stroke:color});
+  const tx = mk('text', {fill:'#e8efe9', 'font-size':12, 'font-family':'Consolas,monospace', 'text-anchor':'middle'});
+  tx.textContent = shown;
+  const w = tx.getComputedTextLength() + 16;
+  bg.setAttribute('width', w);
+  if (!shown){ bg.remove(); tx.remove(); }
+  const dur = 1100 - (+$('speed').value) * 130, t0 = performance.now();
+  const frame = now => {
+    if (run !== anim) return;
+    const k = Math.min(1, Math.max(0, (now - t0) / dur)), pt = p.getPointAtLength(len * (k < .5 ? 2*k*k : 1 - 2*(1-k)*(1-k)));
+    dot.setAttribute('cx', pt.x); dot.setAttribute('cy', pt.y);
+    bg.setAttribute('x', pt.x - w/2); bg.setAttribute('y', pt.y - 30);
+    tx.setAttribute('x', pt.x); tx.setAttribute('y', pt.y - 15);
+    if (k < 1) requestAnimationFrame(frame);
+  };
+  frame(t0);
+}
+
+const applyCam = () => world.style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.s})`;
+function focusOn(st){
+  const a = anchorOf(st), card = rect(cards[a.card]), t = rect(a.el);
+  const W = stage.clientWidth, H = stage.clientHeight;
+  let x0 = card.x, x1 = card.x + card.w;
+  const chip = a.el.querySelector('.chip');
+  if (chip){ const c = rect(chip); x1 = Math.max(x1, c.x + c.w); }
+  // 屏幕够宽时，把数据的另一端一起框进来：读写数据库时是表格，否则是上一张卡片
+  const prev = st.row != null && st.file ? {card:'db'}
+    : steps.slice(0, steps.indexOf(st)).reverse().map(anchorOf).find(p => p.card !== a.card);
+  if (prev){
+    const p = rect(cards[prev.card]), u0 = Math.min(x0, p.x), u1 = Math.max(x1, p.x + p.w);
+    if ((W - 40) / (u1 - u0) >= .7){ x0 = u0; x1 = u1; }
+  }
+  const s = Math.max(.6, Math.min(1.05, (W - 40) / (x1 - x0)));
+  const cx = (x1 - x0) * s > W - 39 ? x1 - (W/2 - 20) / s : (x0 + x1) / 2;
+  // 卡片放得下就整张显示，否则以当前行为中心
+  const cy = card.h * s < H - 40 ? card.y + card.h/2 : t.y + t.h/2;
+  cam = {s, x: W/2 - cx*s, y: H/2 - cy*s};
+  applyCam();
+}
+function overview(){
+  const all = Object.values(cards).map(rect);
+  const x0 = Math.min(...all.map(r=>r.x)), y0 = Math.min(...all.map(r=>r.y));
+  const x1 = Math.max(...all.map(r=>r.x+r.w)), y1 = Math.max(...all.map(r=>r.y+r.h));
+  const W = stage.clientWidth, H = stage.clientHeight, s = Math.min((W-30)/(x1-x0), (H-30)/(y1-y0));
+  cam = {s, x:(W-(x1-x0)*s)/2 - x0*s, y:(H-(y1-y0)*s)/2 - y0*s};
+  applyCam();
+}
+function setFollow(on){
+  follow = on; $('follow').classList.toggle('on', on);
+  if (on && steps.length) focusOn(steps[cur]);
+}
+
+function show(i){
+  cur = Math.max(0, Math.min(steps.length-1, i));
+  reached = Math.max(reached, cur);
+  const st = steps[cur];
+  codeView(st); panel(st);
+  // 表格移到正在读写它的代码行旁边
+  if (st.row != null && st.file){
+    cards.db.style.top = (rect(lines[st.file][st.line]).y - 80) + 'px';
+    drawEdges();
+  }
+  const to = anchorOf(st);
+  const color = st.err ? '#f07a7a' : st.back ? '#7aa7f0' : '#6fd1a1';
+  if (st.row != null && st.file){
+    const table = {card:'db', el:cards.db}, write = st.focus && st.focus.startsWith('store.put');
+    if (write) fly(to, table, st.pk, color);
+    else fly(table, to, st.row === 'all' ? '全部 User' : `key ${st.row}`, '#7aa7f0');
+  } else fly(lastAnchor, to, st.pk, color);
+  $('edges').querySelectorAll('path').forEach(p => p.classList.toggle('on', !!lastAnchor && lastAnchor.card !== to.card &&
+    [p.dataset.a, p.dataset.b].includes(to.card) && [p.dataset.a, p.dataset.b].includes(lastAnchor.card)));
+  lastAnchor = to;
+  if (follow) focusOn(st);
+  $('say').innerHTML = `<b>${st.file ? FILES[st.file][0] + ':' + (st.line+1) : NODES[st.node][0]}</b>${st.t}`;
+  $('bar').value = cur; $('cnt').textContent = `${cur+1} / ${steps.length}`;
+  if (cur === steps.length-1) stop();
+}
+
+/* ================= 场景与控制 ================= */
+const PRESETS = [
+  ['启动', {kind:'startup'}],
+  ['查全部', {kind:'list'}],
+  ['查 id=1', {kind:'get', id:1}],
+  ['注册王五', {kind:'post', name:'王五', age:30}],
+  ['重名', {kind:'post', name:'张三', age:20}],
+  ['空名字', {kind:'post', name:'', age:18}],
+  ['查 id=99', {kind:'get', id:99}],
+  ['/hello', {kind:'hello'}]
+];
+let query = null, active = 0;
+
+// 离开场景时，把"实际执行到的那一步"的数据库状态带到下一个场景
+function commit(){
+  if (!steps.length) return;
+  if (query.kind === 'startup'){ db = seedDB(); return; }
+  const S = steps[reached].S;
+  db = {store:clone(S.store), nextId:S.nextId, useq:S.useq,
+        objs:Object.fromEntries(S.store.map(e => [e[1], S.objs[e[1]]]))};
+}
+function load(q){
+  stop(); commit();
+  query = q;
+  steps = q.kind === 'startup' ? runStartup() : runRequest(db, q);
+  reached = 0; lastAnchor = null; cur = 0;
+  $('bar').max = steps.length - 1;
+  show(0);
+}
+function paramsUI(q){
+  const box = $('params');
+  if (q.kind === 'get') box.innerHTML = `id <input id="pid" type="number" min="0" step="1" value="${q.id}"><button id="send">发送</button>`;
+  else if (q.kind === 'post') box.innerHTML = `name <input id="pname" maxlength="12"> age <input id="page" type="number" step="1" placeholder="不传" value="${q.age ?? ''}"><button id="send">发送</button>`;
+  else box.innerHTML = `<button id="send">重新发送</button>`;
+  if (q.kind === 'post') $('pname').value = q.name;
+  const send = () => {
+    const n = {kind:q.kind};
+    if (q.kind === 'get') n.id = Math.min(999999, Math.max(0, parseInt($('pid').value, 10) || 0));
+    if (q.kind === 'post'){
+      n.name = $('pname').value;
+      const a = parseInt($('page').value, 10);
+      n.age = Number.isNaN(a) ? null : Math.max(-999999, Math.min(999999, a));
+    }
+    load(n);
+  };
+  $('send').onclick = send;
+  box.querySelectorAll('input').forEach(i => i.onkeydown = e => { if (e.key === 'Enter') send(); });
+}
+function choose(i){
+  active = i;
+  [...$('presets').children].forEach((b,j) => b.classList.toggle('on', i === j));
+  const q = clone(PRESETS[i][1]);
+  paramsUI(q); load(q);
+}
+PRESETS.forEach(([label], i) => {
+  const b = document.createElement('button');
+  b.textContent = label; b.style.marginRight = '6px';
+  b.onclick = () => choose(i);
+  $('presets').appendChild(b);
+});
+
+function stop(){ clearTimeout(timer); timer = null; $('play').textContent = '▶ 播放'; }
+function play(){
+  if (timer){ stop(); return; }
+  if (cur === steps.length-1) show(0);
+  $('play').textContent = '❚❚ 暂停';
+  const tick = () => {
+    timer = setTimeout(() => { show(cur+1); if (timer) tick(); }, [3400,2500,1800,1200,800][$('speed').value-1]);
+  };
+  tick();
+}
+$('play').onclick = play;
+$('next').onclick = () => { stop(); show(cur+1); };
+$('prev').onclick = () => { stop(); show(cur-1); };
+$('first').onclick = () => { stop(); show(0); };
+$('bar').oninput = e => { stop(); show(+e.target.value); };
+$('follow').onclick = () => setFollow(!follow);
+$('all').onclick = () => { setFollow(false); overview(); };
+$('reset').onclick = () => { steps = []; db = seedDB(); choose(active); };
+
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
+  const k = {ArrowRight:'next', ArrowLeft:'prev', ' ':'play', Home:'first', f:'all', F:'all'}[e.key];
+  if (k && !e.ctrlKey && !e.metaKey){ e.preventDefault(); $(k).click(); }
+});
+
+let drag = null, wheelTimer;
+// 按在代码文字上交给浏览器做选择，其余位置拖动画布；中键在任何位置都拖动
+stage.addEventListener('pointerdown', e => {
+  if (e.button > 1 || (e.button === 0 && e.target.closest('.ln>span'))) return;
+  e.preventDefault(); // 阻止原生框选，已有的选区也得以保留
+  document.activeElement.blur(); // preventDefault 后输入框不会自动失焦
+  drag = {x:e.clientX - cam.x, y:e.clientY - cam.y, x0:e.clientX, y0:e.clientY};
+  stage.setPointerCapture(e.pointerId);
+});
+stage.addEventListener('pointermove', e => {
+  if (!drag || Math.hypot(e.clientX-drag.x0, e.clientY-drag.y0) < 3) return;
+  stage.classList.add('drag'); setFollow(false);
+  cam.x = e.clientX - drag.x; cam.y = e.clientY - drag.y; applyCam();
+});
+['pointerup','pointercancel'].forEach(t => stage.addEventListener(t, () => { drag = null; stage.classList.remove('drag'); }));
+stage.addEventListener('wheel', e => {
+  e.preventDefault(); setFollow(false);
+  stage.classList.add('wheel'); clearTimeout(wheelTimer); wheelTimer = setTimeout(() => stage.classList.remove('wheel'), 200);
+  const r = stage.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  const s = Math.max(.15, Math.min(2, cam.s * Math.exp(-e.deltaY * .0012)));
+  cam = {s, x: mx - (mx - cam.x) * s / cam.s, y: my - (my - cam.y) * s / cam.s};
+  applyCam();
+}, {passive:false});
+addEventListener('resize', () => { if (follow) focusOn(steps[cur]); });
+// 浏览器可能为了显示聚焦元素而滚动画布容器，这里固定住
+stage.addEventListener('scroll', () => { stage.scrollLeft = stage.scrollTop = 0; });
+
+/* 节点内容会影响尺寸，先用初始数据填充再布局 */
+panel({S:sim(seedDB()).S});
+place(); drawEdges();
+choose(3);
+</script>
+</body>
+</html>

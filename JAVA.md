@@ -1,12 +1,14 @@
 
 
+### 环境
+
 Java：源码（`.java`）→ 编译成字节码（`.class`）→ JVM（Java 虚拟机） 解释执行字节码 →（热点代码）JIT 编译成机器码 → CPU 直接执行
 
 
 
 
 
-### 安装JDK
+#### 安装JDK
 
 JDK（Java Development Kit：Java开发者工具包) 是开发Java程序的基石，必须安装JDK才能开发Java代码
 
@@ -34,7 +36,7 @@ JDK（Java Development Kit：Java开发者工具包) 是开发Java程序的基�
 
 
 
-### 安装IDEA
+#### 安装IDEA
 
 2026.4.1版本的idea,默认集成JDK26, 生成的主方法不适配JDK21, 我们可以通过如下操作修改
 
@@ -48,7 +50,7 @@ JDK（Java Development Kit：Java开发者工具包) 是开发Java程序的基�
 
 
 
-### IDEA快捷键
+#### IDEA快捷键
 
 | 快捷键                            | 功能效果               |
 | --------------------------------- | ---------------------- |
@@ -64,7 +66,7 @@ JDK（Java Development Kit：Java开发者工具包) 是开发Java程序的基�
 
 
 
-### 项目结构
+#### 项目结构
 
 IDEA通过分层管理代码，结构如下：
 
@@ -113,7 +115,7 @@ Class（类）：Java代码的最小单元，所有代码写在类中
 
 
 
-### 运行程序
+#### 运行程序
 
 Demo1.java
 
@@ -184,7 +186,7 @@ day01\src
 
 变量的定义格式：数据类型  变量名 =  数据值
 
-![image-20261118091729000](./assets/image-20261118091729000.png)
+<img src="./assets/image-20261118091729000.png" alt="image-20261118091729000" style="zoom:67%;" />
 
 
 
@@ -405,42 +407,6 @@ public class Demo4 {
 
 
 
-### 键盘录入
-
-
-
-`java.util.Scanner`是 Java 提供的键盘录入类，用于获取用户从键盘输入的字符串、整数、小数等数据
-
-常用方法：`next()`（字符串）、`nextInt()`（整数）、`nextDouble()`（小数）
-
-```java
-package com.itheima.a_quickstart;
-
-import java.util.Scanner;
-
-public class Demo1 {
-    public static void main(String[] args) {
-        // 创建Scanner对象,System.in表示从键盘输入
-        Scanner sc = new Scanner(System.in);
-
-        // 提示用户输入
-        System.out.print("请输入字符串:");
-        String name = sc.next();
-
-        System.out.print("请输入整数:");
-        int number = sc.nextInt();
-
-        System.out.print("请输入小数:");
-        double d = sc.nextDouble();
-
-        // 使用输入的数据
-        System.out.println("您输入的字符串是:" + name);
-        System.out.println("您输入的整数是:" + number);
-        System.out.println("您输入的小数是:" + d);
-    }
-}
-```
-
 
 
 
@@ -478,13 +444,11 @@ public class Demo1 {
 
 在同一个类中，允许存在多个"方法名相同但参数列表不同”的方法。
 
-参数列表的不同体现在：类型、数量、顺序这三个维度上。
-
 用同样的方法名实现”相似功能“（"计算两个数的和" "计算三个数的和”），减少记忆多个方法名的成本。
 
-调用方法的时候，Java虚拟机根据传入参数的不同来区分同名的方法
 
-比如 JDK 提供的`print()`方法
+
+比如 JDK 提供的`print()`方法，调用方法的时候，Java虚拟机根据传入参数的不同来区分同名的方法
 
 <img src="./assets/image-20261118110007682.png" alt="image-20261118110007682" style="zoom:80%;" />
 
@@ -499,27 +463,23 @@ public class Demo1 {
         System.out.println(add(1.5, 2.5));
     }
 
-    //需求: 定义三个方法,分别实现2个int数相加, 3个int数相加, 4个int数相加的功能
-    public static double add(int b, double a) {
-        return a + b;
-    }
-
-    public static double add(double a, int b) {
-        return a + b;
-    }
-
+    //以下全是add方法
+    // 2个double数相加
     public static double add(double a, double b) {
         return a + b;
     }
 
+    // 2个int数相加
     public static int add(int a, int b) {
         return a + b;
     }
 
+    // 3个int数相加
     public static int add(int a, int b, int c) {
         return a + b + c;
     }
-
+    
+	// 4个int数相加
     public static int add(int a, int b, int c, int d) {
         return a + b + c + d;
     }
@@ -530,561 +490,9 @@ public class Demo1 {
 
 
 
-### 面向对象
 
-类是对象的模板，对象是类的具体实现，Java必须先定义类（模板），然后根据模板产生对象。
 
-
-
-1、定义类，在类中定义属性和方法，语法格式如下:
-
-```
-public class 类名{
-    //属性 --> 使用成员变量来记录
-    //行为 --> 使用成员方法来描述
-}
-```
-
-2、使用类创建对象，给对象的属性赋值，然后调用对象的方法：
-
-```
-类名 对象名 = new 类名()
-```
-
-使用对象：
-
-```
-往对象中存储数据 ====>   对象名.属性名= 数据;
-取对象中的数据 ===>  对象名.属性名
-使用对象的行为
-返回值类型 变量名 = 对象名.方法名(对参数列表赋值);
-```
-
-
-
-this关键字用于在方法中调用本对象的成员属性。
-
-new关键字用于创建对象。
-
-
-
-```java
-package com.itheima.a_quickstart;
-
-class Student {
-    // 属性（成员变量）：描述特征
-    String name;
-    int age;
-    double score;
-
-    // 方法：描述行为
-    public void study() {
-        //1. this关键字用于在方法中调用本对象的成员属性
-        System.out.println(this.name + "正在学习Java！");
-    }
-
-    public void takeExam() {
-        System.out.println(this.name + "参加考试，成绩是" + this.score + "分！");
-    }
-}
-
-public class Demo1 {
-    public static void main(String[] args) {
-        //2. 使用类创建对象，给对象的属性赋值，然后调用对象的方法
-        Student s1 = new Student();
-        s1.name = "张三";
-        s1.age = 18;
-        s1.score = 92.5;
-        s1.study(); // 输出：张三正在学习Java！
-        s1.takeExam(); // 输出：张三参加考试，成绩是92.5分！
-
-        // 再创建一个学生对象（复用Student类）
-        Student s2 = new Student();
-        s2.name = "李四";
-        s2.age = 19;
-        s2.score = 88.0;
-        s2.study(); // 输出：李四正在学习Java！
-    }
-}
-```
-
-
-
-
-
-#### 封装
-
-仅隐藏成员变量这一体现
-
-1、private修饰的成员变量仅能在当前类内部访问
-
-2、类中提供public修饰的setter方法来对属性进行赋值
-
-3、类中提供public修饰的getter方法来获取属性值
-
-```java
-package com.itheima.a_quickstart;
-
-class Student {
-    // 1. 使用private关键字修饰成员变量
-    private String name;
-
-    // 2. 在当前类中提供public修饰的setter方法来对属性进行赋值
-    public void setName(String name) {
-        // 校验：姓名不能为null或空字符串
-        if (name != null && !name.equals("")) {
-            this.name = name; // this.name指当前对象的name属性，避免与参数名冲突
-        } else {
-            System.out.println("姓名不能为空！");
-        }
-    }
-
-    // 3. 在当前类中提供public修饰的getter方法来获取值
-    public String getName() {
-        return this.name;
-    }
-
-}
-
-public class Demo1 {
-    public static void main(String[] args) {
-        Student s1 = new Student();
-        s1.setName("张三");   //s1.name = "张三";
-
-        //单独获取属性值
-        System.out.println(s1.getName());
-    }
-}
-```
-
-
-
-
-
-#### 构造器
-
-除了调用对象的setter方法给属性赋值，还可以使用构造器一次给多个属性赋值，不像setter方法那么繁琐。
-
-1、方法名必须和类名保持一致
-
-2、方法没有返回值，也不能使用void修饰
-
-3、new对象的时候，通过变量的传递给对象属性赋值
-
-<img src="./assets/image-20261118155747298.png" alt="image-20261118155747298" style="zoom:80%;" />
-
-```java
-package com.itheima.a_quickstart;
-
-class Student {
-    private String name;
-    private int age;
-
-    //构造器(无参)
-    public Student() {}
-
-    //构造器(有参数)
-    public Student(String name, int age) {
-        this.name = name;
-        this.age = age;
-    }
-
-
-    public String getName() {
-        return this.name;
-    }
-
-    public int getAge() {
-        return age;
-    }
-
-}
-
-public class Demo1 {
-    public static void main(String[] args) {
-        //使用构造器在创建对象的时候直接进行赋值
-        Student student = new Student("张三", 19);
-        System.out.println(student.getName());
-        System.out.println(student.getAge());
-    }
-}
-```
-
-
-
-
-
-#### 内存划分
-
-线程：想象成一个正在干活的人
-
-内存分为5个区域：
-
-- 方法区：线程共用，说明区域，记录了代码中类的信息和方法调用方式
-- 堆：线程共用，new创建的对象数据放这里
-- 虚拟机栈：线程私有，相当于这个人面前的工作记录，每进入一个函数，就在栈里加一条函数记录，记录就是“栈帧”，内容里记着调用参数、局部变量等。进入新的方法就把新记录叠上去，执行完毕后就拿走上面那张。
-- 程序计数器：线程私有，记录线程执行到哪条字节码。
-- 本地方法栈：线程私有，Java有时会调用C++实现的 native 方法，这部分的执行也需要进行记录
-
-
-
-以一段代码执行为例，图示在后面
-
-```Java
-// 定义一种对象：Box（盒子）
-class Box {
-    int n;  // 每个 Box 对象都有一个整数 n，默认是 0
-}
-
-public class Main {
-    public static void main(String[] args) {
-        demo();  // 程序从 main 开始，然后调用 demo
-    }
-
-    static void demo() {
-        Box b = new Box();  // 创建一个 Box 对象
-        grow(b);           // 把这个对象的引用传给 grow
-    }
-
-    static void grow(Box p) {
-        p.n = 2;           // 把这个对象的 n 改成 2
-    	System.nanoTime();   // 第 5 步：正在执行这个调用
-	}                       // 调用返回后，grow 才能结束
-}
-```
-
-
-
-进入 demo()，demo 被调用，虚拟机栈里多了一张调用记录，也就是栈帧。
-
-<img src="./assets/image-20261119101536577.png" alt="image-20261119101536577" style="zoom: 67%;" />
-
-new Box()：创建对象，b 保存引用 #1；真正的 Box 对象和它的字段 n 在堆里。
-
-<img src="./assets/image-20261119101643372.png" alt="image-20261119101643372" style="zoom:67%;" />
-
-grow(b)：再调用一个方法，grow 的栈帧压在上面；参数 p 和变量 b 指向同一个 Box 对象。
-
-<img src="./assets/image-20261119101750070.png" alt="image-20261119101750070" style="zoom:67%;" />
-
-p.n = 2：修改对象，改的是堆里对象的 n；两个引用看到的都是这个对象。
-
-<img src="./assets/image-20261119101919953.png" alt="image-20261119101919953" style="zoom:67%;" />
-
-native 调用：执行本地实现，执行本地实现时用到本地方法栈；此时 JVM 程序计数器的值未定义。
-
-<img src="./assets/image-20261119102132571.png" alt="image-20261119102132571" style="zoom:67%;" />
-
-grow 返回：它的栈帧退出，grow 的调用记录消失了；demo 的 b 仍指着对象，所以对象继续存在。
-
-<img src="./assets/image-20261119102217919.png" alt="image-20261119102217919" style="zoom:67%;" />
-
-demo 返回：示例中的引用消失，假设没有其他可达引用，这个 Box 已可被 GC 回收，但不保证立刻回收。
-
-<img src="./assets/image-20261119102339220.png" alt="image-20261119102339220" style="zoom:67%;" />
-
-之后的一次 GC，GC 在这里回收了 Box；类信息不会因为一次方法返回就一起消失。
-
-<img src="./assets/image-20261119102505073.png" alt="image-20261119102505073" style="zoom:67%;" />
-
-
-
-
-
-#### 继承
-
-通过extend关键字去继承一个父类，继承后，当前类就可以从使用父类中非私有的方法
-
-```
-public 子类 extends 父类 {
-}
-```
-
-
-
-```java
-package com.itheima.a_quickstart;
-
-//父类
-class A {
-    private String name;
-    int age;
-
-    private void a(){}
-    void b(){}
-}
-
-//子类
-class B extends A{
-
-}
-
-public class Demo1 {
-    public static void main(String[] args) {
-        B b = new B();
-        //System.out.println(b.name);// 错误，name属性是private修饰的，子类不能访问
-        System.out.println(b.age);// 正确，age属性是成员变量，子类可以访问
-
-        //b.a(); // 错误，a()是private修饰的，子类不能访问
-        b.b(); // 正确，b()是protected修饰的，子类可以访问
-    }
-}
-```
-
-
-
-继承可以抽取子类中的公共代码到父类中，但是会增加父子类之间的耦合，只有这种耦合符合问题本身的结构时，才是划算的。
-
-agent时代真正需要关注的指标：为了正确修改一处代码，一个人究竟需要同时理解多少东西。
-
-
-
-支持单继承和多层继承(A extend B，B extend C)
-
-Object类是Java中所有类的祖宗类
-
-```java
-package com.itheima.a_quickstart;
-
-//如果一个类, 它不明确的声明自己继承谁, 那么它就会继承Object
-class D {
-}
-
-//如果一个类, 它已经明确说明了继承谁, 那么Java编译器就不会给他添加继承Object语法 这种情况相当于间接的继承了Object
-class E extends D {
-}
-
-class F extends E {
-}
-
-
-public class Demo1 {
-    public static void main(String[] args) {
-        //创建F的对象
-        F f = new F();
-
-        //1. 我们创建的任意一个对象, 都可以直接使用Object类中提供的方法
-        //2. toString是用来显示当前类名的一个方法
-        //3. 如果我们直接去打印一个对象, 打印的时候就会默认调用toString
-        System.out.println(f.toString());   //打印出当前类名@内存地址标识
-        System.out.println(f);
-    }
-}
-```
-
-```
-com.itheima.a_quickstart.F@1d81eb93
-com.itheima.a_quickstart.F@1d81eb93
-```
-
-
-
-
-
-##### 方法重写
-
-子类可以重写从父类中继承的方法，逻辑可以改写，但是必须保证方法名称、列表参数一样
-
-Java中提供了一个注解`@Override`，将这个注解标在方法上，JVM会自动检查这个方法是不是一个满足重写格式的方法
-
-
-
-```java
-package com.itheima.a_quickstart;
-
-class Father{
-    //交朋友
-    public void makeFriend(){
-        System.out.println("正在通过写信的方式交朋友~~~");
-    }
-}
-
-class Son extends Father{
-    //交朋友
-    @Override
-    public void makeFriend(){
-        System.out.println("正在通过微信的方式交朋友~~~");
-    }
-}
-
-
-public class Demo1 {
-    public static void main(String[] args) {
-        Son son = new Son();
-        son.makeFriend();
-    }
-}
-```
-
-```
-正在通过微信的方式交朋友~~~
-```
-
-
-
-
-
-##### super
-
-子类中访问变量和方法时，遵从“就近原则”，访问顺序：子类局部范围 → 子类成员范围 → 父类成员范围 → 仍无则报错
-
-n → 局部 n → 30
-
-<img src="./assets/image-20261118173216397.png" alt="image-20261118173216397" style="zoom:67%;" />
-
-onlyParent → 局部无 → 子类无同名声明 → 父类字段 → 99
-
-<img src="./assets/image-20261118173150954.png" alt="image-20261118173150954" style="zoom:67%;" />
-
-
-
-this、super可以强制指定访问变量和方法的范围
-
-- 强行访问子类的成员： this
-- 强行访问父类的成员： super
-
-
-
-this.n → 子类字段 n → 20
-
-<img src="./assets/image-20261118173016939.png" alt="image-20261118173016939" style="zoom: 67%;" />
-
-super.n → 父类字段 n → 10
-
-<img src="./assets/image-20261118173048687.png" alt="image-20261118173048687" style="zoom:67%;" />
-
-super.ping() → Parent.ping()
-
-<img src="./assets/image-20261118173335160.png" alt="image-20261118173335160" style="zoom:67%;" />
-
-
-
-
-
-##### 子构造器
-
-子类构造器在执行自身逻辑前，都会先调用父类的构造器
-
-super的另一种用法：super(...)：调用父类的构造器
-
-
-
-情况一：父类存在可访问的无参构造器。
-
-```java
-package com.itheima.a_quickstart;
-
-class Father {
-
-    public Father() {
-        System.out.println("父类的无参构造器被调用了");
-    }
-}
-
-class Son extends Father {
-    public Son() {
-        // 隐式调用 super();
-        System.out.println("子类的构造器被调用了");
-    }
-}
-
-public class Demo1 {
-    public static void main(String[] args) {
-        Son s = new Son();
-    }
-}
-```
-
-```
-父类的无参构造器被调用了
-子类的构造器被调用了
-```
-
-
-
-情况二：父类没有无参构造器。
-
-```java
-package com.itheima.a_quickstart;
-
-class Father {
-    String name;
-
-    public Father(String name) {
-        this.name = name;
-        System.out.println("父类的有参构造器被调用了");
-    }
-}
-
-class Son extends Father {
-    public Son() {
-        super("张三");   // 需要在Son()中显示调用super，将父类所需要的参数传递过去
-        System.out.println("子类的构造器被调用了");
-    }
-}
-
-public class Demo1 {
-    public static void main(String[] args) {
-        Son s = new Son();
-    }
-}
-```
-
-```
-父类的有参构造器被调用了
-子类的构造器被调用了
-```
-
-
-
-
-
-### 静态
-
-静态（static）是Java的一个关键字，可修饰成员变量和成员方法
-
-
-
-
-
-#### 修饰变量
-
-被static修饰的成员变量属于类而非对象，随着类的加载而加载，可以使用使用`类名.变量名`访问，进而达到类共享
-
-![image-20261119135805560](./assets/image-20261119135805560.png)
-
-```java
-package com.itheima.a_quickstart;
-
-class Student {
-    String name;                 // 普通成员变量
-    static String nationality;   // 静态成员变量
-}
-
-public class Demo1 {
-    public static void main(String[] args) {
-
-        // 两个对象各自保存自己的name，互不影响
-        Student s1 = new Student();
-        Student s2 = new Student();
-        s1.name = "张三";
-        s2.name = "李四";
-
-        // nationality是类共享的一份
-        Student.nationality = "中国";
-
-        // 两个对象读的都是同一个静态变量，因此输出一致
-        System.out.println(s1.nationality); // 中国
-        System.out.println(s2.nationality); // 中国
-    }
-}
-```
-
-
-
-
-
-#### 修饰方法
+#### 静态 / 实例方法
 
 - 静态方法(也叫类方法)：有static修饰，推荐使用`类名.方法名`访问
 - 实例方法：无static修饰，必须使用`对象名.方法`名访问
@@ -1120,31 +528,58 @@ public class Demo1 {
 
 
 
-#### 工具类
+### Array
 
-工具类指那种，类里方法都是用来解决一个个独立问题，无需为该类创建对象，所以里面的方法全部用`static`进行修饰
+用于批量储存类型相同的数据，数组一旦创建，大小不可改变
 
-可以将工具类构造器变成私有的，放置工具类被创建对象
+
+
+静态初始化数组：在定义数组的同时进行赋值，分简化和完整两种格式
+
+`数据类型[] 数组名 = { 元素1，元素2 ，元素3，… }`
+
+`数据类型[] 数组名 = new 数据类型[]{ 元素1，元素2 ，元素3，… }`
+
+
+
+动态初始化数组：定义数组时不赋值，只定存储的数据类型和数组长度
+
+`数据类型[]  数组名 = new 数据类型[长度]`
+
+
+
+访问
+
+`数组名[索引]` 
 
 ```java
-class MathUtil{
-    //将工具类的构造器私有化,如此一来, 就无法创建对象了
-    private MathUtil(){}
+//使用动态定义数组方式, 存储3个同学的分数(80, 90, 100)
+int[] scores = new int[3];
 
-    //最大值
-    public static int max(int a, int b){
-        return a > b ? a : b;
-    }
+//使用索引对分数数组中的元素进行赋值
+scores[0] = 80;
+scores[1] = 90;
+scores[2] = 100;
+```
 
-    //最小值
-    public static int min(int a, int b){
-        return a < b ? a : b;
-    }
 
-    //总和
-    public static int sum(int a, int b){
-        return a + b;
-    }
+
+遍历
+
+```java
+//数据类型[] 数组名 = { 元素1，元素2 ，元素3，… }
+String[] names = {"刘备", "关羽", "张飞"};
+
+//使用普通for循环对名称数组中的元素进行遍历访问
+for (int i = 0; i < names.length; i++) {
+    System.out.println(names[i]);
+}
+```
+
+```Java
+// 使用增强for循环对名称数组中的元素进行遍历访问
+for (String name : names) {
+    System.out.println(name);
 }
 ```
 
@@ -1152,42 +587,274 @@ class MathUtil{
 
 
 
-### 抽象类
-
-被abstract修饰的类就是抽象类，不能用来创建对象，只能被继承
-
-被abstract修饰的方法就是抽象方法，不能有方法体
+### String&StringBuilder
 
 
 
-作用
+String
 
-- 写已经实现的公共代码（普通方法，成员变量，构造器）
-- 声明抽象方法强制让子类各自实现
+String是Java提供的一个字符串处理类，字符串是一个字符序列，一旦创建不可改变
+
+String用于储存和操作文本数据
+
+```Java
+String s = "aaa"; // 推荐
+```
+
+```Java
+String(byte[] bytes) //将字节数组转换成字符串
+byte[] arr = {97, 98, 99};
+String s3 = new String(arr);// abc , 功能性构造, 可以将字节数组转换成字符串
+```
+
+```Java
+String(char[] value) //将字符数组转换成字符串
+char[] arr1 = {'a', 'b', 'c'};
+String s4 = new String(arr1);// "abc" 功能性构造, 可以将字符数组转换成字符串
+```
+
+
+
+StringBuilder
+
+也是字符串处理类
+
+String对象一旦创建，内容就固定了；StringBuilder对象创建后，内容可以直接在原对象上修改
+
+
+
+StringBuilder：在原对象上修改
+
+```Java
+StringBuilder sb = new StringBuilder("abc");
+StringBuilder oldSb = sb;             // 记住原来的对象
+sb.append("d");                       // 不需要写 sb = ...
+System.out.println(oldSb);            // abcd  原对象的内容变了
+System.out.println(oldSb == sb);      // true  还是同一个对象
+```
+
+在循环拼接时，在原对象上修改最为有用
+
+```Java
+StringBuilder sb = new StringBuilder();
+for (int i = 0; i < 10000; i++) {
+    sb.append(i);                     // 一直复用同一个 builder
+}
+String result = sb.toString();        // 最后才生成 String
+```
+
+如果在循环里写 `s = s + i`，每一轮都会创建新字符串并复制已有内容，循环次数多时会明显变慢。
+
+
+
+String：拼接产生只会新对象
 
 ```java
-package com.itheima.a_quickstart;
+String s = "abc";
+String old = s;                       // 记住原来的对象
+s = s + "d";
+System.out.println(old);              // abc   原对象没变
+System.out.println(s);                // abcd
+System.out.println(old == s);         // false 已经不是同一个对象
+```
 
-abstract class Animal {
-    private String name;                 // 公共属性
-    public void sleep() {                // 公共行为，子类直接用
-        System.out.println(name + "睡觉");
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+## 面向对象
+
+
+
+
+
+
+
+### 骨架
+
+接口：相当于合同，规定类需要有什么属性，必须实现哪些方法。
+
+抽象类：半成品图纸，留有空白，类里面可以声明抽象方法（不用写方法体），不能new。
+
+具体类：完整图纸，每个方法必须用代码完整实现，可以 new 出对象。
+
+
+
+![image-20261228094721812](./assets/image-20261228094721812.png)
+
+编译期：javac把.java源代码翻译成.class字节码的阶段，语法错误和类型错误在这个时候报出。
+
+运行期：JVM 执行字节码的阶段。对象在这时创建，方法在这时真正执行。
+
+编译器就像一张纸，运行期是一个过程
+
+<img src="./assets/image-20261229205156092.png" alt="image-20261229205156092" style="zoom:67%;" />
+
+
+
+Java设计核心思路
+
+先签合同，再干活：每个变量都必须先声明类型。类型就是合同，编译器是质检员：类不符合合同，代码直接编译不过。
+
+依赖合同，不依赖具体的人：代码只认接口，不认具体实现类。实现可以随时替换，调用方一行都不用改。
+
+ 一切都是对象：数据是对象，集合是对象，连“一段行为”（排序规则、过滤条件）也要装进对象里传递。→ 所以才有匿名内部类、Lambda、函数式接口。
+
+
+
+
+
+### 类与对象
+
+
+
+类 class
+
+用 class 声明的一种类型，定义了这类对象拥有哪些数据（字段）和行为（方法）
+
+
+
+对象（实例）
+
+运行期按某个类创建出来的实体（通常用 new），存放在堆中，有自己的一份实例字段值。
+
+
+
+引用变量
+
+类型为引用类型（类、接口、数组等）的变量，它的值是某个对象的引用，或者 null（不指向任何对象）。
+
+
+
+垃圾回收GC
+
+JVM自动回收 "不可达" 对象所占内存的机制。不可达指程序中已经没有任何途径能够访问到它。
+
+
+
+
+
+#### 语法
+
+Student.java —— 一张完整的图纸
+
+```Java
+public class Student {
+    // ① static 字段：印在图纸上，所有对象共享一份（Student.count）
+    private static int count = 0;
+
+    // ② 实例字段：每台“电视”各有一份。private = 藏在外壳里面
+    private String name;
+    private int age;
+
+    // ③ 构造器：出厂设置。与类同名、没有返回值，new 的时候自动调用
+    public Student(String name, int age) {
+        this.name = name;       // this = “我这台对象自己”
+        this.age = age;
+        count++;
     }
-    public abstract void cry();          // 各子类必须自己实现
-}
 
-class Dog extends Animal {
-    @Override
-    public void cry() { System.out.println("汪汪"); }  // 子类自己实现
-}
-
-public class Demo1 {
-    public static void main(String[] args) {
-        Dog dog = new Dog();
-        dog.cry();
+    // ④ 实例方法：面板上的按钮，操作的是“这台对象”的数据
+    public void setName(String name) {
+        if (name == null || name.isBlank()) {   // 封装的意义：在入口处把关
+            throw new IllegalArgumentException("姓名不能为空");
+        }
+        this.name = name;
     }
+    public String getName() { return name; }
+
+    // ⑤ static 方法：属于图纸本身，不需要任何对象就能调用
+    public static int getCount() { return count; }
 }
 ```
+
+
+
+对比
+
+类 class = 电视机的设计图纸（只有一份，写在代码里）。
+
+对象 object = 按图纸在工厂（堆内存）里造出来的一台台电视，每台有自己的频道、音量（字段值）。
+
+引用变量 = 遥控器。`Student s1` 只是买了个遥控器；`= new Student()` 才是造了一台电视并让遥控器对准它。
+
+多个遥控器可以对准同一台电视
+
+
+
+
+
+#### 内存
+
+注意，对于每个加载进来的类，堆里都会有一个代表它的`Class`对象。类结构信息和方法字节码都在元空间中，代表最右侧的图纸区。
+
+
+
+例子如下，Student 类代码在最底部
+
+![image-20261221163320820](./assets/image-20261221163320820.png)
+
+
+
+**new** 在堆里按 Student 图纸造了一个对象（地址 0x1A），构造器设置 name/age 并让 count+1；然后 **=** 把**地址**交给遥控器 s1。s1 里存的是地址，不是对象本身。
+
+count是静态字段，所有对象共享，所以不放在堆中的对象里。
+
+![image-20261221164352107](./assets/image-20261221164352107.png)
+
+
+
+又 new 了一次 → 堆里出现第二台“电视”。两个对象各有自己的 name/age，但 **static count 只有一份**，印在图纸上，现在是 2。
+
+![image-20261221164623944](./assets/image-20261221164623944.png)
+
+
+
+s3复制了s1的地址。现在两个遥控器对准同一台电视（指向同一个对象），堆里仍然只有 2 个对象。
+
+![image-20261221164820639](./assets/image-20261221164820639.png)
+
+
+
+通过 s3 按下 setName 按钮——改的是 0x1A 这个对象本身的属性值。
+
+![image-20261221165540735](./assets/image-20261221165540735.png)
+
+
+
+控制台输出：张三丰。通过 s1 去看，名字也变了，因为 s1 和 s3 指向同一个对象。
+
+![image-20261221165732623](./assets/image-20261221165732623.png)
+
+
+
+s2 = null：遥控器 s2 不再对准任何东西。0x2B 对象没有任何遥控器指向了，成了垃圾，GC 会在某个时刻自动回收它。
+
+![image-20261221165814383](./assets/image-20261221165814383.png)
+
+
+
+声明了遥控器 s4，值是 null——它没有对准任何电视。
+
+![image-20261221170008794](./assets/image-20261221170008794.png)
+
+
+
+NullPointerException：对着空气按遥控器。变量是null却被调用了方法。
+
+![image-20261221170031126](./assets/image-20261221170031126.png)
 
 
 
@@ -1197,67 +864,162 @@ public class Demo1 {
 
 ### 接口
 
-规定类必须实现哪些功能，但不规定类具体怎么做
+接口 interface
 
-内容：
+用 `interface` 声明的一种引用类型，主要声明一组抽象方法，描述实现者必须具备的能力。
 
-| 成员 | 默认修饰符            | 说明                 |
-| ---- | --------------------- | -------------------- |
-| 变量 | `public static final` | 都是常量，必须赋初值 |
-| 方法 | `public abstract`     | 只有声明，没有方法体 |
 
-```java
-public interface Flyable {
-    int MAX_HEIGHT = 1000;   // 等价于 public static final int MAX_HEIGHT = 1000;
-    void fly();              // 等价于 public abstract void fly();
+
+实现类
+
+用 `implements` 声明实现某个接口的类。
+
+
+
+抽象方法
+
+只有声明、没有方法体的方法。
+
+
+
+公司招聘不会写“我们要张三”，而是写岗位说明书：“会收款、会退款”。任何人只要签了这份说明书（implements）并做到这些事，就能上岗。
+
+接口，合同：只有方法签名
+
+```Java
+public interface Payer {
+    boolean pay(long cents);    // 默认就是 public abstract
+    boolean refund(long cents);
 }
 ```
 
+实现类，签合同的具体员工
 
-
-```java
-package com.itheima.a_quickstart;
-
-class Demo1 {
-    public static void main(String[] args) {
-        ClassA classA = new ClassA();
-        classA.method1();
-        classA.method2();
-    }
-}
-
-//声明接口(规范)
-interface InterA {
-    //变量（接口中的成员变量都是常量, 默认是被public static final修饰的）
-    String a = "接口";
-
-    //方法（接口中的成员方法都是抽象方法, 默认是被public abstract修饰的）
-    void method1();
-}
-
-interface InterB {
-    void method2();
-}
-
-//  一个类可以实现多个接口，实现类实现多个接口，必须重写完全部接口的全部抽象方法，否则实现类需要定义成抽象类。
-//  修饰符 class 实现类 implements 接口1, 接口2, 接口3 , ... {}
-class ClassA implements InterA, InterB {
-    @Override
-    public void method1() {
-        System.out.println("实现了接口InterA的method1方法");
+```Java
+public class AlipayPayer implements Payer {
+    public boolean pay(long cents) {
+        // 调支付宝 SDK 收款
+        return true;
     }
 
-    @Override
-    public void method2() {
-        System.out.println("实现了接口InterB的method2方法");
+    public boolean refund(long cents) {
+        // 退回支付宝账户
+        return true;
     }
 }
 ```
 
+方法`OrderService(Payer payer) {... }`，传入的参数只能是用`implements Payer`声明的实现类
+
+![image-20261221172935287](./assets/image-20261221172935287.png)
+
+
+
+
+
+#### 心智模型
+
+可以如此这般想象：AlipayPayer执行方法`payer.pay(100)`，调用穿过接口
+
+<img src="./assets/image-20261229201210718.png" alt="image-20261229201210718" style="zoom:67%;" />
+
+WechatPayer执行`payer.pay(100)`方法同样
+
+<img src="./assets/image-20261229201332574.png" alt="image-20261229201332574" style="zoom:67%;" />
+
+不实现推看方案直接编译报错：
+
+<img src="./assets/image-20261229201424060.png" alt="image-20261229201424060" style="zoom:67%;" />
+
+
+
+
+
+#### 有无区别
+
+每个支付类各写各的方法，里面的方法名也不统一
+
+```Java
+class AlipayPayer { void aliPay(long c);   void aliRefund(long c);   }
+class WechatPayer { void wxPay(long c);    void wxRefund(long c);    }
+class BankPayer   { void transfer(long c); void reverse(long c);     }
+class UnionPayer  { void unionPay(long c); void unionRefund(long c); }  // ← 新增
 ```
-实现了接口InterA的method1方法
-实现了接口InterB的method2方法
+
+每种Service都得认识所有的支付类里的方法，下单服务类里要写所有支付方式的Pay方法，退款服务类同理
+
+```Java
+class OrderService {
+    void checkout(String type, long cents) {
+        switch (type) {
+            case "alipay" -> new AlipayPayer().aliPay(cents);
+            case "wechat" -> new WechatPayer().wxPay(cents);
+            case "bank"   -> new BankPayer().transfer(cents);
+            case "union"  -> new UnionPayer().unionPay(cents);     // ← 要改
+        }
+    }
+}
+
+class RefundService {
+    void cancel(String type, long cents) {
+        switch (type) {
+            case "alipay" -> new AlipayPayer().aliRefund(cents);
+            case "wechat" -> new WechatPayer().wxRefund(cents);
+            case "bank"   -> new BankPayer().reverse(cents);
+            case "union"  -> new UnionPayer().unionRefund(cents);  // ← 又要改
+        }
+    }
+}
+
+class VipService {
+    void openVip(String type) {
+        switch (type) {
+            case "alipay" -> new AlipayPayer().aliPay(19900);
+            case "wechat" -> new WechatPayer().wxPay(19900);
+            case "bank"   -> new BankPayer().transfer(19900);
+            case "union"  -> new UnionPayer().unionPay(19900);     // ← 还要改
+        }
+    }
+}
 ```
+
+<img src="./assets/image-20261229204202580.png" alt="image-20261229204202580" style="zoom:67%;" />
+
+
+
+如果有接口，就相当于制定了一个共同的标准，所有的支付方式类都可以按照Pay接口定义的规则进行实现
+
+```Java
+interface Payer {
+    void pay(long cents);
+    void refund(long cents);
+}
+
+class AlipayPayer implements Payer { /* pay、refund：调支付宝 */ }
+class WechatPayer implements Payer { /* pay、refund：调微信 */ }
+class BankPayer   implements Payer { /* pay、refund：调银行 */ }
+class UnionPayer  implements Payer { /* pay、refund：调银联 */ }   // ← 新增
+```
+
+服务类就只需要认符合Pay接口的实现类即可
+
+```Java
+class OrderService {
+    void checkout(Payer payer, long cents) { payer.pay(cents); }
+}
+
+class RefundService {
+    void cancel(Payer payer, long cents)   { payer.refund(cents); }
+}
+
+class VipService {
+    void openVip(Payer payer)              { payer.pay(19900); }
+}
+```
+
+<img src="./assets/image-20261229204959543.png" alt="image-20261229204959543" style="zoom:67%;" />
+
+
 
 
 
@@ -1265,229 +1027,805 @@ class ClassA implements InterA, InterB {
 
 ### 多态
 
-Dog类和Cat类都继承自Animal类，就可以
-
-```
-Animal a1 = new Dog();
-Animal a2 = new Cat();
-```
-
-`类名 对象名 = new 类名()`只是最基础的写法
-
-完整的语法：`声明类型 变量名 = new 实际类型();`，只要“实际类型”是“声明类型”本身，或者它的子类，实现类，就合法。
-
-声明类型可以是类、加了泛型的类、接口
-
-```Java
-ArrayList<String> a = new ArrayList<>();      // 左右相同，最基本写法
-List<String> b = new ArrayList<>();           // 左边是接口，右边是实现类
-Collection<String> c = new ArrayList<>();     // 左边是更上层的接口
-```
+沿用上述例子，完整的语法：`声明类型 变量名 = new 实际类型();`
 
 
 
-示例：
+声明类型、实际类型
 
-```java
-package com.itheima.a_quickstart;
-
-class Demo1 {
-    public static void main(String[] args) {
-        // 多态：子类对象赋值给父类变量
-        Animal animal = new Cat();
-        animal.eat();
-    }
-}
-
-//定义抽象父类Animal
-abstract class Animal {
-    public abstract void eat();
-}
-
-//定义子类Dog继承Animal
-class Dog extends Animal {
-    @Override
-    public void eat() {
-        System.out.println("狗吃骨头");
-    }
-}
-
-//定义子类Cat继承Animal
-class Cat extends Animal {
-    @Override
-    public void eat() {
-        System.out.println("猫吃鱼");
-    }
-}
-```
+声明变量时写的类型，编译器据此检查能调用什么。实际类型是 new 后面接的类，决定了方法具体实现用的代码。
 
 
 
+重写 override
 
-
-### 常量和枚举
-
-####  final
-
-`final` 意为"最终的"，可以修饰类、方法、变量。
-
-|      |                            |
-| ---- | -------------------------- |
-| 类   | 最终类，不能被继承         |
-| 方法 | 最终方法，不能被重写       |
-| 变量 | 只能赋值一次，之后不能修改 |
+子类或者实现类为继承过来的方法重新写一份代码，覆盖之前的实现方式。
 
 
 
-```java
-package com.itheima.a_quickstart;
+多态
 
-class Demo1 {
-    public static void main(String[] args) {
-        final int age = 10;
-        //修饰方法：该方法被称为最终方法, 方法不能被重写 Cannot assign a value to final variable 'age'
-        //age = 20;
-    }
-}
-
-final class Father {
-    public final void run() {
-        System.out.println("爸爸在跑");
-    }
-}
-
-//修饰类：该类被称为最终类, 类不能再被继承   Cannot inherit from final 'com.itheima.m_final.Father'
-class Son extends Father {
-
-    //修饰方法：该方法被称为最终方法, 方法不能被重写 overridden method is final
-    @Override
-    public void run() {
-        System.out.println("儿子在跑");
-    }
-}
-```
-
-
-
-
-
-#### 常量
-
-通过 public static final 修饰的变量，其值可以通过类名访问，运行期间不可改变
-
-1. 命名规范：英文单词全部大写，多个单词用下划线`_`连接（如`MAX_VALUE`、`PI`）
-2. 赋值要求：定义时必须直接赋值
-
-```java
-package com.itheima.a_quickstart;
-
-class Demo1 {
-    public static void main(String[] args) {
-        int gen = Constant.MAN;//1
-        System.out.println(gen);
-    }
-}
-
-class Constant {
-    //提前定义两个常量
-    public static final int MAN = 1;
-    public static final int WOMEN = 0;
-}
-```
-
-```
-1
-```
-
-
-
-
-
-#### 枚举
-
-枚举：把所有可能的取值一个一个列出来
-
-Java里的枚举指的是实例个数被固定死的类
-
-
-
-格式
-
-![image-20261120092639022](./assets/image-20261120092639022.png)
-
-
-
-```java
-public enum Sex { MAN, WOMEN; }
-```
-
-上面这行代码被编译成.class后，再反编译得到的的结果是：
+由于该性质，实际类型只需要是声明类型的子类就行，只不过new出来的对象只能使用声明类型里规定的方法
 
 ```Java
-public final class Sex extends java.lang.Enum<Sex> {
-    public static final Sex MAN   = new Sex();
-    public static final Sex WOMEN = new Sex();
-    public static Sex[] values();
-    public static Sex valueOf(String);
+List<Integer> list   =   new ArrayList<>();
+// 声明类型 List             实际类型 ArrayList
+
+// 变量 list ───指向───▶ 堆中的 ArrayList 对象
+```
+
+
+
+下面的例子展示不同声明类型和实际类型的兼容性，以及不同声明类型导致可用方法不同的区别
+
+声明类型`Object`只提供了`toString()`方法，不管实际类型是哪种
+
+![image-20261223112420062](./assets/image-20261223112420062.png)
+
+![image-20261223112755494](./assets/image-20261223112755494.png)
+
+
+
+声明类型换成`Collection<Integer>`，实际类型可使用的方法多了三种
+
+![image-20261223112911632](./assets/image-20261223112911632.png)
+
+
+
+声明类型换成`List<Integer>`，实际类型可使用的方法又多了两种。
+
+写法含义：“我只打算用接口列表上的功能（add / get / size / 遍历），至于具体是谁来实现，现在是选用ArrayList，将来想换成 `LinkedList` 或 `CopyOnWriteArrayList`，只改右边这一处。”
+
+![image-20261223113212646](./assets/image-20261223113212646.png)
+
+
+
+实际类型换成`HashSet<Integer>`，就会出现不兼容的类型：`HashSet<Integer>` 无法转换为 `List<Integer>`，
+
+![image-20261223113903082](./assets/image-20261223113903082.png)
+
+换成`Set<Integer>`就可以了
+
+![image-20261223113825030](./assets/image-20261223113825030.png)
+
+正好对应了集合的继承关系图，实际类型`HashSet`继承自蓝色接口`Set<E>`
+
+<img src="./assets/image-20261223113646868.png" alt="image-20261223113646868" style="zoom: 80%;" />
+
+
+
+
+
+### 继承 / 抽象类 / 组合
+
+
+
+#### 继承
+
+继承 extend
+
+在已有类（父类）的基础上定义要给新类（子类）。子类可以继承父类中可访问的字段和方法，可以新增成员或重写方法。
+
+```java
+public 子类 extends 父类 {
 }
 ```
 
-这里的`MAN`、`WOMEN`是`sex`类中的的两个对象，是`public static final`常量，因此`enum`枚举类里的每个常量记住的都是一个对象
 
-枚举类的构造器是私有的，所以sex类在外部不能再继续新建，保证对象个数是固定的
+
+super
+
+子类中用来访问父类部分的关键字：`super(...)`调用父类构造器，`super.方法()`调用父类版本的方法
+
+
+
+
+
+#### 抽象类
+
+抽象类 abstract
+
+用abstract声明、不能直接实例化的类。可以有字段、构造器、已实现的方法和抽象方法，非抽象子类必须实现所有抽象方法。
+
+
+
+final
+
+不可再改，修饰类则不能被继承，修饰方法则不能被重写，修饰变量则只能赋值一次。
+
+
+
+模板方法
+
+一种设计模式，父类在方法里固定步骤顺序，把其中某些步骤交给子类实现
+
+
+
+抽象父类定流程
+
+```Java
+public abstract class Animal {
+    protected String name;
+    public Animal(String name) { this.name = name; }
+
+    // 固定流程：所有动物的一天都是这样（final：子类不许改流程）
+    public final void dailyRoutine() {
+        wakeUp();
+        speak();          // ← 空白步骤，每种动物不一样
+        eat();
+    }
+    private void wakeUp() { System.out.println(name + " 醒了"); }
+    public void eat()     { System.out.println(name + " 吃东西"); }
+
+    public abstract void speak();   // 抽象方法：只有声明，没有方法体
+}
+```
+
+子类填空白
+
+```Java
+public class Dog extends Animal {
+    public Dog(String name) { super(name); }   // super(...)：先把父类那部分初始化
+    @Override public void speak() { System.out.println("汪汪！"); }     // 重写父类的抽象方法
+    public void fetch() { System.out.println(name + " 去捡球"); }
+}
+```
+
+```Java
+public class Cat extends Animal {
+    public Cat(String name) { super(name); }
+    @Override public void speak() { System.out.println("喵~"); }
+    @Override public void eat()   { System.out.println(name + " 挑剔地吃了两口"); }  // 重写父类已有方法
+}
+```
+
+
+
+对比：
+
+class普通类：每个步骤都画好了，可以直接new。
+
+abstract class 抽象类：半成品图纸，通用流程已经写好，通常留几个“空白流程”（抽象方法）让子类填。只要声明为abstract就不能new，即使一个空白都没有。
+
+interface：纯合同，一个步骤都不画，只列出必须会做的事。
+
+
+
+
+
+#### 组合
+
+继承的缺陷：能力被一次性绑死，父类一改，子类都要受影响。
+
+
+
+组合
+
+一个类把另一个类的对象作为自己的字段，通过调用它来完成功能（has-a 关系）。把调用转交这个字段的做法叫做委托。
+
+
+
+组合，能力像零件一样装配
+
+```Java
+// 1. 把“会变化的能力”抽成接口（合同）
+interface FlyBehavior { void fly(); }
+class Wings  implements FlyBehavior { public void fly() { System.out.println("扑腾翅膀飞"); } }
+class Rocket implements FlyBehavior { public void fly() { System.out.println("🚀 火箭推进"); } }
+class NoFly  implements FlyBehavior { public void fly() { } }
+
+// 2. 鸭子“有一个”飞行能力（has-a），而不是“是一种”会飞的东西
+class Duck {
+    private final FlyBehavior flyBehavior;          // 依赖的是接口！
+    Duck(FlyBehavior flyBehavior) { this.flyBehavior = flyBehavior; }
+    void performFly() { flyBehavior.fly(); }        // 委托给零件去做
+}
+
+// 3. 像拼乐高一样装配
+Duck mallard = new Duck(new Wings());  // 绿头鸭（正常飞）
+Duck rubber  = new Duck(new NoFly());  // 橡皮鸭（不会飞）
+Duck robot   = new Duck(new Rocket());  // 机器鸭（火箭飞行）
+```
+
+三种鸭子，同一种Duck类，所持方法不同
+
+<img src="./assets/image-20261230100020979.png" alt="image-20261230100020979" style="zoom:67%;" />
+
+等到用的时候接入不同的方法
+
+<img src="./assets/image-20261230095933807.png" alt="image-20261230095933807" style="zoom:67%;" />
+
+
+
+继承，能力父类被打包绑死
+
+```Java
+class Duck {
+    void fly()   { System.out.println("扑腾翅膀飞"); }
+    void quack() { System.out.println("嘎嘎"); }
+}
+
+// 橡皮鸭
+class RubberDuck extends Duck {
+    @Override void fly() { /* 不会飞……只能留空？抛异常？ */ }
+    @Override void quack() { System.out.println("吱吱"); }
+}
+```
+
+
+
+
+
+### 泛型
+
+
+
+泛型
+
+定义类、接口或方法时，用类型参数替代具体类型，像函数参数一样，使用时再指定。
+
+
+
+类型参数 / 类型实参
+
+`class Box<T>` 中的 `T` 是类型参数（占位符）；`Box<String>` 中填入的 `String` 是类型实参，只能是引用类型。
+
+写类的人：`class Box<T>` = “这是一个装 ___ 的盒子📦”，T 是留给使用者的空格。
+
+用类的人：`Box<Apple>` = 填上空格，给盒子贴上“只装苹果”的标签🏷️。
+
+
+
+有泛型，不符合规范的数据无法被添加进来
+
+<img src="./assets/image-20261223171306771.png" alt="image-20261223171306771" style="zoom:67%;" />
+
+<img src="./assets/image-20261223171319339.png" alt="image-20261223171319339" style="zoom:67%;" />
+
+
+
+没泛型，所有的类型都能被添加进来，后续进行遍历求和的时候就会出错
+
+<img src="./assets/image-20261223171554102.png" alt="image-20261223171554102" style="zoom:67%;" />
+
+
+
+
+
+#### 泛型写法
+
+带泛型的类 / 带泛型的接口 / 带泛型的方法
+
+```Java
+// 泛型类：T 是图纸上的空格
+public class Box<T> {
+    private T item;
+    public void put(T item) { this.item = item; }
+    public T get() { return item; }
+}
+Box<String> b = new Box<>();     // 填空：T = String
+b.put("hi");
+String s = b.get();              // 不用强转
+
+// 泛型接口：JDK 里的 List 就是这么定义的
+public interface List<E> { boolean add(E e); E get(int index); /* ... */ }
+
+// 泛型方法：<T> 写在返回值前面，表示“这个方法自带一个空格”
+public static <T> T first(List<T> list) { return list.get(0); }
+Integer n = first(List.of(3, 1, 2));    // 编译器自动推断 T = Integer
+```
+
+泛型方法解析
+
+- `<T>`：“先打个招呼，下面的 `T` 是占位符，具体是什么类型，调用时再说。”
+- 返回值 `T`：“我还你一个 T，和列表里装的是同一种。”
+- `List<T>`：“给我一个列表，里面装的都是 T。”
+
+
+
+
+
+复杂泛型签名
+
+| `List<UserVO>`              | 一列 UserVO                                             |
+| --------------------------- | ------------------------------------------------------- |
+| `Map<String, Integer>`      | 一张表：键是 String，值是 Integer（如 单词 → 出现次数） |
+| `Map<Long, List<Order>>`    | 一张表：键是用户 id，值是“这个用户的一列订单”           |
+| `Result<PageInfo<UserVO>>`  | 统一返回结果，里面装着分页信息，分页里装着一列 UserVO   |
+| `Optional<User>`            | 一个“可能装着 User、也可能是空”的盒子                   |
+| `Function<String, Integer>` | 一个动作：输入 String，输出 Integer（§8）               |
+
+
+
+
+
+### 包装类
+
+为什么是 `List<Integer>` 而不是 `List<int>`？
+
+因为泛型的空格只能填引用类型（遥控器能对准的东西）。所以每种基本类型都配了一个包装类：`Integer Long Double Boolean Character…`
+
+
+
+基本类型
+
+Java 内置的 8 种类型，变量直接保存值本身，不是对象，不能为 `null`。
+
+8 种基本类型（`byte short int long float double char boolean`）不是对象，值直接放在变量里，没有遥控器、没有方法，速度快。
+
+
+
+引用类型
+
+类、接口、数组、enum、record 等类型，变量保存的是对象的引用。
+
+
+
+**包装类**
+
+与每个基本类型一一对应的类（如 `int` ↔ `Integer`），把基本类型的值封装成对象。
+
+
+
+装箱 / 拆箱
+
+基本类型转成包装类叫装箱，反过来叫拆箱；编译器会在需要时自动插入转换。
+
+
+
+编译器自动装箱 / 拆箱
+
+```Java
+List<Integer> nums = new ArrayList<>();
+nums.add(5);                 // 自动装箱：5 → Integer.valueOf(5)
+int x = nums.get(0);         // 自动拆箱：Integer → int
+
+// ⚠️ 坑 1：Integer 是对象，== 比较的是“是不是同一个盒子”
+Integer a = 1000, b = 1000;
+System.out.println(a == b);       // false！（-128~127 有缓存，碰巧会是 true，更迷惑）
+System.out.println(a.equals(b));  // true —— 比较对象内容永远用 equals
+
+// ⚠️ 坑 2：盒子可能是空的
+Integer maybe = null;
+int y = maybe;               // 💥 NullPointerException：拆一个空盒子
+```
+
+
+
+`<? extends T>` 和 `<? super T>`
+
+根据继承树关系，限制元素类型，extends向下兼容类型，super向上兼容类型
+
+有继承树如下：
+
+```
+Object
+  └── Animal
+        ├── Dog
+        └── Cat
+```
+
+| 写法                     | 元素类型限制                                | 取出来是 |
+| ------------------------ | ------------------------------------------- | -------- |
+| `List<? extends Animal>` | `List<Animal>`、`List<Dog>`、`List<Cat>`    | `Animal` |
+| `List<? super Dog>`      | `List<Dog>`、`List<Animal>`、`List<Object>` | `Object` |
+
+实现类集合、里面元素的类（class），被限制为Animal类的子类
+
+```Java
+List<? extends Animal> a;
+a = new ArrayList<Dog>();      // ✅
+a = new LinkedList<Cat>();     // ✅ 实现类随便换
+a = new ArrayList<Object>();   // ❌ 元素类型超出范围
+```
+
+这里被限制为Dog类的父类
+
+```Java
+List<? super Dog> list = new ArrayList<Animal>();  // 列表类型：Dog 或更高层
+Object o = list.get(0);          // 取出来只能保证是 Object
+```
+
+
+
+
+
+### 集合
+
+“接口 + 实现类” 的容器家族
+
+
+
+数组：长度固定、元素类型相同、按下标访问的对象。
+
+集合框架：`java.util`中用来存放和操作一组对象的接口、实现类和工具方法
+
+
+
+|          | 数组 `int[]`                             | 集合（如 `ArrayList`）                     |
+| :------- | :--------------------------------------- | ------------------------------------------ |
+| 是什么   | 语言内建的最原始结构：一排固定数量的格子 | JDK 用普通 Java 类写出来的**“智能容器”库** |
+| 长度     | new 的时候定死，不能变                   | 自动增长                                   |
+| 能力     | 只有 `arr[i]` 和 `length`                | add / remove / contains / sort / stream …  |
+| 能装什么 | 基本类型和对象都行                       | 只能装对象（所以要包装类）                 |
+| 常见场景 | 底层、算法、`main(String[] args)`        | 业务代码里几乎全用集合                     |
+
+
+
+集合实现类的名字：底层结构 + 接口名
+
+Array + List = 用数组实现的列表
+
+Linked + List = 用链表实现的列表
+
+Hash + Set = 用哈希表实现的集合
+
+`Tree`+`Map` = 用红黑树实现的映射表
+
+后半截（接口）告诉“能怎么用”，前半截告诉“底层怎么存、性能特点是什么”。
+
+
+
+
+
+#### 家族树
+
+![image-20261224155334729](./assets/image-20261224155334729.png)
+
+单列和双列
+
+![image-20261224161239920](./assets/image-20261224161239920.png)
+
+
+
+
+
+#### 接口：List、Set、Queue / Deque、Map
+
+
+
+List：一排带编号的座位，同一个人可以占两个座位；中间插队，后面的人全部挪号。
+
+<img src="./assets/image-20261224160311958.png" alt="image-20261224160311958" style="zoom:67%;" />
+
+
+
+Set：一个门口有保安的圈子，唯一。
+
+没有座位号，只能问“在不在里面”。
+
+<img src="./assets/image-20261224160428250.png" alt="image-20261224160428250" style="zoom:67%;" />
+
+
+
+Queue / Deque：一根管子，端口。不关心中间，只关心“下一个出来的是谁”。Deque 两头都能进出：同端进出是**栈**，一端进另一端出是**队列**。
+
+<img src="./assets/image-20261224160810825.png" alt="image-20261224160810825" style="zoom:67%;" />
+
+
+
+双列：Map 是一本可以按词条直接翻到的字典。永远从**键**出发找值。同一个键再 `put`，不是多一行，而是换掉右边。
+
+<img src="./assets/image-20261224161652452.png" alt="image-20261224161652452" style="zoom:67%;" />
+
+Map 想遍历，就先变成单列——竖着切左边（`Set<K>`）、竖着切右边（`Collection<V>`）、或横着一行行切（`Set<Map.Entry<K,V>>`）。
+
+<img src="./assets/image-20261224161711541.png" alt="image-20261224161711541" style="zoom:67%;" />
+
+<img src="./assets/image-20261224161757456.png" alt="image-20261224161757456" style="zoom:67%;" />
+
+<img src="./assets/image-20261224162125582.png" alt="image-20261224162125582" style="zoom:67%;" />
+
+
+
+
+
+
+
+
+
+
+
+
+
+### enum
+
+枚举 enum：固定几个对象，类自己把对象全造好，别人只能拿，不能 new。
+
+enum 是缩写版本的 class，写几行，编译器在背后补成一个完整的类。
+
+![image-20261224165551008](./assets/image-20261224165551008.png)
+
+左侧实际写的，右侧等效代码
+
+> PAID(1, "已支付")不是方法，而是造一个对象，起名叫 PAID，构造参数是1和 已支付。
+
+第一次用到 OrderStatus：类初始化，构造器执行 3 次，造出 3 个对象，分别挂在 3 个静态字段上。此后不会再造。
+
+<img src="./../../知识/assets/image-20261224170239985.png" alt="image-20261224170239985" style="zoom: 67%;" />
+
+
+
+之后执行：
+
+```Java
+OrderStatus s = OrderStatus.PAID;
+s.getDesc();                // "已支付"
+```
+
+把 PAID 字段里保存的**引用**复制给 s。然后就能用声明类`OrderStatus`提供的`getDesc()`方法
+
+<img src="./assets/image-20261224170338722.png" alt="image-20261224170338722" style="zoom:67%;" />
+
+
+
+
+
+### record
+
+记录类 record：一种装数据的对象，想 new 几个都行，造好后字段不能换。
+
+record 是缩写版本的 class，写几行，编译器在背后补成一个完整的类。实际上就是语法糖
+
+![image-20261224170726283](./assets/image-20261224170726283.png)
+
+左侧实际写，右侧等效对照
+
+
+
+唯一的 UserDTO 类继承 Record 类，括号里面声明了这个Record中有哪些方法。
+
+```Java
+var a = new UserDTO(1L, "张三");
+var b = new UserDTO(1L, "张三");
+a.name();       // "张三"（不是 getName()）
+a.equals(b);    // true  内容一样，equals比的是内容
+a == b;         // false “==”比的是地址是否一致
+```
+
+
+
+
+
+
+
+### Lambda
+
+> **痛点：**Java 的规矩是“一切皆对象”，方法不能脱离对象单独存在。那如果我想把“按年龄排序”这个规则传给 `sort()` 呢？只能把规则装进一个对象里传过去——于是要写接口、写实现类、再 new……为了一行比较逻辑，写了七八行仪式代码。
+
+Lambda可以让开发者把一段规则、当作参数传递sort方法，让sort方法在需要的时候调用
+
+```Java
+users.sort((a, b) -> Integer.compare(a.getAge(), b.getAge()));
+```
+
+
+
+以集合List为例，`sort` 是 `List` 自带的方法，必须接收一个实现了 `Comparator` 接口的对象，`Comparator` 接口的核心只有这一个需要实现的方法：
+
+```java
+public interface Comparator<T> {
+ int compare(T a, T b);
+ // 其余是 default 和 static 方法，不用你实现
+}
+```
+
+这里定义一个users列表
+
+```Java
+List<User> users;
+
+// sort 的声明（简化版）
+void sort(Comparator<User> c);
+```
+
+
+
+没有Lambda时候，如果要使用sort方法，就要给方法里面传进去一个对象：
+
+1、传一个对象进去
+
+声明一个类，名叫`AgeComparator`，实现`Comparator`接口，`<User>`表示比较的对象是 User，@Override告诉编译“这个方法是在实现父类型的方法”。
+
+`compare`方法接收两个 User，返回一个整数。最后通过`new AgeComparator()`创建一个比较器对象，`sort`按照比较器返回的值排序。
+
+```Java
+class AgeComparator implements Comparator<User> {
+    @Override
+    public int compare(User a, User b) {
+        return Integer.compare(a.getAge(), b.getAge());
+    }
+}
+users.sort(new AgeComparator());
+```
+
+2、用匿名类
+
+通过内部匿名类当场创造一个实现了`Comparator<User>`的对象，比较规则写在大括号里。这个类只用这一次，所以不给它起名字。
+
+```java
+users.sort(new Comparator<User>() {
+    @Override
+    public int compare(User a, User b) { ... }
+})
+```
+
+
+
+
+
+### Stream
+
+对一个数据源（如集合）的元素做一连串处理的对象。
+
+
+
+中间操作
+
+`filter / map / sorted` 等返回新 Stream 的操作，只登记步骤，不立即执行。
+
+终结操作
+
+`toList / collect / count / forEach` 等触发整条流水线执行、得出结果或产生效果的操作。
 
 
 
 ```java
-package com.itheima.a_quickstart;
-
-class Demo1 {
-    public static void main(String[] args) {
-        // 需求: 创建Student对象,使用set赋值为:MAN
-        Student student = new Student();
-        student.setSex(Sex.MAN);
-        System.out.println(student);
-    }
-}
-
-
-//定义枚举类
-enum Sex {
-    //1、枚举类的第一行只能罗列一些名称，且默认都是常量，每个常量记住的就是枚举类的一个对象
-    MAN, WOMEN;
-
-    //2、枚举类的构造器都是私有的，自己提供也只能是私有的
-    private Sex(){}
-}
-
-
-class Student {
-    private Sex sex;
-
-    // 参数类型是Sex枚举类
-    public void setSex(Sex sex) {
-        this.sex = sex;
-    }
-
-    // toString方法重写,打印对象时会调用该方法
-    @Override
-    public String toString() {
-        return "Student{" +
-                "sex='" + sex + '\'' +
-                '}';
-    }
-}
+List<String> result = names.stream()
+        .filter(s -> s.length() > 3)     // 筛：只要长度 > 3 的
+        .map(String::toUpperCase)        // 变：转大写
+        .sorted()                        // 排：字母顺序
+        .toList();                       // 装箱：收集成 List（Java 16+）
 ```
 
+![image-20261225132917417](./assets/image-20261225132917417.png)
+
+
+
+
+
+### 注解
+
+Spring Boot 代码里 `@` 满天飞。注解自己什么都不做，谁读它，谁干活。
+
+> 有些信息不是程序逻辑，而是给工具看的：“这个方法是重写父类的吗？” “这个类要交给 Spring 管理吗？” “这个方法要处理哪个 URL?”。早些年这些信息写在一大堆xml文件里，代码和配置两头跑，改一个类名要改两处。
+
+
+
+定义：用 `@` 附加在类、方法、字段、参数等代码元素上的元数据（描述代码的数据）。它本身不执行任何逻辑，要由编译器、注解处理器读取后才执行作用。
+
+
+
+在Spring Boot中，@Service 只是在类上写了 “我是个服务” ，真的去 new 这个类的，是启动时扫描到这张便利贴的 Spring。去掉 Spring，这张便利贴就毫无作用。
+
+
+
+Lombok 注解：写一行标记，编译时长出一片代码
+
+<img src="./assets/image-20261225135122547.png" alt="image-20261225135122547"  />
+
+javac + Lombok 处理器、看到注解，就往语法树里补方法。
+
+`@Data` 生成的是一个“数据对象”几乎都要写的样板方法，分四组：
+
+| 方法                      | 作用                           |
+| ------------------------- | ------------------------------ |
+| `getXxx()`                | 从类外**读取**私有字段         |
+| `setXxx()`                | 从类外**修改**私有字段         |
+| `equals()` / `hashCode()` | 按**内容**判断两个对象是否相同 |
+| `toString()`              | 把对象打印成**可读文字**       |
+
+
+
+还有一种元注解，用来修饰注解的注解
+
+```Java
+@Target(ElementType.METHOD)              // 便利贴能贴在哪：方法上
+@Retention(RetentionPolicy.RUNTIME)      // 便利贴保留到什么时候：运行时（框架才能通过反射读到）
+public @interface LogTime {
+    String value() default "";           // 便利贴上可以写的“栏位”
+}
+
+@LogTime("查询用户")                       // 使用：只有一个 value 栏位时可以省略 value=
+public List<User> list() { ... }
+// 然后需要有代码（比如 Spring AOP 切面）去读取 @LogTime 并真正计时——否则它什么也不做
 ```
-Student{sex='MAN'}
-```
 
 
 
 
 
-###  package、import
+### 定义表
+
+| 术语                   | 定义                                                         |
+| :--------------------- | :----------------------------------------------------------- |
+| 类型                   | 规定一个值是什么、能对它做哪些操作。编译器根据类型检查赋值和方法调用是否合法。 |
+| 编译期                 | `javac` 把 `.java` 源代码翻译成 `.class` 字节码的阶段，语法错误和类型错误在这时报出。 |
+| 运行期                 | JVM 执行字节码的阶段。对象在这时创建，方法在这时真正执行。   |
+| 堆与栈                 | 堆是存放对象的内存区域；栈保存每次方法调用的局部变量（基本类型的值，或对象的引用）。 |
+| 类 class               | 用 `class` 声明的一种类型，定义了这类对象拥有哪些数据（字段）和行为（方法）。 |
+| 对象（实例）           | 运行期按某个类创建出来的实体（通常用 `new`），存放在堆中，有自己的一份实例字段值。 |
+| 引用变量               | 类型为引用类型（类、接口、数组等）的变量，它的值是某个对象的引用，或者 `null`（不指向任何对象）。 |
+| 垃圾回收 GC            | JVM 自动回收“不可达”对象所占内存的机制。不可达指程序中已经没有任何途径能访问到它。 |
+| 字段                   | 声明在类里、方法外的变量。实例字段每个对象各有一份。         |
+| 方法                   | 声明在类或接口中、可以被调用的一段代码，由返回类型、方法名、参数列表和方法体组成。 |
+| 方法签名               | 方法名 + 参数类型列表。返回类型不属于签名。                  |
+| 构造器                 | 与类同名、没有返回类型的特殊成员，`new` 时调用，用来初始化对象。一个构造器都不写时，编译器会补一个无参构造器。 |
+| this                   | 在实例方法或构造器中，指向“当前这个对象”的引用。             |
+| static                 | 表示成员属于类本身，而不属于某个对象。static 方法里没有 `this`。 |
+| 封装                   | 把数据和操作数据的方法放在同一个类里，并限制外部直接访问内部状态，只能通过公开的方法交互。 |
+| 访问修饰符             | 控制类和成员在哪里可见的关键字：`public`（任何地方）、`protected`（同包及子类）、不写（仅同包）、`private`（仅本类内部）。 |
+| 重载 overload          | 同一个类中（包括继承来的方法），多个方法名字相同、参数列表不同（个数、类型或顺序）。调用哪一个，在编译期根据实参的声明类型决定。只有返回类型不同不算重载，会编译报错。 |
+| 接口 interface         | 用 `interface` 声明的一种引用类型，主要声明一组抽象方法，描述实现者必须具备的能力。它还可以包含常量以及 default / static / private 方法；没有实例字段和构造器，不能直接 `new`。 |
+| 实现类                 | 用 `implements` 声明实现某个接口的类。如果它不是抽象类，就必须实现接口中所有的抽象方法。 |
+| 抽象方法               | 只有声明、没有方法体的方法，由子类或实现类提供实现。         |
+| 声明类型 / 实际类型    | 声明类型是变量声明时写的类型，编译器据此检查能调用什么。实际类型是变量当前所指对象的类，运行期据此决定执行哪份实现。 |
+| 重写 override          | 子类或实现类为继承来的实例方法提供自己的实现：方法名和参数列表相同，返回类型相同或是其子类型，访问权限不能更严。`private`、`static`、`final` 方法不能被重写。 |
+| 多态                   | （运行时多态）同一声明类型的引用指向不同类的对象时，调用同一个实例方法，会执行各对象实际类型的实现。前提：继承或接口实现 + 方法重写 + 父类型引用指向子类型对象。字段和 static 方法没有多态。 |
+| 向上转型               | 把子类型的引用当作父类型（或接口类型）使用。自动完成，总是安全的。 |
+| 向下转型               | 把父类型的引用转回子类型，必须写 `(子类型)`。对象的实际类型不匹配时，运行期抛 `ClassCastException`。 |
+| 继承 extends           | 在已有类（父类）的基础上定义新类（子类）。子类继承父类中可访问的字段和方法，可以新增成员或重写方法，子类对象可以当作父类类型使用。构造器不会被继承；父类的 `private` 成员子类代码不能直接访问。一个类只能有一个直接父类，不写 `extends` 时默认继承 `Object`。 |
+| super                  | 子类中用来访问父类部分的关键字：`super(...)` 调用父类构造器，`super.方法()` 调用父类版本的方法。 |
+| 抽象类 abstract        | 用 `abstract` 声明、不能直接实例化的类。可以有字段、构造器、已实现的方法和抽象方法；非抽象子类必须实现所有抽象方法。 |
+| final                  | “不可再改”：修饰类则不能被继承，修饰方法则不能被重写，修饰变量则只能赋值一次。 |
+| 模板方法               | 一种设计模式：父类在一个方法里固定步骤顺序，把其中某些步骤交给子类实现。 |
+| 组合                   | 一个类把另一个类型的对象作为自己的字段，通过调用它来完成功能（has-a 关系）。把调用转交给这个字段的做法叫委托。 |
+| 泛型                   | 定义类、接口或方法时，用类型参数代替具体类型，使用时再指定。编译器据此做类型检查。 |
+| 类型参数 / 类型实参    | `class Box<T>` 中的 `T` 是类型参数（占位符）；`Box<String>` 中填入的 `String` 是类型实参，只能是引用类型。 |
+| 基本类型               | Java 内置的 8 种类型，变量直接保存值本身，不是对象，不能为 `null`。 |
+| 引用类型               | 类、接口、数组、enum、record 等类型，变量保存的是对象的引用。 |
+| 包装类                 | 与每个基本类型一一对应的类（如 `int` ↔ `Integer`），把基本类型的值封装成对象。 |
+| 装箱 / 拆箱            | 基本类型转成包装类叫装箱，反过来叫拆箱；编译器会在需要时自动插入转换。 |
+| 通配符 ?               | 表示“某个未知的类型实参”。`? extends T` 限定为 T 或其子类型，`? super T` 限定为 T 或其父类型。 |
+| 类型擦除               | 编译器做完检查后，把类型参数替换成它的上界（默认 `Object`），并在需要处插入强转；运行期的对象不记录类型实参。 |
+| 数组                   | 长度固定、元素类型相同、按下标访问的对象。                   |
+| 集合框架               | `java.util` 中用来存放和操作一组对象的接口、实现类和工具方法。 |
+| Iterable               | 能提供迭代器（逐个取出元素的对象）的类型，实现它就能用增强 for 遍历。 |
+| Collection             | 单列集合的根接口，表示一组元素。                             |
+| List                   | 元素有先后顺序、允许重复、可按下标访问的集合。               |
+| Set                    | 不包含重复元素的集合。是否重复一般按 `equals` 判断，`TreeSet` 按比较结果判断。 |
+| Queue / Deque          | 按特定顺序进出元素的队列；Deque 两端都能进出，也可当栈用。   |
+| Map                    | 保存“键 → 值”映射的结构，键不重复，每个键最多对应一个值。    |
+| equals / hashCode 约定 | `equals` 相等的两个对象，`hashCode` 必须相等；反过来不要求。哈希类集合依赖这条约定。 |
+| 枚举 enum              | 一种特殊的类，它的实例就是声明里列出的那几个常量，数量固定，外部不能创建新实例。 |
+| 记录类 record          | Java 16 起的一种特殊类，用来承载数据：声明组件后，编译器生成 `private final` 字段、全参构造器、访问方法、`equals / hashCode / toString`。它不能继承其他类。注意是浅不可变：字段不能重新赋值，但字段指向的对象（如 List）内容仍可能被修改。 |
+| 函数式接口             | 只有一个抽象方法的接口（default、static 方法不计，与 `Object` 公共方法同名同参的也不计）。 |
+| Lambda 表达式          | 用 `参数 -> 方法体` 直接写出函数式接口那个抽象方法的实现，结果是一个实现了该接口的对象。它用到的外部局部变量必须是 final 或赋值后不再改变的。 |
+| 匿名内部类             | 没有名字的类：在一个 `new` 表达式里同时声明类（实现某接口或继承某类）并创建它的对象。 |
+| 方法引用 ::            | 当 Lambda 只是调用一个现成的方法或构造器时的简写，如 `User::getAge`。 |
+| Stream                 | 对一个数据源（如集合）的元素做一连串处理的对象。它本身不存储数据，只能消费一次。 |
+| 中间操作               | `filter / map / sorted` 等返回新 Stream 的操作，只登记步骤，不立即执行。 |
+| 终结操作               | `toList / collect / count / forEach` 等触发整条流水线执行、得出结果或产生效果的操作。 |
+| Optional               | 一个容器对象，要么包含一个非 `null` 的值，要么为空。         |
+| 注解 annotation        | 用 `@` 附加在类、方法、字段、参数等代码元素上的元数据（描述代码的数据）。它本身不执行任何逻辑，要由编译器、注解处理器或运行期代码读取后才起作用。 |
+| 注解处理器             | 在编译阶段读取注解的程序，可以据此检查代码或生成代码。       |
+| 反射                   | 程序在运行期查看类的信息（字段、方法、注解），并动态创建对象、调用方法的机制。 |
+| Bean                   | 由 Spring 容器创建、装配和管理的对象。                       |
+| 控制反转 IoC           | 对象的创建和依赖关系由框架（容器）控制，而不是由业务代码自己控制。 |
+| 依赖注入 DI            | 实现 IoC 的方式：对象需要的依赖由外部传入（构造器、setter 或字段），而不是自己 `new`。 |
+| 元注解                 | 用来修饰注解的注解。`@Target` 规定能贴在哪里，`@Retention` 规定保留到源码、class 文件还是运行期。 |
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+##  package、import
 
 
 
@@ -1574,7 +1912,7 @@ public class Demo2 {
 
 
 
-### 权限修饰符
+## 权限修饰符
 
 用来限制类中成员（变量、方法、构造器）、被访问的范围
 
@@ -1601,697 +1939,35 @@ protected：同包 + 跨包子类
 
 public：任意位置
 
-![image-20261120105035242](./assets/image-20261120105035242.png)
 
 
 
 
 
-### Array
 
-用于批量储存类型相同的数据，数组一旦创建，大小不可改变
 
 
 
-静态初始化数组：在定义数组的同时进行赋值，分简化和完整两种格式
 
-`数据类型[] 数组名 = { 元素1，元素2 ，元素3，… }`
 
-`数据类型[] 数组名 = new 数据类型[]{ 元素1，元素2 ，元素3，… }`
 
 
 
-动态初始化数组：定义数组时不赋值，只定存储的数据类型和数组长度
 
-`数据类型[]  数组名 = new 数据类型[长度]`
 
 
 
-访问
 
-`数组名[索引]` 
 
-```java
-//使用动态定义数组方式, 存储3个同学的分数(80, 90, 100)
-int[] scores = new int[3];
 
-//使用索引对分数数组中的元素进行赋值
-scores[0] = 80;
-scores[1] = 90;
-scores[2] = 100;
-```
 
 
 
-遍历
 
-```java
-//数据类型[] 数组名 = { 元素1，元素2 ，元素3，… }
-String[] names = {"刘备", "关羽", "张飞"};
 
-//使用普通for循环对名称数组中的元素进行遍历访问
-for (int i = 0; i < names.length; i++) {
-    System.out.println(names[i]);
-}
 
-// 使用增强for循环对名称数组中的元素进行遍历访问
-for (String name : names) {
-    System.out.println(name);
-}
-```
 
-
-
-
-
-### String&StringBuilder
-
-
-
-String
-
-String是Java提供的一个字符串处理类，字符串是一个字符序列，一旦创建不可改变
-
-String用于储存和操作文本数据
-
-```Java
-String s = "aaa"; // 推荐
-
-String(byte[] bytes) //将字节数组转换成字符串
-String(char[] value) //将字符数组转换成字符串
-```
-
-
-
-```java
-// String(byte[] bytes) 有用, 功能：将字节数组转换成字符串
-byte[] arr = {97, 98, 99};
-String s3 = new String(arr);// abc , 功能性构造, 可以将字节数组转换成字符串
-
-// String(char[] value) 有用, 功能：将字符数组转换成字符串
-char[] arr1 = {'a', 'b', 'c'};
-String s4 = new String(arr1);// "abc" 功能性构造, 可以将字符数组转换成字符串
-
-System.out.println(s3);
-System.out.println(s4);
-```
-
-```
-abc
-abc
-```
-
-
-
-
-
-StringBuilder
-
-也是字符串处理类
-
-String对象一旦创建，内容就固定了；StringBuilder对象创建后，内容可以直接在原对象上修改
-
-```java
-String s = "abc";
-s = s + "d";      // 创建了新对象 "abcd"，s 改为指向它；"abc" 对象本身没变
-```
-
-内存里的过程：
-
-```
-s ──► "abc"            (原对象，没被修改)
-
-s + "d" 之后：
-      "abc"            (被抛弃，等待回收)
-s ──► "abcd"           (新对象)
-```
-
-
-
-StringBuilder内部维护一个字符数组，这个字符数组可以直接修改
-
-```Java
-StringBuilder sb = new StringBuilder("abc");
-sb.append("d");        // 在原对象上追加
-sb.insert(0, "X");     // 在开头插入
-sb.reverse();          // 反转
-System.out.println(sb); // dcbaX
-```
-
-sb始终指向一个对象，只是对象内容变了
-
-```
-sb ──► "abc"  →  "abcd"  →  "Xabcd"  →  "dcbaX"   (同一个对象)
-```
-
-
-
-
-
-
-
-### 集合
-
-用来存储和操作数据的一组容器。
-
-
-
-![image-20261120141847527](./assets/image-20261120141847527.png)
-
-单列集合（Collection）：集合中每个元素只包含一个值
-
-
-
-Collection：父接口，规定了所有单列集合都有的通用功能。如 `add()`、`remove()`、`size()`、`contains()`、`clear()`。
-
-List：继承 Collection，额外规定集合元素是有序、可重复、有索引。因此多了 `get(int index)`、`set(int index, E e)` 这类按索引操作的方法。
-
-Set：继承 Collection，额外规定元素不可重复，无索引，所以没有 `get(index)`。
-
-
-
-双列集合（Map）：集合中每个元素是一个键值对，键唯一，值可以重复。
-
-
-
-创建集合对象例子
-
-```java
-package com.itheima.a_quickstart;
-
-// 导入 JDK 自带的类
-import java.util.ArrayList;
-
-class Demo1 {
-    public static void main(String[] args) {
-        //创建集合对象
-        ArrayList<String> al = new ArrayList<>();
-
-        // 添加元素
-        al.add("梅军建");
-        al.add("张三");
-
-        System.out.println(al);
-    }
-}
-```
-
-```
-[梅军建, 张三]
-```
-
-
-
-
-
-#### List
-
-元素是有序、可重复、有索引
-
-有序的意思是：添加顺序和取出（遍历）顺序是一样的
-
-
-
-##### 实现类（class）
-
-用 `implements` 实现接口的类
-
-实现类`ArrayList`理解：
-
-- Array（数组）：表示的是一种具体的存储结构，在内存里是一块连续的空间，长度固定。
-- List（列表）：表示一种结构关系，只规定"元素有顺序、可重复、可按索引访问"，不规定底层怎么存。所以上图中显示List是一个接口。
-
-
-
-
-
-##### 泛型
-
-让类型可以像参数一样传递。用`<>`表示，
-
-```java
-ArrayList<String> list = new ArrayList<>();
-list.add("abc");
-list.add(123);            // ❌ 编译报错，只能存 String
-```
-
-不加
-
-```Java
-ArrayList list = new ArrayList();
-list.add("abc");
-list.add(123);            // ✅ 不报错，什么都能存
-```
-
-
-
-泛型规定只能传引用数据类型，不能传基本数据类型
-
-```Java
-ArrayList<int> al = new ArrayList<>();// 这个是典型的错误, 泛型不能确定为基本数据类型
-```
-
-
-
-除了基本数据类型，其他的都是引用数据类型，比如：
-
-- 类：`String`、`Object`、`Integer` 等包装类、自定义类（如 `Person`）
-- 接口：`List`、`Map`、`Runnable` 等
-- 数组：`int[]`、`String[]`（注意：`int[]` 是引用类型，所以 `List<int[]>` 是合法的）
-- 枚举：`enum`
-
-
-
-如果想让集合储存基本类型的数据，就要传基本数据类型对应的包装类
-
-| 基本类型  | 对应包装类（引用类型） |
-| --------- | ---------------------- |
-| `byte`    | `Byte`                 |
-| `short`   | `Short`                |
-| `int`     | `Integer`              |
-| `long`    | `Long`                 |
-| `float`   | `Float`                |
-| `double`  | `Double`               |
-| `char`    | `Character`            |
-| `boolean` | `Boolean`              |
-
-```Java
-List<Integer> list = new ArrayList<>();
-list.add(5);          // 自动装箱 int -> Integer
-int x = list.get(0);  // 自动拆箱 Integer -> int
-```
-
-
-
-
-
-##### 遍历
-
-```java
-package com.itheima.a_quickstart;
-
-// 导入 JDK 自带的类
-import java.util.ArrayList;
-import java.util.List;
-
-class Demo1 {
-    public static void main(String[] args) {
-        // 声明类型是 List，泛型是 Movie 类，实际类型的是 ArrayList，创建集合对象movies
-        List<Movie> movies = new ArrayList<>();
-
-        // 添加Movie对象到集合中
-        movies.add(new Movie("《肖生克的救赎》", 9.7, "罗宾斯"));
-        movies.add(new Movie("《霸王别姬》", 9.6, "张国荣、张丰毅"));
-        movies.add(new Movie("《阿甘正传》", 9.5, "汤姆.汉克斯"));
-
-        //2. 遍历输出
-        //2-1 普通for  fori
-        for (int i = 0; i < movies.size(); i++) {
-            Movie movie = movies.get(i);
-            System.out.println(movie);
-        }
-
-        //2-2 增强for for
-        // 写法 for (Movie movie : movies)，意思是“从 movies 中依次取出每个元素，赋值给变量 movie”。
-        // 每轮自动拿下一个元素，取完自动结束。
-        for (Movie movie : movies) {
-            System.out.println(movie);
-        }
-
-        //2-3 迭代器
-        // movies.iterator() 创建一个“游标”，初始指向第一个元素之前。
-        // hasNext()：问“后面还有没有元素？”有就返回 true，循环继续。
-        // next()：做两件事——返回当前游标后面的那个元素，并把游标往后挪一位。
-        Iterator<Movie> iterator = movies.iterator();
-        while (iterator.hasNext()) {
-            Movie movie = iterator.next();
-            System.out.println(movie);
-        }
-
-        //2-4 lambda: 所有的Lambda的用处都是为了简化代码的  forEach
-        //forEach 是对集合进行遍历,得到每一个遍历的元素movie  ->{ 元素处理 }
-        movies.forEach(movie -> {
-            System.out.println(movie);
-        });
-
-    }
-}
-
-
-class Movie {
-    private String name;
-    private double score;
-    private String actor;
-
-    public Movie(String name, double score, String actor) {
-        this.name = name;
-        this.score = score;
-        this.actor = actor;
-    }
-
-    @Override
-    public String toString() {
-        return "Movie{" +
-                "name='" + name + '\'' +
-                ", score=" + score +
-                ", actor='" + actor + '\'' +
-                '}';
-    }
-}
-```
-
-
-
-
-
-#### Set
-
-无序、不可重复、无索引，主要用来实现去重
-
-主要实现类是HashSet
-
-
-
-```java
-package com.itheima.a_quickstart;
-
-// 导入 JDK 自带的类
-import java.util.HashSet;
-import java.util.Set;
-
-// ....
-
-// 声明类型是接口Set，泛型指定的元素类型是 String，实际类型是实现类 HashSet
-Set<String> set = new HashSet<>();
-set.add("Java");
-set.add("Python");
-set.add("C++");
-System.out.println(set);
-```
-
-```
-[Java, C++, Python]
-```
-
-
-
-
-
-##### hash去重
-
-hash值
-
-Java中的Object类中提供了一个hashcode()方法，这个方法被native关键字修饰，这种方法叫做本地方法，这些本地方法是和c以及c++语言交流的桥梁，底层是c或者c++写的，这个本地方法能根据真实的内存地址算出来一个伪地址，称之为hash值。
-
-
-
-HashSet去重的原理
-
-比较存入对象的 hash值 和 equals方法 是否和集合中某个对象相同，如果相同就判断为重复元素，则删除
-
-
-
-
-
-#### Map
-
-集合中每个元素都是键值对组合，键唯一，值可以重复
-
-实现类: HashMap<K,V>
-
-
-
-
-
-##### 遍历
-
-```java
-package com.itheima.a_quickstart;
-
-// 导入 JDK 自带的类
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Set;
-
-class Demo1 {
-    public static void main(String[] args) {
-        // 声明类型是Map的实现类 HashMap，泛型指定键和值都是 String，实际类型是 HashMap
-        HashMap<String, String> map = new HashMap<>();
-
-        map.put("001", "aaa");
-        map.put("002", "bbb");
-        map.put("003", "ccc");
-
-
-        // 遍历方式1: 先获取Map集合全部的键，再通过遍历键来找值
-        // 变量 keys 的类型是 Set接口+泛型<String>，接收的数据是 map.keySet() 方法返回的 Set 集合，里面存放的是 map 的所有键
-        Set<String> keys = map.keySet();
-        // 从keys集合中依次取出每个元素，赋值给String类型的变量key
-        for (String key : keys) {
-            // 循环体中用key来取对应的value
-            String value = map.get(key);
-            System.out.println("key:" + key + ",value:" + value);
-        }
-
-
-        // 遍历方式2: 将map中的所有键值对放入一个set集合中, 然后遍历set集合拿到每个键值对, 再取里面的键值
-        // 变量 entries 的类型是 Set接口+泛型<Map.Entry<String, String>>，接收的数据是 map.entrySet() 方法返回的 Set 集合，里面存放的是 map 的所有键值对
-        // entries:[001=aaa, 002=bbb, 003=ccc]
-        Set<Map.Entry<String, String>> entries = map.entrySet();
-        // 从entries集合中依次取出每个元素，赋值给Map.Entry<String, String>类型的变量entry
-        for (Map.Entry<String, String> entry : entries) {
-            String key = entry.getKey();
-            String value = entry.getValue();
-            System.out.println("key:" + key + ",value:" + value);
-        }
-
-
-        //遍历方式3: Lambda, 使用foreach
-        // 遍历 map 的每个键值对，依次将键、值传递给 Lambda 的 key、value 参数，并执行方法体
-        map.forEach((key, value) -> {
-            System.out.println("key:" + key + ",value:" + value);
-        });
-    }
-}
-```
-
-
-
-
-
-
-
-### 快速创建子类对象
-
-开发中的麻烦：
-
-抽象类和接口只定义了“要做什么”，没有说要怎么做，所以不能直接`new Inter()`
-
-```js
-interface Swim { void swim(); }
-
-Swim s = new Swim();   // ❌ 编译错误：接口没有具体实现，不能 new
-```
-
-想得到swim对象，还需要写一个实现类再new
-
-```java
-// 1. 写一个实现类（通常还要单独一个文件）
-class Dog implements Swim {
-    public void swim() { System.out.println("狗刨"); }
-}
-
-// 2. new 这个实现类
-Swim s = new Dog();
-```
-
-很多场景下，只需要临时用一次某个行为：
-
-```Java
-// 给集合排序（Comparator 是接口）
-Collections.sort(list, 比较规则);
-```
-
-却要：
-
-1. 新建接口
-2. 写 `implements`实现类、重写方法
-3. 再 `new` 出来
-
-下面有三种方法能够简化掉这些仪式性代码
-
-
-
-
-
-#### 匿名内部类
-
-```
-new 已知类型|已知接口(对参数赋值){
-    对方法进行重写
-}
-```
-
-
-
-```Java
-class Demo1 {
-    public static void main(String[] args) {
-        // 采用匿名内部类创建子类对象
-        A a = new A() {
-            @Override
-            public void method() {
-                System.out.println("匿名内部类实现方法");
-            }
-        };
-        a.method();
-    }
-}
-
-interface A {
-    void method();
-}
-```
-
-
-
-
-
-#### Lambda
-
-简化函数式接口子类对象的创建
-
-函数式接口：指的是只定义了一个抽象方法的接口
-
-![image-20261121133851877](./assets/image-20261121133851877.png)
-
-
-
-```java
-//  @FunctionalInterface 注解，告诉编译器下面的接口是函数是接口（只能有一个抽象方法）
-@FunctionalInterface
-interface B {
-    int method(int num);
-}
-
-class Demo1 {
-    public static void main(String[] args) {
-        
-        // Lambda 表达式，直接创建接口B的实现对象并赋值给变量 b
-        // (int num)：参数列表，对应 method 的参数
-        // ->：箭头，分隔参数和方法体
-        // { return num * 2; }：方法体，把参数乘以 2 返回
-        B b = (int num)-> {
-            return num * 2;
-        };
-        
-        System.out.println(b.method(5));
-    }
-}
-```
-
-```
-10
-```
-
-
-
-
-
-### Stream
-
-Stream能对数据源进行管道抽象，结合大量 Lambda 函数式风格，让数据处理代码更简洁、可读性更好
-
-```Java
-// JDK 7：筛选长度>3的名字，转大写，排序
-List<String> result = new ArrayList<>();
-for (String s : names) {
-    if (s.length() > 3) result.add(s.toUpperCase());
-}
-Collections.sort(result);
-
-// JDK 8 Stream
-List<String> result = names.stream()   // 把names转换成“流”，再用链式调用处理
-    .filter(s -> s.length() > 3)       // s -> ... 是lambda表达式，s代表每个元素
-    .map(String::toUpperCase)          // String::toUpperCase是方法引用，等价于s->s.toUpperCase。
-    .sorted()                          
-    .collect(Collectors.toList());     // 终止操作，把流收集成新的List<String>，赋给result
-```
-
-
-
-![image-20261121141006900](./assets/image-20261121141006900.png)
-
-Stream的中间操作是惰性的，终止操作才触发求值
-
-
-
-
-
-#### 惰性
-
-假设 `names = ["Tom", "Alice", "Bob", "Charlie", "David"]`。
-
-JavaScript 数组：
-
-```js
-names
-  .filter(s => s.length > 3)   // 立即遍历全部，产生新数组 ["Alice","Charlie","David"]
-  .map(s => s.toUpperCase())   // 再遍历一遍，产生新数组
-  .sort();                     // 再处理一遍
-```
-
-每调用一个方法，立刻完整执行并生成一个中间数组
-
-Java Stream（惰性）：
-
-```Java
-Stream<String> s = names.stream()
-    .filter(x -> { System.out.println("filter: " + x); return x.length() > 3; })
-    .map(x -> { System.out.println("map: " + x); return x.toUpperCase(); });
-// 到这里什么都不会打印！filter 和 map 的 lambda 一次都没执行
-```
-
-filter、map 只是把“要做什么”登记到流水线上，返回一个新的Stream对象。此时没有任何元素被处理，也没有中间集合产生。
-
-只有加上终结操作后才真正执行：
-
-```Java
-List<String> result = s.collect(Collectors.toList()); // 此刻才触发整条流水线
-```
-
-
-
-惰性优势
-
-1、循环融合
-
-惰性是让元素依次走完 filter → map，而不是“全部先filter，再map"，JS 数组则是先把所有元素 filter 完，再全部 map。惰性相当于把几个循环融合起来了，只遍历一次，没有中间集合。
-
-2、可以短路
-
-还是假设 `names = ["Tom", "Alice", "Bob", "Charlie", "David"]`。
-
-```java
-names.stream()
-	.filter(s -> s.length() >3)
-	.map(String::toUpperCase)
-	.findFirst();   // 找到第一个满足的就停止
-```
-
-找到 Alice 后，后面的元素根本就不会处理。而 JS 的 filter 则必须处理完全部元素，再取`[0]`。
-
-这也是 Stream 能支持无限流的原因，这在 JS 数组里做不到，因为数组是有限且已存在的。
-
-3、性能
-
-JS每步都生成中间数组，数据量大的时候有额外的内存和遍历开销。Stream 只遍历一次，不产生中间集合。
-
-
-
-
-
-### 异常
+## 异常
 
 ```mermaid
 graph TD
@@ -2461,11 +2137,11 @@ class Demo1 {
 
 
 
-### Maven
+## Maven
 
 Maven是一款用于构建和管理Java项目的工具
 
-![image-20261121171836179](./assets/image-20261121171836179.png)
+
 
 左侧Maven本体
 
@@ -2502,7 +2178,7 @@ Maven是一款用于构建和管理Java项目的工具
 
 
 
-#### 安装
+### 安装
 
 `https://maven.apache.org/download.cgi`
 
@@ -2571,7 +2247,7 @@ JDK 不需要在 `settings.xml` 里配置。Maven 通过 `JAVA_HOME` 找 JDK。
 
 
 
-#### 使用
+### 手动使用
 
 
 
@@ -2691,11 +2367,11 @@ IDEA 操作：右键 java 文件夹 → New → Package，输入 com.itheima.lom
 
 
 
-#### 依赖管理
 
 
 
-##### 引入依赖
+
+##### 手动引入依赖
 
 lombok 是一个第三方 Java 库，用来少写重复代码。
 
@@ -2741,499 +2417,1171 @@ pom.xml文件里的标签关系是：
 
 
 
-使用示例：
 
-![image-20261123114007927](./assets/image-20261123114007927.png)
 
-不用 lombok 的写法
-
-```Java
-package com.itheima.lombokdemo.model;
-
-public class UserPlain {
-    public static void main(String[] args) {
-        User user = new User();
-        user.setId(1);
-        user.setName("张三");
-        user.setAge(18);
-        System.out.println(user);
-    }
-
-    static class User {
-        private int id;
-        private String name;
-        private int age;
-
-        public int getId() {
-            return id;
-        }
-
-        public void setId(int id) {
-            this.id = id;
-        }
-
-        public String getName() {
-            return name;
-        }
-
-        public void setName(String name) {
-            this.name = name;
-        }
-
-        public int getAge() {
-            return age;
-        }
-
-        public void setAge(int age) {
-            this.age = age;
-        }
-
-        @Override
-        public String toString() {
-            return "User{" +
-                    "id=" + id +
-                    ", name='" + name + '\'' +
-                    ", age=" + age +
-                    '}';
-        }
-    }
-}
-```
-
-使用lombok的写法
-
-```java
-package com.itheima.lombokdemo.model;
-
-import lombok.Data;
-
-public class UserLombok {
-    public static void main(String[] args) {
-        User user = new User();
-        user.setId(1);
-        user.setName("张三");
-        user.setAge(18);
-        System.out.println(user);
-    }
-
-    @Data
-    static class User {
-        private int id;
-        private String name;
-        private int age;
-    }
-}
-```
-
-
-
-
-
-##### 坐标
-
-坐标是jar包在 Maven世界里的唯一地址，groupId：组织名，哪个公司团队做的；artifactId：项目名，具体是哪个库；version：版本号。
-
-```
-org.projectlombok : lombok : 1.18.38
-```
-
-这就唯一确定了“lombok 官方团队发布的 lombok 1.18.38 版本”。
-
-Maven 有一个中央仓库（一个巨大的网上 jar 包库）。Maven 按坐标去仓库找到对应 jar 包，下载到你电脑的本地仓库，再加到你项目的类路径里。
-
-
-
-
-
-##### 依赖传递
-
-依赖传递（Transitive Dependency）：你声明依赖 A，而 A 自己又依赖 B，Maven 会自动把 B 也引入你的项目。你不用手动声明 B。
-
-
-
-
-
-##### 依赖冲突
-
-1、直接依赖相互冲突，后面依赖的版本覆盖掉前面依赖的版本
-
-```xml
-<dependency>fastjson 1.2.70</dependency>
-<dependency>fastjson 1.2.83</dependency>   <!-- 最终用这个 -->
-```
-
-
-
-2、直接依赖和间接依赖冲突，直接依赖优先
-
-```
-myapp
-├── fastjson 1.2.83     ← 直接(第1层)  ✅ 最终用它
-└── A
-    └── fastjson 1.2.70 ← 间接(第3层)  ❌
-```
-
-
-
-3、间接依赖相互冲突
-
-层级一致，则先声明优先
-
-```
-myapp
-├── A
-│   └── fastjson 1.2.70 ← 第2层,A 先声明  ✅ 最终用它
-└── B
-  └── fastjson 1.2.83 ← 第2层,B 后声明  ❌
-```
-
-层级不一致浅的优先
-
-```
-myapp
-├── A
-│   └── fastjson 1.2.70      ← 第2层  ✅ 最终用它
-└── B
-  └── C
-      └── fastjson 1.2.83  ← 第3层  ❌
-```
-
-
-
-直接依赖：pom.xml文件里亲手写的
-
-间接依赖：依赖的某个jar包的依赖
-
-```xml
-<dependency>A</dependency>
-<dependency>B</dependency>
-```
-
- A 的 pom 里依赖了 C,C 的 pom 里又依赖了 D:
-
-```
-myapp
-├── A        ← 直接依赖(你写的)
-│   └── C    ← 间接依赖(A 带来的)
-│       └── D  ← 间接依赖(C 带来的)
-└── B        ← 直接依赖(你写的)
-```
-
-依赖层级指的就是jar在依赖树中的深度
-
-| jar  | 层级 |
-| ---- | ---- |
-| A、B | 1    |
-| C    | 2    |
-| D    | 3    |
-
-
-
-
-
-##### 依赖范围
-
-Maven三个阶段
-
-|      |                                   |
-| ---- | --------------------------------- |
-| 编译 | `src/main/java`里的代码编译       |
-| 测试 | `src/test/java`里的代码编译和测试 |
-| 运行 | 项目真正跑起来（部署到服务器）    |
-
-
-
-maven可以设置依赖的jar包在项目里的存在阶段，可以通过scope标签来设置
-
-```xml
-<!--导入测试的起步依赖-->
-<dependency>
-    <groupId>org.springframework.boot</groupId>
-    <artifactId>spring-boot-starter-test</artifactId>
-    <scope>test</scope>
-</dependency>
-```
-
-| scope值       | 编译 | 测试 | 运行 | 典型例子                        |
-| ------------- | ---- | ---- | ---- | ------------------------------- |
-| compile(默认) | ✅    | ✅    | ✅    | 绝大多数依赖,如 spring、hutool  |
-| test          | ❌    | ✅    | ❌    | junit、spring-boot-starter-test |
-| provided      | ✅    | ✅    | ❌    | lombok、servlet-api             |
-| runtime       | ❌    | ✅    | ✅    | MySQL 驱动                      |
-
-比如：Lombok 的注解(@Data 等)只在编译时生成 getter/setter。编译完成后 .class 里已经有这些方法了,运行时不再需要 Lombok。 你项目里 UserLombok.java 就是这种情况。
-
-
-
-
-
-##### 排除依赖
-
-告诉maven，引入A时，别把A带进来的某个jar一起引进来
-
-```xml
-<!--引入 spring-boot-starter-web,-->
-<dependency>
-    <groupId>org.springframework.boot</groupId>
-    <artifactId>spring-boot-starter-web</artifactId>
-    <!-- 但不要它自带的 spring-boot-starter-tomcat -->
-    <exclusions>
-        <exclusion>
-            <artifactId>spring-boot-starter-tomcat</artifactId>
-            <groupId>org.springframework.boot</groupId>
-        </exclusion>
-    </exclusions>
-</dependency>
-```
-
-
-
-
-
-### Maven高级
-
-
-
-#### jar
+### jar包
 
 jar (Java ARchive) 本质上是一个zip压缩包，里面装着编译后的 .class 文件（以及配置文件、图片资源等）。可以把后缀改成 .zip 解压查看。
 
 可执行jar，Java的后端jar运行后，会启动一个服务端监听端口。
 
-<img src="./assets/image-20261123153630951.png" alt="image-20261123153630951" style="zoom: 67%;" />
+<img src="./assets/image-20261123153630951.png" alt="image-20261123153630951" style="zoom: 50%;" />
 
 war（Web ARchive）也是 zip 包，装的是 Web 应用，需要放进外部 Tomcat 等服务器里运行。现在 Spring Boot 通常直接打 jar。
 
 
 
-库jar
-
-<img src="./assets/image-20261123154056460.png" alt="image-20261123154056460" style="zoom:67%;" />
-
-
-
-可以用Maven，执行 mvn package，会自动把项目打包成jar包，类似前端npm build。
-
-底层是JDK自带的jar命令，先用 javac 把 .java 编译成 .class，再用 jar 命令压缩成 zip 格式.
+库jar：可以用Maven，执行 mvn package，会自动把项目打包成jar包，类似前端npm build。库jar可以被其他的Java项目直接引用并使用。
 
 
 
 
 
-#### 标准 POM 文件
-
-POM 是 *Project Object Model*，也就是 Maven 用来描述一个项目的模型。
 
 
+### Maven只做三件事
 
-Maven只有先阅读POM.XML文件，把里面的写的显式声明和默认值整理成一份生效配置。然后，像 `mvn package` 这样的命令才根据这份配置执行编译、测试和打包。
+提供一份说明书：写明Java项目的坐标，所需依赖，需要哪些构件配置
+
+下载所需的依赖
+
+把代码变成可用的jar包
 
 
 
-一份普通的POM文件
+<img src="./assets/image-20261218102723251.png" alt="image-20261218102723251" style="zoom:67%;" />
+
+图中的 ”怎么造“，指的是如何构件(build)项目，就是把源码做成可交付产物。也就是后面的 java → class → jar
+
+
+
+
+
+### 构件工具意义
+
+前端打包是把代码压缩合并成浏览器能运行的 html / css / js；Java 打包是把源码编译成 JVM 能运行的字节码（.class），再压缩成 jar。
+
+
+
+两者的目的相同：开发时用工具，部署时只交付产物。
+
+- **工具**：IDE、Vue 组件、`.java` 源码、编译器、打包器、测试框架。它们让开发者写得顺、改得快，用完就退场。
+- **产物**：`dist/`（html/css/js）或 `app.jar`。这是机器能直接跑的最终成品。
+
+![image-20261218110009534](./assets/image-20261218110009534.png)
+
+
+
+
+
+
+
+### Maven功能地图（ ① ② ③）
+
+![image-20261218110558906](./assets/image-20261218110558906.png)
+
+> 在Maven里，所有的东西都是构件（artifact），lombok、Spring 是，你自己的项目打出来的 jar 也是。你的项目一边按坐标消费别人的 jar，一边产出自己的 jar。坐标、仓库、install、`<parent>` 本质上都是「按坐标去仓库找东西」。
+
+“构件”是 artifact 的中文译法，指 Maven 管理的一个带“坐标”的、可被引用的产物，通常就是一个 jar 包。
+
+
+
+
+
+
+
+### Maven项目结构
+
+约定的目录结构：
+
+<img src="./assets/image-20261218143513559.png" alt="image-20261218143513559" style="zoom:67%;" />
+
+> 约定优于配置
+> 目录是固定的，所以 pom.xml 里不用写「源码在哪」「产物放哪」。Maven 默认就知道。
+
+
+
+Java项目层次：`project → module → package → class →（运行时）对象`。
+
+Maven 只管其中 module 层：
+
+<img src="./assets/image-20261218144122435.png" alt="image-20261218144122435" style="zoom:67%;" />
+
+在 Maven 眼里，一个模块 = 一个 pom.xml = 一个坐标 = 一个 jar。
+
+
+
+
+
+###  pom.xml 拆解
+
+以一个典型的 Spring Boot 项目 pom 为例。
+
+文件头
+
+![image-20261218145951942](./assets/image-20261218145951942.png)
+
+`<parent>`
+
+![image-20261218150205121](./assets/image-20261218150205121.png)
+
+项目坐标
+
+![image-20261218150323063](./assets/image-20261218150323063.png)
+
+`<packaging>`
+
+![image-20261218150436222](./assets/image-20261218150436222.png)
+
+`<properties>` 属性
+
+![image-20261218150805184](./assets/image-20261218150805184.png)
+
+`<dependencies>`依赖
+
+![image-20261218151256701](./assets/image-20261218151256701.png)
+
+`</build>`
+
+![image-20261218151733992](./assets/image-20261218151733992.png)
+
+
+
+pom.xml
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.5.0</version>
+    </parent>
+    <groupId>com.itheima</groupId>
+    <artifactId>demo</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>jar</packaging>
+    <properties>
+        <java.version>21</java.version>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>
+```
+
+
+
+
+
+### ① 依赖管理
+
+
+
+#### 坐标
+
+jar 在 Maven 世界里的唯一地址
+
+![image-20261218154246901](./assets/image-20261218154246901.png)
+
+| 部分       | 含义                                    |
+| :--------- | :-------------------------------------- |
+| groupId    | 组织，通常是域名倒写                    |
+| artifactId | 项目 / 库的名字                         |
+| version    | 版本；带 `-SNAPSHOT` 表示开发中的快照版 |
+
+
+
+
+
+#### 仓库查找
+
+Maven怎么拿到jar
+
+
+
+拿本地仓库有的依赖，lombok
+
+![image-20261218154526141](./assets/image-20261218154526141.png)
+
+
+
+拿本地仓库没有的依赖，fastjson
+
+![image-20261218154631052](./assets/image-20261218154631052.png)
+
+
+
+依赖坐标写错
+
+![image-20261218154844922](./assets/image-20261218154844922.png)
+
+
+
+
+
+#### classpath
+
+Java找类的清单。
+
+javac（编译）和 JVM（运行）找类时，只在 classpath 这张清单上找。Maven 依赖管理的最终结果，就是生成这张清单。
+
+![image-20261218160508666](./assets/image-20261218160508666.png)
+
+IDEA 左侧项目树里的 **External Libraries** 显示的就是这张清单。
+
+<img src="./assets/image-20261218160711156.png" alt="image-20261218160711156" style="zoom:50%;" />
+
+
+
+
+
+#### 使用依赖
+
+和前端一样：在代码里 import jar 中的类，然后直接用。 区别只在于 Java 靠 classpath 找到它，而不是靠 `node_modules` 目录。
+
+```Java
+import com.google.gson.Gson;                 // 这个类在 gson.jar 里
+
+public class Demo {
+    public static void main(String[] args) {
+        String json = new Gson().toJson(java.util.List.of(1, 2, 3));
+        System.out.println(json);            // [1,2,3]
+    }
+}
+```
+
+
+
+```
+① pom.xml 声明依赖
+        ↓
+② Maven 下载 jar 到 ~/.m2/repository（已有就不再下载）
+        ↓
+③ Maven / IDEA 把这些 jar 的路径拼成 classpath
+        ↓
+④ 编译：javac -cp gson.jar Demo.java
+   检查 Gson 类和 toJson 方法是否存在
+        ↓
+⑤ 运行：java -cp "gson.jar;." Demo
+   JVM 用到 Gson 时，才从 jar 里读出 Gson.class 加载进内存
+```
+
+jar 不需要解压，也不会复制进源码目录，JVM 可以直接从 jar 里读取类。平时点运行按钮，IDEA 已经替你拼好了 `-cp`
+
+
+
+
+
+#### 依赖传递与冲突
+
+
+
+依赖传递：你声明了 A，A 的 pom 里声明了 B，Maven 就自动把 B 也拉进来。这就是 Spring Boot starter 写一行就能用的原因。
+
+![image-20261218161125324](./assets/image-20261218161125324.png)
+
+规则一：路径最短优先。同一个库出现多个版本时，层级浅的版本胜出。
+
+![image-20261218161451535](./assets/image-20261218161451535.png)
+
+规则二：层级相同时，在 pom 里先声明的胜出。
+
+![image-20261218161520714](./assets/image-20261218161520714.png)
+
+实战解法：直接依赖永远在第1层，路径最短。所以想指定哪个版本，就在自己的 pom 里直接声明它。
+
+![image-20261218161713965](./assets/image-20261218161713965.png)
+
+
+
+> 实战只需要两招：① 用 `mvn dependency:tree`（或 IDEA Maven 面板里展开 Dependencies）查看实际生效的是哪个版本；② 想要哪个版本，就在自己的 pom 里直接写上它（直接依赖路径最短，一定会被选中）。
+
+<img src="./assets/image-20261218161759364.png" alt="image-20261218161759364" style="zoom: 67%;" />
+
+
+
+#### scope范围 
+
+
+
+compile（默认）：处处可用，并且会打进最终 jar。绝大多数依赖都是它，例如 spring-boot-starter-web、hutool。
+
+![image-20261218202031374](./assets/image-20261218202031374.png)
+
+
+
+provided：编译时要用，但运行时由别处提供或已经不需要，所以**不打进 jar**。例如 lombok（编译时已经把 getter/setter 生成好了）、servlet-api（外部 Tomcat 会提供）。
+
+![image-20261218202108170](./assets/image-20261218202108170.png)
+
+
+
+runtime：写代码时用不到（代码只面向 JDBC 接口编程），**运行时才需要**具体实现。典型例子：mysql-connector-j 数据库驱动。
+
+![image-20261218202319819](./assets/image-20261218202319819.png)
+
+
+
+test：只在 `src/test` 里能用，业务代码里 import 会报红，也不会打进 jar。例如 junit、spring-boot-starter-test。
+
+![image-20261218202338254](./assets/image-20261218202338254.png)
+
+
+
+
+
+#### 排除依赖
+
+使用场景：想换成另一个实现（例如把 tomcat 换成 undertow），或者某个间接依赖和别的依赖冲突。
+
+<img src="./assets/image-20261218203059596.png" alt="image-20261218203059596" style="zoom:67%;" />
+
+
+
+
+
+### ② 构建
+
+
+
+**生命周期**是一串固定顺序的阶段（相当于工序），**插件**是每道工序上真正干活的人。
+
+
+
+mvn clean，清理target
+
+<img src="./assets/image-20261218214445062.png" alt="image-20261218214445062" style="zoom:67%;" />
+
+
+
+mvn compile，编译，target目录下输出了字节码
+
+<img src="./assets/image-20261218214654606.png" alt="image-20261218214654606" style="zoom:67%;" />
+
+
+
+mvn test，测试，target文件夹下多了测试文件
+
+<img src="./assets/image-20261218215254470.png" alt="image-20261218215254470" style="zoom:67%;" />
+
+
+
+mvn package，打包，target目录下多了一个jar包
+
+<img src="./assets/image-20261218215326940.png" alt="image-20261218215326940" style="zoom:67%;" />
+
+
+
+mvn install，把jar包装进本地仓库
+
+<img src="./assets/image-20261218215621217.png" alt="image-20261218215621217" style="zoom:67%;" />
+
+
+
+
+
+###  ③ 多模块
+
+把 ① ② 扩展到 N 个模块
+
+
+
+#### 关系图
+
+真实项目通常会拆成多个模块。多模块只涉及三种关系：聚合（一起构件）、继承（共享配置）、模块间依赖
+
+
+
+全部
+
+<img src="./assets/image-20261218224247557.png" alt="image-20261218224247557" style="zoom:67%;" />
+
+<img src="./assets/image-20261218225131863.png" alt="image-20261218225131863" style="zoom:67%;" />
+
+
+
+`<modules>`标签里写子模块所在的文件夹名
+
+<img src="./assets/image-20261218221205917.png" alt="image-20261218221205917" style="zoom:67%;" />
+
+
+
+`<parent>`标签里写父模块坐标
+
+<img src="./assets/image-20261218221249399.png" alt="image-20261218221249399" style="zoom:67%;" />
+
+
+
+模块间依赖，子模块在`<dependencies>`标签中写其它模块的标签
+
+<img src="./assets/image-20261218224155499.png" alt="image-20261218224155499" style="zoom:67%;" />
+
+
+
+
+
+
+
+#### 代码配置
+
+`<dependencies>`  —— 直接上菜
+
+父 pom 里写的依赖，所有子模块自动拥有，子模块不需要写。
+
+
+
+`<dependencyManagement>`  —— 价目表
+
+只规定版本号，不会引入任何 jar。子模块自己写了坐标才会引入，并且可以不写 version，版本由父 pom 决定。`<dependencyManagement>` 里的 `<dependencies>` 只是"声明"，不会真正引入依赖。
+
+![image-20261218225342813](./assets/image-20261218225342813.png)
+
+![image-20261218225424039](./assets/image-20261218225424039.png)
+
+
+
+
+
+### Maven改了什么
+
+Maven 只在**开发和构建阶段**出现，程序在服务器上运行时它已经不参与了，这和 vite 不会被部署到服务器上一样。
+
+![image-20261218225826374](./assets/image-20261218225826374.png)
+
+
+
+![image-20261218225916851](./assets/image-20261218225916851.png)
+
+
+
+
+
+### 常见命令
+
+| 命令                            | 作用                               | 属于哪条主线 |
+| :------------------------------ | :--------------------------------- | :----------- |
+| `mvn -v`                        | 检查 Maven 和 JDK 是否装好         | 准备工具     |
+| `mvn clean`                     | 删除 target/                       | ② 构建       |
+| `mvn compile`                   | 只编译                             | ② 构建       |
+| `mvn test`                      | 编译 + 运行测试                    | ② 构建       |
+| `mvn clean package`             | 清理后重新打包（最常用）           | ② 构建       |
+| `mvn clean package -DskipTests` | 打包但跳过测试                     | ② 构建       |
+| `mvn install`                   | 打包并装进本地仓库，供其他项目依赖 | ② → 闭环     |
+| `mvn dependency:tree`           | 查看依赖树和实际生效的版本         | ① 依赖       |
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+## Spring Boot
+
+
+
+一个会自己组装对象，自己接待请求的工程
+
+
+
+<img src="./assets/image-20261219171258472.png" alt="image-20261219171258472" style="zoom:67%;" />
+
+Spring Boot 应用 = 一个装满对象的容器 + 一扇一直开着的门（Tomcat）。
+
+
+
+开发者只需要写零件、贴标签；
+
+造对象、连线、开门、收发 JSON，都是框架的事。
+
+
+
+Spring 和 Spring Boot 
+
+<img src="./assets/image-20261219204005579.png" alt="image-20261219204005579" style="zoom:67%;" />
+
+
+
+
+
+
+
+### 1 动机
+
+目标很朴素：浏览器访问 `http://localhost:8080/users`，返回用户列表的 JSON。
+
+<img src="./assets/image-20261219203718551.png" alt="image-20261219203718551" style="zoom:67%;" />
+
+<img src="./assets/image-20261219203739494.png" alt="image-20261219203739494" style="zoom:67%;" />
+
+
+
+
+
+
+
+### 2 Spring boot 骨架
+
+
+
+#### 启动期 
+
+组装（只发生一次，约 1~2 秒）
+
+
+
+① 扫描带注解的类，替你 new 出 Bean（User 没注解，不进容器）
+
+② 自动配置：classpath 上有 Web 相关 jar → 自动造 Tomcat 等 Bean
+
+③ 注入：把 Bean 传进需要它的 Bean 的构造器（连线）
+
+④ Tomcat 开门，监听 8080 → 启动完成
+
+![image-20261219211628035](./assets/image-20261219211628035.png)
+
+
+
+
+
+#### 运行期
+
+接请求（每个请求一次）
+
+Tomcat → DispatcherServlet → Controller → Service → Repository，原路返回，对象变 JSON。
+
+![image-20261219212032799](./assets/image-20261219212032799.png)
+
+> 启动期把所有“干活的对象”都准备好，运行期只是**拿现成的对象调方法**。这就是为什么你的业务代码里看不到 `new UserService()`：new 发生在启动期，由容器完成。
+
+
+
+
+
+### 3 贯穿全篇的demo
+
+[SpringBoot完整可视化例子](./可视化交互/SpringBoot请求数据流转.html)
+
+数据先存在内存里的 `Map` 中（相当于一个假数据库），不用装 MySQL 就能跑。
+
+
+
+`userService → @S1` 的意思是：`UserController@C1` 这个对象的 `userService` 字段里，存着指向 `UserService@S1` 这个对象的引用。
+
+
+
+Jackson 自己并不知道要把请求体JSON new 成一个 User 对象 @U5，是 Spring MVC 告诉它的，因为Controller方法里有过参数类型声明：
+
+```Java
+public User register(@RequestBody User user)
+//                   ①            ②
+```
+
+
+
+项目目录
+
+<img src="./assets/image-20261219213050640.png" alt="image-20261219213050640" style="zoom: 67%;" />
+
+
+
+pom.xml
+
+```xml
+三个关键：继承 spring-boot-starter-parent（统一管版本）、引入 spring-boot-starter-webmvc（Web 全家桶）、spring-boot-maven-plugin（打可执行 jar）。
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.1.2</version>
+    </parent>
+
+    <groupId>com.example</groupId>
+    <artifactId>demo</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+
+    <properties>
+        <java.version>21</java.version>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>
+```
+
+
+
+application.yml 配置
+
+<img src="./assets/image-20261219214918287.png" alt="image-20261219214918287" style="zoom:67%;" />
+
+```yml
+配置文件，Spring Boot 启动时自动读取。这里只写了端口（8080 本来就是默认值，写出来是为了让你看到“旋钮”在哪）。
+server:
+  port: 8080
+```
+
+
+
+
+
+### 4 启动期
+
+一切从启动类的 `main` 方法开始。启动类上只有一个注解，但它相当于同时打开了三个开关：
+
+```java
+package com.example.demo;   // ← 根包：扫描从这里开始
+
+@SpringBootApplication
+public class DemoApplication {
+    public static void main(String[] args) {
+        SpringApplication.run(DemoApplication.class, args);
+    }
+}
+```
+
+
+
+| `@SpringBootApplication` = 三个注解合体 |                                                              |
+| :-------------------------------------- | ------------------------------------------------------------ |
+| `@SpringBootConfiguration`              | 我自己也是一个配置类                                         |
+| `@EnableAutoConfiguration`              | 开启自动配置：根据 classpath 上的 jar 自动造 Bean（[9](<>)） |
+| `@ComponentScan`                        | 开启组件扫描：从**我所在的包**开始往下找带注解的类（[5](<#5 · IoC 与 DI>)） |
+
+
+
+启动后，容器一步步被填满
+
+调用`SpringApplication.run`方法
+
+![image-20261220120615421](./assets/image-20261220120615421.png)
+
+
+
+创建容器
+
+![image-20261220120717922](./assets/image-20261220120717922.png)
+
+
+
+收集图纸
+
+![image-20261220120943175](./assets/image-20261220120943175.png)
+
+
+
+造对象 + 注入
+
+> 容器先收集“图纸”（哪些类要造成 Bean），再按依赖关系造对象：**被依赖的先造**（Repository → Service → Controller），所以从来不用操心创建顺序。每个 Bean 默认只造**一个**（单例），整个程序共用这一个对象。
+
+![image-20261220130307304](./assets/image-20261220130307304.png)
+
+
+
+main方法执行完毕，就绪
+
+![image-20261220130839896](./assets/image-20261220130839896.png)
+
+
+
+
+
+### 5 · IoC 与 DI
+
+IoC 控制反转：“创建哪个对象、什么时候创建、用哪个实现”的控制权，从你的代码**反转**给了容器。它是一种思想。
+
+DI 依赖注入：容器把一个 Bean 需要的其他 Bean 递给它（本教程通过构造器参数）。它是实现 IoC 的具体手段。
+
+Bean：被容器创建和管理的对象。
+
+
+
+控制反转的好处就两点：
+
+1、省事，不用自己组装对象，先造谁、传给谁、造几个。
+
+2、把 new 对象的权力交给框架，框架能替开发者做很多事情。
+
+<img src="./assets/image-20261230172057785.png" alt="image-20261230172057785" style="zoom:67%;" />
+
+<img src="./assets/image-20261230172117403.png" alt="image-20261230172117403" style="zoom:67%;" />
+
+
+
+
+
+#### 声明 Bean 与扫描
+
+怎么让一个类变成 Bean：必须同时满足：
+
+- 类上有 `@Component` 系列注解
+- 位于启动类所在包或其子包中。
+
+![image-20261220133645646](./assets/image-20261220133645646.png)
+
+> Bean 的名字默认是类名首字母小写：`UserService` → `userService`，`InMemoryUserRepository` → `inMemoryUserRepository`。
+
+
+
+贴了标签还不够，类还必须在扫描范围内。
+
+扫描范围 = 启动类所在的包及其所有子包。
+
+
+
+下面测试把启动类放到项目不同的地方：
+
+正常情况：启动类放到根包，com.example.demo
+
+<img src="./assets/image-20261220134339117.png" alt="image-20261220134339117" style="zoom:67%;" />
+
+**启动成功 ✔**
+
+Controller、Service、Repository 三个 Bean 全部找到。OldTask 不在范围内，正好不会被误扫进来。
+
+
+
+把启动类放到 Controller 包中
+
+<img src="./assets/image-20261220135903788.png" alt="image-20261220135903788" style="zoom:67%;" />
+
+只扫到了 UserController。造它的时候需要 UserService，但 service 包不在扫描范围，容器里没有这个 Bean：
+
+```
+Parameter 0 of constructor in com.example.demo.controller.UserController
+required a bean of type 'com.example.demo.service.UserService'
+that could not be found.
+```
+
+
+
+把启动类放到根包上一级：com.example
+
+<img src="./assets/image-20261220140032551.png" alt="image-20261220140032551" style="zoom:67%;" />
+
+**能启动，但不推荐**
+
+范围太大，把别的模块的 `OldTask` 也扫进来变成了 Bean。项目一大，就容易混进不相干的类，甚至引发冲突。
+
+
+
+
+
+#### 注入：按类型找
+
+造 `UserService` 时，容器怎么知道构造器参数 `UserRepository` 该给谁？
+
+**按类型找**：在所有 Bean 里找“是 `UserRepository` 类型的”，也就是实现了这个接口的类。
+
+所以 Service 只需要说“我要一个能存取用户的东西”，不关心具体是哪个类。找的结果有三种可能：
+
+![image-20261220140733806](./assets/image-20261220140733806.png)
+
+实际项目里最常见的情况是“找到 1 个”：同一时间只让一个实现成为 Bean。
+
+![image-20261220140952431](./assets/image-20261220140952431.png)
+
+同时找到两个会报错
+
+![image-20261220141052197](./assets/image-20261220141052197.png)
+
+`@Primary`（谁是默认首选）
+
+![image-20261220141103701](./assets/image-20261220141103701.png)
+
+ `@Qualifier("名字")`（在使用处点名要哪个）用在确实需要多个实现同时存在的时候。
+
+![image-20261220142657721](./assets/image-20261220142657721.png)
+
+
+
+
+
+#### `@Autowired` 字段注入
+
+看了认得即可
+
+![image-20261220142855986](./assets/image-20261220142855986.png)
+
+
+
+
+
+
+
+### 6 · 三层架构
+
+一种需求变化，只改一个地方。
+
+一个后端接口天然涉及三类完全不同的事：HTTP 收发、业务规则、数据存取。
+
+它们变化的原因各不相同，所以拆成三层。
+
+
+
+#### 每层的作用
+
+![image-20261220221343664](./assets/image-20261220221343664.png)
+
+![image-20261220221425051](./assets/image-20261220221425051.png)
+
+![image-20261220221433319](./assets/image-20261220221433319.png)
+
+![image-20261220221500110](./assets/image-20261220221500110.png)
+
+
+
+
+
+#### 需求变了改哪层
+
+![image-20261220221731713](./assets/image-20261220221731713.png)
+
+![image-20261220221741880](./assets/image-20261220221741880.png)
+
+![image-20261220221832843](./assets/image-20261220221832843.png)
+
+![image-20261220221844268](./assets/image-20261220221844268.png)
+
+![image-20261220221906330](./assets/image-20261220221906330.png)
+
+
+
+如果三件事全写在一个 Controller 里
+
+![image-20261220222002346](./assets/image-20261220222002346.png)
+
+
+
+
+
+#### 依赖方向
+
+![image-20261220223637788](./assets/image-20261220223637788.png)
+
+这里的不能重名规则是存入数据库时，名称不能重复，这个判断一般在 Service层进行处理，如果跳过就容易触发这个错误。
+
+
+
+
+
+
+
+### 7 · 运行期
+
+一个请求的旅程：进去、穿过三层、变成 JSON 回来
+
+启动完成后，程序就在等请求。
+
+图里两个紫色节点是框架的：**Tomcat** 负责收发 HTTP；**DispatcherServlet** 是 Spring MVC 的“前台”，启动时把所有 `@GetMapping` / `@PostMapping` 收集成一张**路由表**（请求方法 + 路径 → 哪个 Bean 的哪个方法），请求来了查表转交。选一个请求发出去：
+
+
+
+#### GET / users
+
+![image-20261220224441735](./assets/image-20261220224441735.png)
+
+从数据库中取到数据
+
+![image-20261220224509342](./assets/image-20261220224509342.png)
+
+数据以JSON形式返回
+
+![image-20261220224546942](./assets/image-20261220224546942.png)
+
+
+
+
+
+#### GET / users / 1
+
+从数据库中渠道数据
+
+![image-20261220224623494](./assets/image-20261220224623494.png)
+
+数据以JSON形式返回
+
+![image-20261220224746256](./assets/image-20261220224746256.png)
+
+
+
+
+
+#### POST / users 王五
+
+满足规则1，名字不能为空，并在数据库中查询是否有“王五”这个名字
+
+![image-20261220225509483](./assets/image-20261220225509483.png)
+
+重新回到server层判断，数据库中没有”王五“这个名字，通过不重名规则校验
+
+![image-20261220225655859](./assets/image-20261220225655859.png)
+
+将”王五“的记录存入数据库中
+
+![image-20261220225727614](./assets/image-20261220225727614.png)
+
+最后以json形式原样返回存入的数据信息
+
+![image-20261220225826325](./assets/image-20261220225826325.png)
+
+> 整个过程中，没有任何代码 new 过 Controller、Service 或 Repository，用的全是启动期造好的那一个 Bean；唯一被 new 的是 `User` 这个数据对象。
+>
+> 推论：一个 Bean 会被所有请求**同时**使用，所以不要在 Service 的普通字段里存“当前请求”的数据（比如当前登录用户），否则多个请求会互相覆盖。
+
+
+
+
+
+### 8 · Controller 怎么写
+
+Controller 解剖：每个注解在干什么
+
+Controller 是和 HTTP 打交道的唯一地方，注解也最多。
+
+
+
+#### @RestController
+
+![image-20261220234636750](./assets/image-20261220234636750.png)
+
+
+
+
+
+#### @RequestMapping
+
+![image-20261220234713706](./assets/image-20261220234713706.png)
+
+
+
+
+
+#### 构造器注入
+
+![image-20261220234807024](./assets/image-20261220234807024.png)
+
+
+
+
+
+#### @GetMapping
+
+![image-20261220234845097](./assets/image-20261220234845097.png)
+
+
+
+
+
+#### @GetMapping("/{id}") 
+
+![image-20261220234937537](./assets/image-20261220234937537.png)
+
+
+
+
+
+#### @PostMapping + @RequestBody
+
+![image-20261220235047511](./assets/image-20261220235047511.png)
+
+
+
+
+
+#### 其它参数接收
+
+| 请求长这样                                      | 值在哪               | 用什么接                           | 写法                                |
+| :---------------------------------------------- | :------------------- | :--------------------------------- | :---------------------------------- |
+| `GET /users/1`                                  | 路径里               | `@PathVariable`                    | `getById(@PathVariable Long id)`    |
+| `GET /users/search?name=张三`                   | 问号后面（查询参数） | `@RequestParam` 参数名一致时可省略 | `search(@RequestParam String name)` |
+| `POST /users` 请求体 `{"name":"王五","age":22}` | 请求体（JSON）       | `@RequestBody`                     | `register(@RequestBody User user)`  |
+
+
+
+
+
+#### 增删改查用哪个注解
+
+同一个路径，用 HTTP 方法区分动作
+
+| 操作 | 注解             | 例子                         |
+| :--- | :--------------- | :--------------------------- |
+| 查   | `@GetMapping`    | `GET /users`、`GET /users/1` |
+| 增   | `@PostMapping`   | `POST /users`                |
+| 改   | `@PutMapping`    | `PUT /users/1`               |
+| 删   | `@DeleteMapping` | `DELETE /users/1`            |
+
+这种“路径表示资源、HTTP 方法表示动作”的约定叫 RESTful 风格。
+
+浏览器地址栏只能发 GET，测试 POST 要用 curl 或接口工具。
+
+旧笔记里的 `@RequestMapping` 不限定方法，所有方法都接，现在一般只放在类上当路径前缀。
+
+
+
+
+
+### 9 · starter · 自动配置
+
+为什么加一行依赖，就“自动有了”Tomcat 和 JSON？
+
+这是 Spring Boot 区别于 Spring 的核心。三个概念环环相扣：
+
+<img src="./assets/image-20261221001834648.png" alt="image-20261221001834648" style="zoom:67%;" />
+
+starter = 依赖套餐
+
+pom 里写一个 starter，Maven 通过**依赖传递**带来一整组 jar（就是 Maven 里的依赖树）。`starter-webmvc` → Spring MVC + Tomcat + Jackson。
+
+
+
+自动配置
+
+启动时检查 classpath：“有 Tomcat 的类，而且你没自己配 → 我造一个默认的 Tomcat Bean”。条件不满足就不配。
+
+
+
+application.yml = 调旋钮
+
+自动配置用的都是默认值（端口 8080……）。想改，就在 yml 里写对应的键，不用写一行 Java 代码。
+
+
+
+
+
+
+
+#### Web 开发（不连数据库）
+
+命名规律：官方 starter 叫 `spring-boot-starter-xxx`，版本由 parent 管理，不用写；Spring Boot 3.x 的老项目里，Web starter 叫 `spring-boot-starter-web`，作用相同。
+
+![image-20261221001914568](./assets/image-20261221001914568.png)
+
+对应pom.xml里的这行配置
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
-    <modelVersion>4.0.0</modelVersion>
-
-    <groupId>org.example</groupId>
-    <artifactId>day05_maven</artifactId>
-    <version>1.0-SNAPSHOT</version>
-
-    <properties>
-        <maven.compiler.source>21</maven.compiler.source>
-        <maven.compiler.target>21</maven.compiler.target>
-        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    </properties>
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    。。。
 
     <dependencies>
         <dependency>
-            <groupId>org.projectlombok</groupId>
-            <artifactId>lombok</artifactId>
-            <version>1.18.38</version>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
         </dependency>
+        。。。
     </dependencies>
+
+    。。。
 </project>
 ```
 
-POM文件回答了四个内容：
 
-1、文件如何读？
 
-- `<project>` 是根元素，里面的链接说明了格式。
-- `<modelVersion>4.0.0</modelVersion>` 是 POM 模型版本。
 
-2、项目是谁？`groupId`、`artifactId`、`version` 组成项目坐标
 
-<img src="./assets/image-20261202210302104.png" alt="image-20261202210302104" style="zoom:67%;" />
+#### 加 MyBatis 操作 MySQL
 
-3、编译时用什么设置？
+命名：第三方 starter 叫 `xxx-spring-boot-starter`，需要自己写 `<version>`。
 
-<img src="./assets/image-20261202210356588.png" alt="image-20261202210356588" style="zoom: 67%;" />
+![image-20261221002145257](./assets/image-20261221002145257.png)
 
-4、要用哪些库？
+换数据库只改一层。以 MyBatis 为例，改动清单是这样的：
 
-<img src="./assets/image-20261202210715747.png" alt="image-20261202210715747" style="zoom:67%;" />
+![image-20261221002612299](./assets/image-20261221002612299.png)
 
+MyBatis 的 `@Mapper` 接口不需要你写实现类，框架在启动时自动生成实现对象放进容器。
 
+MyBatis 项目里这一层习惯叫 **Mapper**（`UserMapper`），它就是 Repository 层，只是名字不同。
 
 
 
-#### maven聚合
 
-假设有 3 个模块，要打包就得：
 
-```
-cd day06_test1 ; mvn package
-cd ../day06_test2 ; mvn package
-cd ../day06_test3 ; mvn package
-```
+#### 加 Redis 缓存
 
-或者在 IDEA 的 Maven 面板里，依次展开每个模块，分别点 package。模块有 20 个，就要点 20 次。
+![image-20261221002233469](./assets/image-20261221002233469.png)
 
 
 
-有聚合后：
 
-比如在`day06_parent`中的`pom.xml`中聚合day06_test1 ,  day06_test2 ,day06_test3 三个模块。
 
-![image-20261123162310290](./assets/image-20261123162310290.png)
+### 10 · 手动创建Springboot
 
-```xml
-<!-- 聚合工程只用来聚合子模块,打包方式必须是 pom -->
-<packaging>pom</packaging>
+一种是用 Spring Initializr：打开 `https://start.spring.io`（IDEA 里 New Project → Spring Boot 就是这个网站的界面）。选：Project `Maven` · Language `Java` · Spring Boot 选最新的正式版（不带 SNAPSHOT / M / RC 的）· Group `com.example` · Artifact `demo` · Packaging `Jar` · Java `21` · Dependencies 搜索 `Spring Web` 添加。点 Generate 下载 zip，解压后用 IDEA 打开。
 
-<!-- 聚合: 列出要一起构建的子模块 -->
-<modules>
-    <module>../day06_test1</module>
-    <module>../day06_test2</module>
-    <module>../day06_test3</module>
-</modules>
-```
+另一种是如下的手动配置
 
-接下来的操作：在 IDEA 右侧 Maven 面板点刷新按钮（Reload All Maven Projects）。然后展开 day06_parent → Lifecycle，双击 compile。
 
 
 
 
-
-#### maven继承
-
-先说概念
-
-继承：指子模块通过 `<parent>` 继承父 POM 的配置。
-
-父 POM 在`<dependencies>`里写的依赖，所有子模块都会自动获得，不需要再声明。
-
-
-
-直接依赖：父 POM 中声明的依赖，子模块自动继承，对应标签`<dependencies>`
-
-依赖管理：Dependency Management，`<dependencyManagement>`，这个标签里放的是父组件不会引入，但部分子模块会用到的依赖，父模块自己不会引入
-
-
-
-
-
-还是以这四个模块为例
-
-<img src="./assets/image-20261123175119327.png" alt="image-20261123175119327" style="zoom:67%;" />
-
-父 pom 的 `<modules>` 只表示"一起构建"，不等于继承。
-
-这里让三个 `day06_test` 模块区继承 `day06_parent`，只需要在子 POM 用 `<parent>` 指定父 POM，并改写部分配置即可：
-
-```xml
-<parent>
-    <groupId>org.example</groupId>
-    <artifactId>day06_parent</artifactId>
-    <version>1.0-SNAPSHOT</version>
-    <relativePath>../day06_parent/pom.xml</relativePath>
-</parent>
-
-<artifactId>day06_test1</artifactId>
-
-<dependencies>
-    <dependency>
-        <groupId>org.projectlombok</groupId>
-        <artifactId>lombok</artifactId>
-    </dependency>
-</dependencies>
-```
-
-在 `<parent>` 里，先写父项目的坐标。
-
-解析父项目坐标有三种方式：
-
-1. 通过`<relativePath>` 指向的本地路径。
-2. 本地仓库
-3. 远程仓库
-
-Maven解析`<parent>`和解析依赖是一样的
-
-1. 按坐标 groupId:artifactId:version 先查本地仓库（~/.m2/repository）。
-2. 本地没有，就去远程仓库（默认是中央仓库）下载。
-
-`relativePath` ，告诉 Maven 先到哪里找这份 POM。从 `day06_test1/` 出发，`..` 回到 `java_base/`，再进入 `day06_parent/` 找 `pom.xml`。
-
-![image-20261202212521966](./assets/image-20261202212521966.png)
-
-
-
-`<artifactId>day06_test1</artifactId>` 是子项目自己的名字。
-
-子项目省略了自己的 `groupId` 和 `version`，这两项由父 POM 提供，所以最终坐标是 `org.example:day06_test1:1.0-SNAPSHOT`。
-
-![image-20261202212534405](./assets/image-20261202212534405.png)
-
-
-
-`<properties>`属性部分直接省略，用父 POM 的设置。
-
-![image-20261202212703271](./assets/image-20261202212703271.png)
-
-
-
-子模块直接继承父模块的依赖。
-
-![image-20261202212744513](./assets/image-20261202212744513.png)
-
-
-
-子模块依赖省略版本信息，依赖父模块 POM 补全
-
-![image-20261202212900312](./assets/image-20261202212900312.png)
-
-
-
-父pom内容
-
-![image-20261202152723761](./assets/image-20261202152723761.png)
-
-子POM内容
-
-![image-20261202161431509](./assets/image-20261202161431509.png)
-
-
-
-
-
-
-
-### Spring boot
-
-SpringBoot用来快速构建项目，减少配置工作，让程序员专心项目。
-
-MybatisPlus用于在Java中操作数据库。
-
-
-
-
-
-#### 配置全局maven
+#### 配置maven
 
 之前操作，通过：打开 File → Settings → Build, Execution, Deployment → Build Tools → Maven，进行设置只在单个项目中有效。
 
@@ -3243,15 +3591,13 @@ MybatisPlus用于在Java中操作数据库。
 
 在打开的窗口里依次选择 Build, Execution, Deployment → Build Tools → Maven。
 
-![image-20261205141224074](./assets/image-20261205141224074.png)
+<img src="./assets/image-20261205141224074.png" alt="image-20261205141224074" style="zoom:67%;" />
 
 
 
+创建新maven项目
 
-
-#### 创建新maven项目
-
-![image-20261205150341456](./assets/image-20261205150341456.png)
+<img src="./assets/image-20261205150341456.png" alt="image-20261205150341456" style="zoom:67%;" />
 
 
 
@@ -3443,44 +3789,23 @@ import ...GetMapping / import ...RestController
 
 
 
-#### 配置文件
 
-背景：
 
-- 目前的代码运行起来后可以一直接受请求，是因为Spring Boot 内置了 Tomcat。
-- 如果不做任何配置,项目启动后默认占用 8080 端口。
-- 如果 8080 已被占用，或想换端口，就要改配置。
 
 
 
-以该端口配置为例：
 
-做法 在 src/main/resources 目录下新建一个 Spring Boot 配置文件,Spring Boot 启动时会自动读取。可选的文件名有三种:
 
-- application.properties
-- application.yml
-- application.yaml
 
 
 
-写法区别：
 
-1、application.properties:键值对形式,没有层级。
 
-```
-server.port=8081
-```
 
-2、application.yml / application.yaml:两者语法一致,用缩进表示层级,更清晰,推荐使用。
 
-```yaml
-server:
-  port: 8081
-```
 
 
 
-之前的页面改为访问：`http://localhost:8081/hello?name=itheima`
 
 
 
@@ -3488,528 +3813,7 @@ server:
 
 
 
-#### Web应用案例
 
-
-
-##### demo结构
-
-```
-day06_springboot
-└── src/main
-    ├── java/com/itheima
-    │   ├── QuickStartApp.java          (已有，启动类，未改动)
-    │   ├── controller
-    │   │   └── EmpController.java      ★新建：提供 /emps/list 接口
-    │   └── pojo
-    │       └── Emp.java                ★新建：员工实体（record）
-    └── resources
-        ├── emp.txt                     ★新建：员工数据（10 条，每行一个员工）
-        └── static
-            ├── emp.html                ★新建：前端页面
-            └── avatar.svg              ★新建：头像占位图
-```
-
-请求流程
-
-```
-浏览器 ──① GET /emp.html──────▶ Tomcat 返回 static/emp.html
-浏览器 ──② fetch /emps/list───▶ EmpController
-                                 ③ 读 emp.txt → 逐行 split(",") → new Emp(...) → 过滤 → List<Emp>
-浏览器 ◀─④ JSON 数组───────────  Jackson 自动转 JSON
-        ⑤ JS 把 JSON 渲染成表格
-```
-
-
-
-
-
-##### 文件说明
-
-1、resources/static/emp.html：放在 static 目录下，SpringBoot 会自动把它当作静态资源，所以可以直接访问 `http://localhost:8080/emp.html`。
-
-- 页面加载后，JS 用 fetch('/emps/list') 发 ajax 请求。
-- 拿到 JSON 后，渲染成表格。性别 1/2 和职位 1~5 在前端翻译成文字。
-- 点「查询」会带上姓名、性别、职位参数，点「清空」会重置条件。
-
-```html
-<script>
-// ① 发 ajax 请求
-async function search() {
-    const params = new URLSearchParams();      // 拼接 name/gender/job 查询参数
-    const resp = await fetch('/emps/list?' + params.toString());
-    const emps = await resp.json();            // 解析 JSON
-    render(emps);
-}
-    
-。。。
-</script>
-```
-
-
-
-2、resources/emp.txt：数据文件，每行格式为 id,姓名,头像,性别,职位,入职日期,更新时间。
-
-```
-id,姓名,头像,性别,职位,入职日期,更新时间
-1,谢逊,/avatar.svg,1,1,2023-06-09,2025-04-11T08:59:41
-
-...
-```
-
-
-
-3、pojo/Emp.java：用 record 定义，字段对应 emp.txt 的每一列。Jackson 会把它序列化成 {"id":1,"name":"谢逊",...}。
-
-```java
-/**
- * 员工实体。record 会自动生成构造器和 getter，Jackson 序列化为 JSON 时字段名即属性名。
- * gender: 1 男, 2 女
- * job: 1 班主任, 2 学工主管, 3 讲师, 4 咨询师, 5 教研主管
- */
-public record Emp(Integer id,
-                  String name,
-                  String image,
-                  Integer gender,
-                  Integer job,
-                  String entrydate,
-                  String updatetime) {
-}
-```
-
-
-
-4、controller/EmpController.java：@RestController 加 @RequestMapping("/emps") 加 @GetMapping("/list")，对应路径 /emps/list。
-
-- 用 ClassPathResource 读取 emp.txt，指定 UTF-8 以免中文乱码。
-- 每行按逗号拆分，封装成 Emp，再按可选参数 name、gender、job 过滤。
-- 返回 List<Emp>，由 SpringBoot 自动转成 JSON。
-
-```java
-@RestController                      // 返回值直接作为响应体（对象 → JSON）
-@RequestMapping("/emps")             // 类级别路径
-public class EmpController {
-
-    @GetMapping("/list")             // 完整路径 /emps/list
-    public List<Emp> list(String name, Integer gender, Integer job) throws IOException {
-        List<Emp> result = new ArrayList<>();
-
-        // ① 读取 classpath 下的 emp.txt，指定 UTF-8
-        ClassPathResource resource = new ClassPathResource("emp.txt");
-        try (BufferedReader reader = new BufferedReader(
-                new InputStreamReader(resource.getInputStream(), StandardCharsets.UTF_8))) {
-
-            String line;
-            while ((line = reader.readLine()) != null) {
-                // ② 一行 → 一个 Emp
-                String[] a = line.trim().split(",");
-                Emp emp = new Emp(Integer.parseInt(a[0]), a[1], a[2],
-                        Integer.parseInt(a[3]), Integer.parseInt(a[4]), a[5], a[6]);
-
-                // ③ 条件过滤（参数为空则不过滤）
-                if (name != null && !name.isBlank() && !emp.name().contains(name.trim())) continue;
-                if (gender != null && !gender.equals(emp.gender())) continue;
-                if (job != null && !job.equals(emp.job())) continue;
-
-                result.add(emp);
-            }
-        }
-        return result;               // ④ SpringBoot 自动转 JSON
-    }
-}
-```
-
-
-
-5、static/avatar.svg：所有员工共用的头像占位图。
-
-```
-src/main/resources/static/avatar.svg → http://localhost:8080/avatar.svg
-```
-
-
-
-
-
-##### 运行
-
-运行 QuickStartApp.main()。
-
-打开 `http://localhost:8080/emp.html`。
-
-也可以直接访问 `http://localhost:8080/emps/list` 查看 JSON。
-
-
-
-
-
-#### 三层架构
-
-Controller 控制层：接收前端发来的请求，把请求交给 Service 处理，最后把结果响应给前端。
-
-Service 业务逻辑层：处理具体业务，如数据的转换、过滤、校验、组合等。
-
-Dao 数据访问层（持久层）：只负责对数据做增、删、改、查。
-
-
-
-
-
-##### 请求全流程
-
-Controller → Service → Dao → Service → Controller
-
-![image-20261206163344044](./assets/image-20261206163344044.png)
-
-![image-20261206163407041](./assets/image-20261206163407041.png)
-
-![image-20261206163422494](./assets/image-20261206163422494.png)
-
-![image-20261206163449789](./assets/image-20261206163449789.png)
-
-![image-20261206163606209](./assets/image-20261206163606209.png)
-
-![image-20261206163618138](./assets/image-20261206163618138.png)
-
-
-
-
-
-##### 项目结构
-
-启动类
-
-![image-20261206165747510](./assets/image-20261206165747510.png)
-
-控制层
-
-![image-20261206165828434](./assets/image-20261206165828434.png)
-
-
-
-Service层接口
-
-![image-20261206165913104](./assets/image-20261206165913104.png)
-
-Service层实现
-
-![image-20261206170112777](./assets/image-20261206170112777.png)
-
-
-
-数据访问层接口
-
-![image-20261206170431562](./assets/image-20261206170431562.png)
-
-数据访问层实现
-
-![image-20261206170445027](./assets/image-20261206170445027.png)
-
-
-
-数据源
-
-![image-20261206170517804](./assets/image-20261206170517804.png)
-
-
-
-
-
-##### 耦合问题
-
-变更1：只修改数据读取方式
-
-只需要修改数据读取类EmpDaoImpl内部的逻辑
-
-不影响 Service 层。Service 只通过 `EmpDao` 接口的 `list()` 方法拿数据，Dao 内部怎么实现它并不关心。这是分层带来的好处。
-
-
-
-变更2：换一套数据读取方式，比如读的数据库不同了。
-
-server层也需要修改
-
-![image-20261206171156123](./assets/image-20261206171156123.png)
-
-
-
-
-
-#### Spring IOC & DI
-
-IOC 控制反转：对象的创建与管理权，由程序员“反转”给容器
-
-Bean：由 IOC 容器创建和管理的对象
-
-DI 依赖注入：容器在运行时，把对象依赖的其他 Bean 提供给它
-
-
-
-##### 问题
-
-在之前的三层结构里，“用谁”和“怎么创建”，都由使用方自己说了算
-
-![image-20261206173053389](./assets/image-20261206173053389.png)
-
-Service 需要自己 `new EmpDaoImpl()`
-
-这叫**层间耦合**。Service 本该只关心“我要一个能查员工的 Dao”，却连“具体是哪个类”也要自己决定。
-
-如果换一套`EmpDaoImpl2()`进行实现
-
-![image-20261206173429720](./assets/image-20261206173429720.png)
-
-
-
-
-
-##### IOC 心智模型
-
-把创建对象的控制权交出去
-
-没有容器，自己new
-
-![image-20261206175625026](./assets/image-20261206175625026.png)
-
-
-
- @Service 的作用是告诉 Spring的 IOC容器："启动时帮我 new EmpServiceImpl()，然后送过来。
-
-在自己的文件里不用不再去 new 需要的对象了，而是交给 Spring容器去 new。
-
-![image-20261206175656797](./assets/image-20261206175656797.png)
-
-
-
-
-
-##### 容器启动
-
-启动 → 扫描 → 实例化 → 注入 → 就绪
-
-![image-20261206180510528](./assets/image-20261206180510528.png)
-
-QuickStartApp.java
-
-执行 `SpringApplication.run(...)`，创建 IOC 容器。此时容器是空的，类都只是磁盘上的源码。
-
-```
-SpringApplication.run(QuickStartApp.class, args);
-```
-
-
-
-
-
-![image-20261206180521857](./assets/image-20261206180521857.png)
-
-组件扫描
-
-容器扫描启动类所在包及子包，找出带有 `@Component` 系列注解的类。`Emp` 没有注解，会被跳过。
-
-```
-发现：EmpController  (@RestController)
-发现：EmpServiceImpl (@Service)
-发现：EmpDaoImpl     (@Repository)
-跳过：Emp
-```
-
-
-
-
-
-![image-20261206180543598](./assets/image-20261206180543598.png)
-
-创建 Bean
-
-容器替程序员 `new` 出对象，以“Bean 名 → 对象”的形式存起来。此时字段还是 `null`。
-
-```
-empController   = new EmpController()
-empServiceImpl  = new EmpServiceImpl()
-empDaoImpl      = new EmpDaoImpl()
-// 字段 empService / empDao 目前仍是 null
-```
-
-
-
-
-
-![image-20261206181921304](./assets/image-20261206181921304.png)
-
-依赖注入 (DI)
-
-容器检查 `@Autowired` 字段，按**类型**找到对应 Bean 并填进去。
-
-```
-empController.empService  = empServiceImpl
-empServiceImpl.empDao     = empDaoImpl
-```
-
-
-
-
-
-![image-20261206182551963](./assets/image-20261206182551963.png)
-
-可以接请求
-
-所有 Bean 已就位、线都接好。请求到来时，直接使用现成对象，不再有任何 `new`。
-
-```
-GET /emps/list
-  → empController.list()
-  → empService.list()
-  → empDao.list()
-```
-
-
-
-
-
-##### 声明Bean
-
-怎么让一个类成为 Bean？
-
-![image-20261206182958970](./assets/image-20261206182958970.png)
-
-@Component　通用声明注解。类不属于三层中的任何一层（如工具类、配置类）时使用。其余三个注解都是它的“语义化”版本。
-
-@Controller　标识控制层的类。功能上等同 @Component，更清楚地表明这是接收请求的类。
-
-@Service　标识业务逻辑层的类，如 `EmpServiceImpl`。
-
-@Repository　标识数据访问层的类，如 `EmpDaoImpl`。
-
-@RestController　= `@Controller` + `@ResponseBody`。既声明了 Bean，又让方法返回值直接作为响应体（JSON）。
-
-
-
-类 `EmpServiceImpl` 的默认 Bean 名：`empServiceImpl`
-
-可以自定义：`@Service("DataRead")` → Bean 名变为 `DataRead`
-
-
-
-
-
-##### 组件扫描
-
-Spring Boot 默认只扫描启动类所在的包及其子包。
-
-
-
-启动类 QuickStartApp 所在包：com.itheima
-
-![image-20261206183430383](./assets/image-20261206183430383.png)
-
-
-
-启动类 QuickStartApp 所在包：com.itheima.controller
-
-![image-20261206183546480](./assets/image-20261206183546480.png)
-
-
-
-启动类 QuickStartApp 所在包：com.itheima.dao.impl
-
-![image-20261206183727059](./assets/image-20261206183727059.png)
-
-
-
-Bean 必须同时满足两个条件，① 类上有声明注解，② 位于扫描范围内。
-
-
-
-
-
-##### DI与冲突
-
-注入时，容器拿字段的**类型**去 Bean 池里找。
-
-`@Autowired` 是 Spring 的自动注入（依赖注入，DI）注解，加上`@Autowired` 后，Spring 容器会自动从 Bean 池里找一个匹配的对象，赋给它。
-
-
-
-池里的 EmpDao 类型 Bean，一个都没有
-
-![image-20261207005857161](./assets/image-20261207005857161.png)
-
-
-
-池里的 EmpDao 类型 Bean，一个
-
-![image-20261207010901470](./assets/image-20261207010901470.png)
-
-
-
-池里的 EmpDao 类型 Bean，两个，出现冲突，不知道选谁
-
-![image-20261207010932666](./assets/image-20261207010932666.png)
-
-
-
-`@Primary`给其中一个Bean打上首选标签
-
-![image-20261207232317992](./assets/image-20261207232317992.png)
-
-
-
-`@Qualifier("名")`在注入处按名字指定要注入的依赖对象
-
-![image-20261207232810253](./assets/image-20261207232810253.png)
-
-
-
-`@Resource(name="名")`，直接按名字找。前面两种方式都要先筛选一遍类型
-
-![image-20261207233000628](./assets/image-20261207233000628.png)
-
-
-
-让字段名等于 Bean 名
-
-![image-20261207233330387](./assets/image-20261207233330387.png)
-
-
-
-
-
-##### 实际代码改造
-
-Controller 控制层
-
-取消类的引用，自己不在new，不保存实现类
-
-<img src="./assets/image-20261209110155841.png" alt="image-20261209110155841" style="zoom: 67%;" />
-
-给字段加 `@Autowired`
-
-<img src="./assets/image-20261209110210302.png" alt="image-20261209110210302" style="zoom:67%;" />
-
-
-
-Service 业务层
-
-不在引入类并new出来
-
-<img src="./assets/image-20261209110740310.png" alt="image-20261209110740310" style="zoom:67%;" />
-
-在当前文件负责业务的 类上加 `@Service`：声明成 Bean，字段加 `@Autowired`
-
-<img src="./assets/image-20261209110854595.png" alt="image-20261209110854595" style="zoom:67%;" />
-
-
-
-Repository数据访问层
-
-类上加 `@Repository`：声明成 Bean
-
-依赖链最末端，不依赖别的Bean
-
-以后该文件中的类换成 `EmpDaoImpl2`，Service层一行代码都不用改。（只要该文件中只有一个类是EmpDao）的实现类
-
-<img src="./assets/image-20261209111656821.png" alt="image-20261209111656821" style="zoom:67%;" />
 
 
 

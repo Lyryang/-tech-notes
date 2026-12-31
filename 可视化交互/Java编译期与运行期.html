@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>编译期与运行期：审图纸，照图施工</title>
+<style>
+  :root{
+    color-scheme:dark;
+    --bg:#0b0d10; --fg:#d5dbe2; --muted:#7d8793; --line:#2b3138;
+    --c:#7aa7f0; --r:#e6b86a; --err:#ff7575;
+    --mono:"Cascadia Code","JetBrains Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.75 system-ui,"Segoe UI","Microsoft YaHei",sans-serif}
+  main{max-width:960px;margin:0 auto;padding:48px 24px 80px}
+  h1{font-weight:300;font-size:34px;letter-spacing:2px;margin:0 0 6px}
+  h2{font-weight:400;font-size:19px;margin:56px 0 4px;padding-top:24px;border-top:1px solid var(--line)}
+  h2 span{font-family:var(--mono);color:var(--muted);margin-right:14px}
+  p{margin:6px 0 16px}
+  .muted{color:var(--muted)}
+  .c{color:var(--c)} .r{color:var(--r)} .e{color:var(--err)}
+  code{font-family:var(--mono);font-size:.93em}
+  svg{display:block;width:100%;height:auto;font-family:system-ui,"Microsoft YaHei",sans-serif}
+  svg text{fill:var(--fg)}
+  button{background:transparent;color:var(--fg);border:1px solid var(--line);padding:6px 14px;font:13px var(--mono);cursor:pointer}
+  button:hover{border-color:var(--muted)}
+  button:focus-visible{outline:1px solid var(--fg);outline-offset:2px}
+  button[aria-pressed="true"]{border-color:var(--fg)}
+  button:disabled{opacity:.35;cursor:default}
+  .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}
+  #ticks{display:flex;align-items:center;gap:4px;margin:4px 0}
+  #ticks button{flex:1;height:18px;padding:0;border:0;border-bottom:2px solid var(--line)}
+  #ticks button.c{border-color:rgba(122,167,240,.35)}
+  #ticks button.r{border-color:rgba(230,184,106,.35)}
+  #ticks button.on.c{border-color:var(--c)}
+  #ticks button.on.r{border-color:var(--r)}
+  #ticks button.at{border-bottom-width:7px}
+  #ticks .gate{flex:none;width:92px;text-align:center;font:12px var(--mono);color:var(--muted);border-left:1px solid var(--line);border-right:1px solid var(--line)}
+  #say{min-height:3.6em;margin:12px 0;font-size:16px}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  .panel{border-top:1px solid var(--line);padding-top:10px;min-width:0;transition:opacity .3s,border-color .3s}
+  .panel h3{margin:0 0 8px;font-weight:400;font-size:13px;letter-spacing:1px}
+  .panel.off{opacity:.4}
+  #pc.live{border-color:var(--c)}
+  #pr.live{border-color:var(--r)}
+  .code{font:12.5px/1.9 var(--mono)}
+  .code div{display:flex;white-space:pre;padding:0 4px;border-left:2px solid transparent}
+  .code div>span:first-child{width:24px;flex:none;color:#4c545e}
+  .code div>span:nth-child(2){flex:1;overflow:hidden;text-overflow:ellipsis}
+  .code div>span:last-child{flex:none;padding-left:6px}
+  .code .scan{background:rgba(122,167,240,.07)}
+  .code .curc{background:rgba(122,167,240,.2);border-color:var(--c)}
+  .code .curr{background:rgba(230,184,106,.2);border-color:var(--r)}
+  .code .done{border-color:var(--r)}
+  .code .skip{color:var(--muted);opacity:.55}
+  .code .bad{background:rgba(255,117,117,.16);border-color:var(--err)}
+  .label{font-size:12px;color:var(--muted);margin:14px 0 4px}
+  .box{border:1px dashed var(--line);padding:8px 12px;min-height:52px;font:12.5px/1.8 var(--mono);white-space:pre-wrap;word-break:break-word}
+  .obj{display:inline-block;border:1px solid var(--r);padding:2px 10px}
+  table{width:100%;border-collapse:collapse;margin-top:14px}
+  th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-weight:400;font-size:13px}
+  @media (max-width:720px){.cols{grid-template-columns:1fr}h1{font-size:26px}}
+</style>
+</head>
+<body>
+<main>
+  <h1><span class="c">审图纸</span>，然后<span class="r">照图施工</span></h1>
+  <p class="muted">脑子里放这一个画面就够：编译期面对的是一张<b class="c">静止的纸</b>，运行期是一段<b class="r">发生中的过程</b>。</p>
+
+  <svg id="hero" viewBox="0 0 900 290" role="img" aria-label="左边是静止的图纸被整张扫描，中间是关卡，右边是执行路径上对象逐个出现">
+    <text x="175" y="24" text-anchor="middle" font-size="17" style="fill:var(--c)">编译期 · javac</text>
+    <text x="725" y="24" text-anchor="middle" font-size="17" style="fill:var(--r)">运行期 · JVM</text>
+
+    <path d="M80,44 H240 L270,74 V230 H80 Z M240,44 V74 H270" fill="none" stroke="#8a949f"/>
+    <path d="M100,92 H200 M116,112 H236 M132,132 H214 M132,152 H244 M116,172 H180 M132,192 H226 M100,212 H130" stroke="#59636e" fill="none"/>
+    <path d="M68,60 H282" stroke="#7aa7f0" stroke-width="1.5" fill="none">
+      <animateTransform attributeName="transform" type="translate" values="0 0;0 160;0 0" dur="5s" repeatCount="indefinite"/>
+    </path>
+
+    <path d="M286,137 H406 M494,137 H560" stroke="#59636e" fill="none"/>
+    <path d="M450,93 L494,137 L450,181 L406,137 Z" fill="none" stroke="#8a949f"/>
+    <text x="450" y="142" text-anchor="middle" font-size="13" font-family="Consolas,monospace">.class</text>
+    <text x="450" y="208" text-anchor="middle" font-size="12" style="fill:var(--muted)">查过了才放行</text>
+
+    <path d="M560,137 H640 L680,90 H760 L800,137" stroke="#59636e" stroke-dasharray="3 6" fill="none"/>
+    <path id="route" d="M560,137 H640 L680,184 H760 L800,137 H860" stroke="#e6b86a" fill="none"/>
+    <text x="720" y="78" text-anchor="middle" font-size="12" style="fill:var(--muted)">没走的分支</text>
+    <g fill="#0b0d10" stroke="#e6b86a">
+      <circle cx="610" cy="137" r="11"><animate attributeName="opacity" values="0;1" keyTimes="0;.16" calcMode="discrete" dur="5s" repeatCount="indefinite"/></circle>
+      <circle cx="720" cy="184" r="11"><animate attributeName="opacity" values="0;1" keyTimes="0;.52" calcMode="discrete" dur="5s" repeatCount="indefinite"/></circle>
+      <circle cx="832" cy="137" r="11"><animate attributeName="opacity" values="0;1" keyTimes="0;.9" calcMode="discrete" dur="5s" repeatCount="indefinite"/></circle>
+    </g>
+    <circle r="5" fill="#e6b86a"><animateMotion dur="5s" repeatCount="indefinite"><mpath href="#route"/></animateMotion></circle>
+
+    <g font-size="13" text-anchor="middle">
+      <text x="175" y="258">整张纸都看 · 没有先后快慢</text>
+      <text x="175" y="280" style="fill:var(--muted)">不造任何东西，只挑“写错了”</text>
+      <text x="725" y="258">一步接一步 · 只走到的路</text>
+      <text x="725" y="280" style="fill:var(--muted)">对象真的出现，方法真的执行</text>
+    </g>
+  </svg>
+
+  <h2><span>01</span>同一段代码，经历两遍</h2>
+  <p>选一种情况，点播放或单步。盯住两点：<b class="c">左边看了哪些行</b>，<b class="r">右边走了哪些行</b>。</p>
+
+  <div class="bar" id="scens">
+    <button data-s="ok">一切正常</button>
+    <button data-s="syntax">语法错误</button>
+    <button data-s="type">类型错误（藏在走不到的分支）</button>
+    <button data-s="boom">运行时出错</button>
+  </div>
+  <div class="bar">
+    <button id="prev">◀ 上一步</button>
+    <button id="play">▶ 播放</button>
+    <button id="next">下一步 ▶</button>
+    <span class="muted">假设不带参数运行：<code>java Demo</code></span>
+  </div>
+  <div id="ticks"></div>
+  <p id="say" aria-live="polite"></p>
+
+  <div class="cols">
+    <div class="panel" id="pc">
+      <h3 class="c">编译期 · javac 读 Demo.java</h3>
+      <div class="code" id="src"></div>
+      <div class="label">javac 的输出</div>
+      <div class="box" id="javac"></div>
+      <div class="label">此刻内存里的对象</div>
+      <div class="box muted">没有。编译器只看文字，不运行你的代码。</div>
+    </div>
+    <div class="panel" id="pr">
+      <h3 class="r">运行期 · JVM 执行 Demo.class</h3>
+      <div class="code" id="bin"></div>
+      <div class="label">控制台</div>
+      <div class="box" id="out"></div>
+      <div class="label">此刻内存里的对象</div>
+      <div class="box" id="heap"></div>
+    </div>
+  </div>
+  <p class="muted" style="font-size:13px">右边实际执行的是字节码，这里用对应的源码行表示。<code>Dog.java</code> 另有定义：<code>bark()</code> 打印“汪”，<code>sleep()</code> 打印“Zzz”。</p>
+
+  <h2><span>02</span>对照着记</h2>
+  <table>
+    <tr><th></th><th class="c">编译期</th><th class="r">运行期</th></tr>
+    <tr><td class="muted">面对的东西</td><td>源代码文字</td><td>字节码 + 真实的数据</td></tr>
+    <tr><td class="muted">看多少</td><td>全部代码，包括永远走不到的</td><td>只有实际走到的</td></tr>
+    <tr><td class="muted">知道什么</td><td>变量的<b>类型</b>（<code>args.length</code> 是个 <code>int</code>）</td><td>变量的<b>值</b>（<code>args.length</code> 这次是 0）</td></tr>
+    <tr><td class="muted">出错的后果</td><td>不生成 <code>.class</code>，一行都不会执行</td><td>出错前的事已经发生；异常没被捕获，这个线程就此中止</td></tr>
+  </table>
+  <p style="margin-top:20px">判断一个问题属于哪边，问一句：<b>“不运行、只看代码，能不能断定它错了？”</b><br>
+  <span class="muted"><code>int age = "三岁";</code> 看类型就知道错 → <span class="c">编译期</span>。<code>100 / args.length</code> 得等拿到值才知道 → <span class="r">运行期</span>。（这是帮助记忆的经验法则；具体哪些算编译错误，以 Java 语言规范为准。）</span></p>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const BASE = [
+  'public class Demo {',
+  '  public static void main(String[] args) {',
+  '    System.out.println("开门");',
+  '    Dog dog = new Dog("旺财");',
+  '    if (args.length > 0) {',
+  '      dog.sleep();',
+  '    } else {',
+  '      dog.bark();',
+  '    }',
+  '    System.out.println("关门");',
+  '  }',
+  '}'
+];
+
+function build(key){
+  const lines = BASE.slice();
+  if (key === 'syntax') lines[3] = '    Dog dog = new Dog("旺财")';
+  if (key === 'type')   lines[5] = '      int age = "三岁";';
+  if (key === 'boom')   lines.splice(9, 0, '    int n = 100 / args.length;');
+
+  const s = { phase:'c', cur:0, scan:false, marks:{}, klass:false, javac:'', ran:[], skip:[], out:[], obj:false, crash:0, say:'' };
+  const frames = [];
+  const push = patch => { Object.assign(s, patch); frames.push(structuredClone(s)); };
+
+  push({ say:'写好了 <code>Demo.java</code>。此刻它只是一个文本文件。' });
+
+  if (key === 'syntax'){
+    push({ scan:true, marks:{4:false}, javac:"Demo.java:4: error: ';' expected",
+      say:'<span class="c">① 查语法</span>：整篇按语法规则读一遍。第 4 行少了分号，<span class="e">句子本身不成立</span>。' });
+    push({ klass:'fail', say:'<span class="e">不生成 .class。</span>第 3 行明明没错，“开门”也不会打印：运行期根本没有开始。' });
+    return { lines, frames };
+  }
+
+  push({ scan:true, say:'<span class="c">① 查语法</span>：整篇按语法规则读一遍，括号、分号、写法都成立。' });
+
+  const checks = {
+    3:'<code>println</code> 存在，能接收字符串。只是检查，<b>什么都没打印</b>。',
+    4:'<code>Dog</code> 有接收字符串的构造器吗？有。<b>但没有造出任何狗</b>。',
+    5:'<code>args.length &gt; 0</code> 的结果是 boolean，可以放进 if。至于真假，编译器不关心。',
+    6:'<code>Dog</code> 有 <code>sleep()</code> 这个方法，通过。',
+    8:'<code>Dog</code> 有 <code>bark()</code> 这个方法，通过。'
+  };
+  if (key === 'boom'){
+    checks[10] = '<code>int / int</code> 类型正确，通过。除数这次会是几？<b>编译器不知道</b>。';
+    checks[11] = '<code>println</code> 调用合法。';
+  } else checks[10] = '<code>println</code> 调用合法。';
+
+  for (const [n, text] of Object.entries(checks)){
+    const bad = key === 'type' && n === '6';
+    s.marks[n] = !bad;
+    if (bad) s.javac = 'Demo.java:6: error: incompatible types: String cannot be converted to int';
+    push({ cur:+n, say:'<span class="c">② 查类型</span>：' + (bad
+      ? '把字符串塞给 <code>int</code>，<span class="e">类型对不上</span>。这行运行时根本走不到，照样要报。'
+      : text) });
+  }
+
+  if (key === 'type'){
+    push({ cur:0, klass:'fail', say:'<span class="e">不生成 .class。</span>编译器审的是整张图纸，不管哪条路以后会不会走。' });
+    return { lines, frames };
+  }
+
+  push({ cur:0, klass:true, javac:'（没有错误）\n生成 Demo.class', say:'检查全部通过，生成字节码 <code>Demo.class</code>。<b>到这里，你的程序一行都还没执行过。</b>' });
+  push({ phase:'r', say:'<code>java Demo</code>：<span class="r">JVM 启动</span>，加载类，从 <code>main</code> 第一行开始走。' });
+
+  const step = (n, say, extra = {}) => { s.ran.push(n); push({ cur:n, say, ...extra }); };
+  s.out.push('开门');
+  step(3, '方法<b class="r">真正执行</b>了：控制台出现“开门”。');
+  step(4, '<code>new</code> 执行到了，内存里<b class="r">此刻才多出一只狗</b>。', { obj:true });
+  s.skip.push(6);
+  step(5, '这次 <code>args.length</code> 是 0，条件为假。第 6 行<b>直接绕过</b>。');
+  s.out.push('汪');
+  step(8, '<code>dog.bark()</code> 作用在刚造出的那只狗身上。');
+
+  if (key === 'boom'){
+    s.out.push('Exception in thread "main"\njava.lang.ArithmeticException: / by zero');
+    push({ cur:10, crash:10, say:'<span class="e">100 / 0，抛出异常。</span>“开门”“汪”<b>已经发生、收不回</b>；“关门”永远不会打印。' });
+  } else {
+    s.out.push('关门');
+    step(10, '打印“关门”。');
+    push({ cur:0, say:'<code>main</code> 走完，程序结束。第 6 行<span class="c">被检查过</span>，但<span class="r">从未执行</span>。' });
+  }
+  return { lines, frames };
+}
+
+let key = 'ok', data, at = 0, timer = null;
+
+function codeHTML(lines, cls, tail){
+  return lines.map((t, i) =>
+    `<div class="${cls(i+1)}"><span>${i+1}</span><span title="${esc(t).replace(/"/g,'&quot;')}">${esc(t)}</span><span>${tail(i+1)}</span></div>`).join('');
+}
+
+function render(){
+  const { lines, frames } = data, f = frames[at], running = f.phase === 'r';
+
+  $('#say').innerHTML = f.say;
+  $('#src').innerHTML = codeHTML(lines,
+    n => f.marks[n] === false ? 'bad' : !running && f.cur === n ? 'curc' : f.scan ? 'scan' : '',
+    n => f.marks[n] === true ? '<span class="c">✓</span>' : f.marks[n] === false ? '<span class="e">✗</span>' : '');
+  $('#javac').innerHTML = f.javac ? `<span class="${f.klass === true ? 'c' : 'e'}">${esc(f.javac)}</span>` : '';
+
+  $('#bin').innerHTML = codeHTML(lines,
+    n => !running ? '' : f.crash === n ? 'bad' : f.cur === n ? 'curr' : f.skip.includes(n) ? 'skip' : f.ran.includes(n) ? 'done' : '',
+    n => f.crash === n ? '<span class="e">✗</span>' : f.skip.includes(n) ? '跳过' : f.ran.includes(n) ? '<span class="r">●</span>' : '');
+  $('#out').innerHTML = f.klass === 'fail' ? '<span class="e">没有 .class，JVM 无事可做</span>'
+    : !running ? '<span class="muted">还没运行</span>'
+    : f.out.map(o => o.startsWith('Exception') ? `<span class="e">${esc(o)}</span>` : esc(o)).join('\n');
+  $('#heap').innerHTML = f.obj ? 'dog ──▶ <span class="obj">Dog  name="旺财"</span>' : '<span class="muted">空</span>';
+
+  $('#pc').className = 'panel' + (running ? ' off' : ' live');
+  $('#pr').className = 'panel' + (running ? ' live' : ' off');
+
+  const firstRun = frames.findIndex(x => x.phase === 'r');
+  const gate = `<span class="gate">${f.klass === 'fail' ? '<span class="e">✗ 拦下</span>' : f.klass ? '.class ✓' : '.class ?'}</span>`;
+  const tick = i => `<button class="${frames[i].phase}${i <= at ? ' on' : ''}${i === at ? ' at' : ''}" data-i="${i}" aria-label="第 ${i+1} 步"></button>`;
+  const split = firstRun < 0 ? frames.length : firstRun;
+  $('#ticks').innerHTML = frames.map((_, i) => (i === split ? gate : '') + tick(i)).join('') + (firstRun < 0 ? gate : '');
+
+  $('#prev').disabled = at === 0;
+  $('#next').disabled = at === frames.length - 1;
+  $('#play').textContent = timer ? '⏸ 暂停' : '▶ 播放';
+}
+
+function stop(){ clearInterval(timer); timer = null; }
+function go(i){ at = Math.max(0, Math.min(i, data.frames.length - 1)); render(); }
+function select(k){
+  stop(); key = k; data = build(k); at = 0;
+  document.querySelectorAll('[data-s]').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === k));
+  render();
+}
+
+$('#scens').onclick = e => { if (e.target.dataset.s) select(e.target.dataset.s); };
+$('#ticks').onclick = e => { if (e.target.dataset.i) { stop(); go(+e.target.dataset.i); } };
+$('#prev').onclick = () => { stop(); go(at - 1); };
+$('#next').onclick = () => { stop(); go(at + 1); };
+$('#play').onclick = () => {
+  if (timer){ stop(); return render(); }
+  if (at === data.frames.length - 1) at = 0;
+  timer = setInterval(() => { if (at >= data.frames.length - 2) stop(); go(at + 1); }, 1400);
+  render();
+};
+
+if (matchMedia('(prefers-reduced-motion: reduce)').matches){ $('#hero').setCurrentTime(4.8); $('#hero').pauseAnimations(); }
+select(key);
+</script>
+</body>
+</html>

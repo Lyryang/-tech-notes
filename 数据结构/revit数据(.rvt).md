@@ -21,12 +21,12 @@ BIM(Building Information Modeling，建筑信息模型)，是一种建模方式�
 
 ### 和 3D Tiles 的对照
 
-| 3D Tiles                          | Revit                                               |
-| --------------------------------- | --------------------------------------------------- |
-| `tileset.json` 树(空间层级)       | 逻辑层级:类别 → 族 → 类型 → 实例                    |
-| glb 里的三角形                    | 构件的参数化几何                                    |
-| `featureId`                       | `ElementId`(项目内整数)/ `UniqueId`(全局唯一字符串) |
-| 属性表(`EXT_structural_metadata`) | 构件的参数(Parameters)                              |
+| 3D Tiles                       | Revit                                   |
+| ------------------------------ | --------------------------------------- |
+| `tileset.json` 树(空间层级)         | 逻辑层级:类别 → 族 → 类型 → 实例                   |
+| glb 里的三角形                      | 构件的参数化几何                                |
+| `featureId`                    | `ElementId`(项目内整数)/ `UniqueId`(全局唯一字符串) |
+| 属性表(`EXT_structural_metadata`) | 构件的参数(Parameters)                       |
 
 
 

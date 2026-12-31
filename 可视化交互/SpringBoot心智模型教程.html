@@ -1,0 +1,1795 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spring Boot 心智模型教程 · 搞懂原理，学会使用</title>
+<style>
+:root{
+  --bg:#0f1214;--panel:#171b1e;--panel2:#1d2226;--line:#2a3136;
+  --ink:#e8efe9;--mute:#8d9a93;--acc:#6fd1a1;--acc-soft:rgba(111,209,161,.12);
+  --c:#6fd1a1;--s:#e6b86a;--d:#7aa7f0;--pur:#c792ea;
+  --bad:#f07a7a;--bad-soft:rgba(240,122,122,.14);--ok-soft:rgba(111,209,161,.14);
+  --s-soft:rgba(230,184,106,.12);--d-soft:rgba(122,167,240,.12);--pur-soft:rgba(199,146,234,.12);
+  --mono:Consolas,"JetBrains Mono","Courier New",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.8 "Microsoft YaHei",system-ui,sans-serif}
+
+/* ---------- 侧边导航 ---------- */
+nav{position:fixed;top:0;left:0;width:232px;height:100vh;overflow:auto;background:#0b0e10;border-right:1px solid var(--line);padding:22px 12px}
+nav .logo{font:700 16px var(--mono);margin:0 10px 16px}
+nav .logo b{color:var(--acc)}
+nav a{display:block;color:var(--mute);text-decoration:none;font:13px/1.5 var(--mono);padding:5px 10px;border-radius:6px;margin:2px 0;border-left:2px solid transparent}
+nav a:hover{color:var(--ink);background:var(--panel2)}
+nav a.on{color:var(--acc);background:var(--acc-soft);border-left-color:var(--acc)}
+nav a.sub{padding-left:24px;font-size:12px}
+main{margin-left:232px;max-width:1120px;padding:34px 48px 120px}
+@media(max-width:960px){nav{display:none}main{margin-left:0;padding:22px 16px}}
+
+/* ---------- 排版 ---------- */
+.eyebrow{font:13px var(--mono);letter-spacing:.12em;color:var(--mute);text-transform:uppercase}
+.eyebrow b{color:var(--acc);font-weight:400}
+h1{font-size:42px;line-height:1.28;margin:6px 0 10px;letter-spacing:-.01em}
+h2{font-size:29px;margin:2px 0 8px;line-height:1.35}
+h3{font-size:19px;margin:32px 0 8px;color:#d5e0d9}
+h3 .k{font:13px var(--mono);color:var(--acc);margin-right:8px}
+section{padding:40px 0 18px;border-top:1px solid var(--line);margin-top:30px}
+section:first-of-type{border-top:0;margin-top:0;padding-top:6px}
+p{margin:8px 0;color:#c9d3cd}
+.lead{font-size:18px;color:var(--mute)}
+.mute{color:var(--mute)}
+code{font-family:var(--mono);background:#232a2f;padding:1px 7px;border-radius:5px;font-size:.88em;color:#d7efe2}
+.tc{color:var(--c)}.ts{color:var(--s)}.td{color:var(--d)}.tp{color:var(--pur)}.tr{color:var(--bad)}
+@media(max-width:860px){h1{font-size:31px}}
+
+/* ---------- 容器类 ---------- */
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.box h4{margin:6px 0 6px;font-size:17px}
+.big{font-size:28px;line-height:1.1}
+.hero{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:14px}
+.g2.l{grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr)}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
+@media(max-width:860px){.hero,.g2,.g2.l,.g3{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.card .hd{background:var(--panel2);border-bottom:1px solid var(--line);padding:9px 16px;font:13px var(--mono);color:var(--mute);display:flex;gap:8px;align-items:center}
+.card .hd i{width:9px;height:9px;border-radius:50%;background:#3a4349;display:inline-block}
+.card .bd{padding:16px 18px}
+.small{font:12px var(--mono);letter-spacing:.1em;color:var(--mute);text-transform:uppercase;margin-bottom:8px}
+.remember{border-left:3px solid var(--acc);background:linear-gradient(90deg,var(--acc-soft),transparent);padding:12px 18px;border-radius:0 10px 10px 0;margin:18px 0}
+.remember>b:first-child{color:var(--acc)}
+.note{border-left:3px solid var(--s);background:rgba(230,184,106,.08);padding:10px 16px;border-radius:0 8px 8px 0;margin:16px 0;color:#d9c9a5;font-size:15px}
+.note b{color:#f0d9a8}
+.warn{border-left:3px solid var(--bad);background:var(--bad-soft);padding:10px 16px;border-radius:0 8px 8px 0;margin:16px 0;font-size:15px}
+.tag{display:inline-block;font:12px var(--mono);padding:0 9px;border-radius:99px;border:1px solid;line-height:1.7}
+.tag.c{color:var(--c);border-color:var(--c)}.tag.s{color:var(--s);border-color:var(--s)}.tag.d{color:var(--d);border-color:var(--d)}
+.tag.p{color:var(--pur);border-color:var(--pur)}.tag.g{color:var(--mute);border-color:var(--line)}.tag.r{color:var(--bad);border-color:var(--bad)}
+
+/* ---------- 表格 ---------- */
+table{border-collapse:collapse;width:100%;font-size:14.5px;margin-top:10px}
+th,td{border:1px solid var(--line);padding:9px 13px;text-align:left;vertical-align:top}
+th{background:var(--panel2);font:13px var(--mono);color:var(--mute);letter-spacing:.06em}
+td{background:#13171a}
+
+/* ---------- 代码 ---------- */
+pre{margin:0;font:13.5px/1.7 var(--mono);color:#dbe6df;overflow:auto;white-space:pre}
+pre.blk{background:#0c0f11;border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:10px 0}
+pre .kw{color:#c792ea}pre .an{color:#ffcb6b}pre .cm{color:#6f7d77}pre .st{color:#a5e075}pre .tg{color:#7aa7f0}
+pre .hl{background:var(--acc-soft);display:inline-block;width:100%;box-shadow:inset 3px 0 var(--acc)}
+pre .bad{background:var(--bad-soft);display:inline-block;width:100%;box-shadow:inset 3px 0 var(--bad)}
+pre .hs{background:var(--s-soft);display:inline-block;width:100%;box-shadow:inset 3px 0 var(--s)}
+pre .hd2{background:var(--d-soft);display:inline-block;width:100%;box-shadow:inset 3px 0 var(--d)}
+.copy{float:right;font-size:12px;padding:2px 10px}
+
+/* ---------- 按钮 ---------- */
+button{font:13px var(--mono);padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer;transition:.15s}
+button:hover{border-color:var(--acc);color:var(--acc)}
+button.on{background:var(--acc-soft);border-color:var(--acc);color:var(--acc)}
+button.p{background:var(--acc);color:#0f1214;border-color:var(--acc)}
+button.p:hover{filter:brightness(1.1);color:#0f1214}
+button:disabled{opacity:.35;cursor:default}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;align-items:center}
+.steps{display:flex;gap:6px;margin:4px 0 14px;flex-wrap:wrap}
+.steps span{flex:1;min-width:110px;text-align:center;font:12px var(--mono);padding:6px 4px;border-radius:6px;background:var(--panel2);color:var(--mute);cursor:pointer}
+.steps span.on{background:var(--acc);color:#0f1214;font-weight:700}
+.steps span.done{color:var(--acc)}
+
+/* ---------- 结果 / 日志 ---------- */
+.res{border-radius:10px;padding:12px 16px;margin-top:12px;border:1px solid;font-size:15px}
+.res.ok{background:var(--ok-soft);border-color:rgba(111,209,161,.4)}
+.res.bad{background:var(--bad-soft);border-color:rgba(240,122,122,.4)}
+.res.mid{background:var(--s-soft);border-color:rgba(230,184,106,.4)}
+.res pre{margin-top:6px;font-size:12.5px;white-space:pre-wrap}
+.log{background:#0c0f11;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:12.8px/1.65 var(--mono);min-height:140px;white-space:pre-wrap;overflow:auto}
+.log .ok{color:var(--acc)}.log .err{color:var(--bad)}.log .cmd{color:var(--s)}.log .info{color:#aeb8b2}.log .note{color:var(--d)}.log .dim{color:#5d6a64}.log .pp{color:var(--pur)}
+
+/* ---------- 嵌套框 ---------- */
+.nest{border:1px dashed #46525a;border-radius:12px;padding:12px 14px 14px;margin-top:8px}
+.nest>.lbl{font:13px var(--mono);margin-bottom:6px}
+.nest.n-boot{border:1.5px solid var(--pur);background:var(--pur-soft)}.nest.n-boot>.lbl{color:var(--pur)}
+.nest.n-spring{border:1.5px solid var(--acc);background:rgba(111,209,161,.05)}.nest.n-spring>.lbl{color:var(--acc)}
+.nest.n-java{background:#15191c}.nest.n-java>.lbl{color:var(--mute)}
+.chip{display:inline-block;font:12.5px var(--mono);background:#232a2f;border:1px solid var(--line);border-radius:6px;padding:1px 9px;margin:3px 4px 3px 0}
+
+/* ---------- SVG ---------- */
+svg{width:100%;height:auto;display:block}
+svg text{font-family:"Microsoft YaHei",system-ui,sans-serif;fill:var(--ink)}
+svg .m{font-family:var(--mono)}
+svg .mu{fill:var(--mute)}
+.bx{fill:var(--panel2);stroke:var(--line);stroke-width:1.3}
+.bx.c{stroke:var(--c)}.bx.s{stroke:var(--s)}.bx.d{stroke:var(--d)}.bx.p{stroke:var(--pur)}.bx.g{stroke:#56636a;stroke-dasharray:5 4}
+.cont{fill:rgba(111,209,161,.035);stroke:var(--acc);stroke-width:1.4;stroke-dasharray:7 5}
+.flowln{stroke-dasharray:7 6;animation:dash 1s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-13}}
+.fade{opacity:0;transition:opacity .45s;pointer-events:none}
+.fade.vis{opacity:1;pointer-events:auto}
+#map .g-boot,#map .g-run{transition:opacity .35s}
+#map.m-boot .g-run,#map.m-run .g-boot{opacity:.05}
+
+/* ---------- 文件树 ---------- */
+.ftree{font:14px/1.85 var(--mono);white-space:pre;overflow:auto}
+.ftree .ln{display:block;padding:0 8px;border-radius:5px}
+.ftree .ln.f{cursor:pointer}
+.ftree .ln.f:hover{background:#222a2f}
+.ftree .ln.sel{background:var(--acc-soft);box-shadow:inset 3px 0 var(--acc)}
+.ftree .tr{color:#4b585f}
+.ftree .dir{color:#9fb3c8}
+.ftree .lt{font-size:11.5px;margin-left:8px}
+/* #fv-code{max-height:520px} */
+#fv-desc{font-size:15px;color:#c9d3cd;margin-bottom:10px}
+
+/* ---------- 启动模拟 ---------- */
+.ptree{font:13.5px/1.9 var(--mono);white-space:pre;overflow:auto;background:#0c0f11;border:1px solid var(--line);border-radius:10px;padding:10px 8px}
+.ptree .ln{display:block;padding:0 8px;border-radius:5px;transition:background .3s,opacity .3s}
+.ptree .ln.hit{background:var(--ok-soft)}
+.ptree .ln.skip{opacity:.45}
+.ptree .ln.miss{background:var(--bad-soft)}
+.ptree .mk{font-size:11.5px;margin-left:10px}
+.ptree .star{color:#0f1214;background:var(--s);border-radius:4px;padding:0 6px;font-size:11px;margin-left:8px}
+.ctn{border:1.5px dashed var(--acc);border-radius:12px;padding:32px 12px 10px;position:relative;min-height:120px;background:rgba(111,209,161,.03);margin-top:12px;transition:.4s}
+.ctn::before{content:"SPRING 容器 · ApplicationContext";position:absolute;top:8px;left:12px;font:12px var(--mono);color:var(--acc);letter-spacing:.08em}
+.ctn.off{opacity:.25;border-style:dotted}
+.ctn .empty{font:12.5px var(--mono);color:var(--mute)}
+.bean{font:12.5px/1.5 var(--mono);padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);margin:6px 0;transition:opacity .45s,transform .45s}
+.bean.hide{display:none}
+.bean.pending{opacity:.45;border-style:dashed}
+.bean small{display:block;color:var(--mute);font-size:11.5px}
+.bean.k-c{border-color:var(--c)}.bean.k-s{border-color:var(--s)}.bean.k-d{border-color:var(--d)}.bean.k-p{border-color:var(--pur)}
+.bean .nm{font-weight:700}
+.bean.k-c .nm{color:var(--c)}.bean.k-s .nm{color:var(--s)}.bean.k-d .nm{color:var(--d)}.bean.k-p .nm{color:var(--pur)}
+.pop{animation:pop .5s both}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ---------- 分层盒子 ---------- */
+.layer{display:flex;align-items:center;gap:14px;padding:14px 18px;border:1px solid var(--line);border-radius:10px;background:var(--panel);cursor:pointer;transition:.25s}
+.layer .n{font:13px var(--mono);color:var(--mute)}
+.layer .t{font:20px var(--mono);flex:1}
+.layer .z{color:var(--mute);font-size:14px}
+.layer:hover{border-color:#44505a}
+.layer.on{background:var(--panel2);box-shadow:0 0 0 1px var(--lc) inset;border-color:var(--lc)}
+.layer.on .n{color:var(--lc)}
+.layer.chg{border-color:var(--bad);background:var(--bad-soft);box-shadow:0 0 0 1px var(--bad) inset}
+.layer.chg .z::after{content:"  ← 要改";color:var(--bad);font-weight:700}
+.layer[data-k=c]{--lc:var(--c)}.layer[data-k=s]{--lc:var(--s)}.layer[data-k=d]{--lc:var(--d)}.layer[data-k=e]{--lc:var(--mute)}
+.conn{height:22px;display:flex;justify-content:center}
+.conn:before{content:"";width:1px;background:var(--line);height:100%}
+.dl{margin:0;padding:0;list-style:none}
+.dl li{margin:6px 0;padding-left:22px;position:relative}
+.dl li::before{position:absolute;left:0;top:0}
+.dl li.y::before{content:"✔";color:var(--acc)}
+.dl li.n::before{content:"✘";color:var(--bad)}
+
+/* ---------- 请求模拟器 ---------- */
+.flow{display:flex;align-items:stretch;margin:14px 0}
+.node{flex:1;min-width:0;background:var(--panel2);border:1.5px solid var(--line);border-radius:10px;padding:10px 4px;text-align:center;transition:.25s;font:600 12.5px/1.4 var(--mono);overflow-wrap:anywhere}
+.node small{display:block;font:400 11.5px/1.4 "Microsoft YaHei",sans-serif;color:var(--mute);margin-top:4px}
+.node.k-c{border-top:3px solid var(--c)}.node.k-s{border-top:3px solid var(--s)}.node.k-d{border-top:3px solid var(--d)}.node.k-p{border-top:3px solid var(--pur)}
+.node.active{border-color:var(--acc);box-shadow:0 0 0 4px rgba(111,209,161,.18)}
+.node.err{border-color:var(--bad);box-shadow:0 0 0 4px rgba(240,122,122,.18)}
+.arr{width:26px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:20px;color:#3d474d;transition:.25s}
+.arr.go{color:var(--acc)}
+.arr.back{color:var(--pur)}
+@media(max-width:760px){.flow{flex-direction:column}.arr{width:auto;transform:rotate(90deg)}}
+.store td,.store th{padding:5px 10px;font:13px var(--mono)}
+.store tr.new td{background:var(--ok-soft)}
+
+/* ---------- 代码解剖 ---------- */
+.anat{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:1200px){.anat{grid-template-columns:1fr}}
+.anat pre{padding:10px 4px}
+.seg{display:block;padding:1px 10px;border-radius:6px;border-left:3px solid transparent;cursor:pointer;transition:.15s}
+.seg:hover,.seg.on{background:#1c262a;border-left-color:var(--acc)}
+.seg0{display:block;padding:1px 10px;border-left:3px solid transparent}
+.anat-panel{position:sticky;top:20px;min-height:230px}
+.anat-panel h4{margin:0 0 6px;font-size:18px;color:var(--acc)}
+
+/* ---------- 自动配置 ---------- */
+.starters label{display:block;padding:8px 12px;border:1px solid var(--line);border-radius:8px;margin:6px 0;cursor:pointer;background:var(--panel);font:13px var(--mono)}
+.starters label:hover{border-color:#44505a}
+.starters label small{display:block;font:12px "Microsoft YaHei",sans-serif;color:var(--mute);margin-left:22px}
+.starters input{margin-right:8px;accent-color:#6fd1a1}
+
+/* ---------- 步骤 ---------- */
+.stepl{counter-reset:s}
+.step{position:relative;padding:12px 16px 12px 60px;background:var(--panel);border:1px solid var(--line);border-radius:12px;margin:10px 0}
+.step::before{counter-increment:s;content:counter(s);position:absolute;left:14px;top:13px;width:32px;height:32px;border-radius:50%;background:var(--acc-soft);color:var(--acc);display:flex;align-items:center;justify-content:center;font:700 15px var(--mono)}
+.step>b:first-child{color:#fff}
+details.code{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin:8px 0}
+details.code summary{cursor:pointer;padding:9px 14px;font:13.5px var(--mono);color:#c9d3cd}
+details.code summary:hover{color:var(--acc)}
+details.code pre{border-top:1px solid var(--line);padding:12px 16px;background:#0c0f11}
+
+/* ---------- 测验 ---------- */
+.q{padding:16px 18px;border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:12px 0}
+.q .opt{display:block;width:100%;text-align:left;margin:6px 0;font:14.5px "Microsoft YaHei",sans-serif}
+.q .opt.right{border-color:var(--acc);background:var(--ok-soft);color:var(--acc)}
+.q .opt.wrong{border-color:var(--bad);background:var(--bad-soft);color:var(--bad)}
+.q .why{display:none;margin-top:8px;color:var(--mute);font-size:14.5px}
+.summary li{margin:10px 0;font-size:17px}
+.summary li b{color:var(--acc)}
+footer{color:var(--mute);font-size:13px;margin-top:40px;text-align:center}
+</style>
+</head>
+<body>
+
+<nav id="nav">
+  <div class="logo">Spring Boot <b>心智模型</b></div>
+  <a href="#s0">00 先看结论</a>
+  <a href="#s1">01 Boot 替你干了什么</a>
+  <a href="#s2">02 总地图 ★</a>
+  <a href="#s3">03 贯穿全篇的例子</a>
+  <a href="#s4">04 启动期：组装</a>
+  <a href="#s5">05 IoC：为什么不 new</a>
+  <a class="sub" href="#s5-1">自己 new 的问题</a>
+  <a class="sub" href="#s5-2">声明 Bean 与扫描</a>
+  <a class="sub" href="#s5-3">注入：按类型找</a>
+  <a class="sub" href="#s5-4">构造器注入</a>
+  <a href="#s6">06 三层：为什么这样分</a>
+  <a class="sub" href="#s6-1">每层只答一个问题</a>
+  <a class="sub" href="#s6-2">需求变了改哪层</a>
+  <a class="sub" href="#s6-3">依赖方向</a>
+  <a href="#s7">07 运行期：请求之旅</a>
+  <a href="#s8">08 Controller 怎么写</a>
+  <a href="#s9">09 starter · 自动配置</a>
+  <a href="#s10">10 从零搭建</a>
+  <a href="#s11">11 报错排查</a>
+  <a href="#s12">12 自测与总结</a>
+</nav>
+
+<main>
+
+<!-- ============ 00 ============ -->
+<section id="s0">
+  <div class="eyebrow"><b>●</b> Spring Boot · 心智模型 · 搞懂原理，学会使用</div>
+  <h1>Spring Boot：一个会自己<span class="tc">组装对象</span>、自己<span class="td">接待请求</span>的工厂</h1>
+  <p class="lead">你现在的印象大概是“有三层”“对象不用自己 new”，但说不清为什么。这份教程先用一张图给 Spring Boot 定下框架，再拆开每个细节的心智模型，最后带你<b>不靠模板、从零搭出</b>一个能跑的项目。前置知识：Java 基础语法 + Maven。</p>
+  <div class="hero">
+    <div class="box"><div class="big">🧩</div><h4 class="ts">你：写零件、贴标签</h4>写普通的 Java 类，在类上贴 <code>@RestController</code>、<code>@Service</code>、<code>@Repository</code> 这类注解，告诉 Spring “我是干什么的”。</div>
+    <div class="box"><div class="big">🏭</div><h4 class="tc">启动期：Spring 组装</h4>扫描标签 → 替你 <code>new</code> 出对象（叫 <b>Bean</b>）→ 按构造器参数把对象连起来 → 按 starter 自动配好 Tomcat 和 JSON 转换。</div>
+    <div class="box"><div class="big">🚪</div><h4 class="td">运行期：Tomcat 接待</h4>Tomcat 一直守在 8080 端口。请求来了，按路径交给 Controller → Service → Repository，返回的 Java 对象自动变成 JSON。</div>
+  </div>
+  <div class="remember"><b>一句话心智模型：</b>Spring Boot 应用 = <b>一个装满对象的容器</b> + <b>一扇一直开着的门（Tomcat）</b>。你只写零件、贴标签；造对象、连线、开门、收发 JSON，都是框架的事。</div>
+
+  <h3>你现在的疑问，在哪一节解决</h3>
+  <table>
+    <tr><th>疑问</th><th>答案所在</th></tr>
+    <tr><td>Spring Boot 到底帮我做了什么？Spring 和 Spring Boot 什么关系？</td><td><a class="tc" href="#s1">01</a> · <a class="tc" href="#s2">02 总地图</a></td></tr>
+    <tr><td>为什么不用自己 new 对象？对象是谁、在什么时候造的？</td><td><a class="tc" href="#s4">04 启动期</a> · <a class="tc" href="#s5">05 IoC</a></td></tr>
+    <tr><td>为什么要分三层？每层该写什么、不该写什么？</td><td><a class="tc" href="#s6">06 三层</a></td></tr>
+    <tr><td>一个请求进来，到底经过了哪些东西？</td><td><a class="tc" href="#s7">07 运行期</a> · <a class="tc" href="#s8">08 Controller</a></td></tr>
+    <tr><td>为什么 pom 里加一行依赖，就“自动有了”Tomcat 和 JSON？</td><td><a class="tc" href="#s9">09 自动配置</a></td></tr>
+    <tr><td>不靠 AI 生成模板，我自己怎么搭一个项目？</td><td><a class="tc" href="#s10">10 从零搭建</a></td></tr>
+  </table>
+</section>
+
+<!-- ============ 01 ============ -->
+<section id="s1">
+  <div class="eyebrow">01 · 动机</div>
+  <h2>不用 Spring Boot，写一个接口要干多少活？</h2>
+  <p>目标很朴素：浏览器访问 <code>http://localhost:8080/users</code>，返回用户列表的 JSON。下表是完成这件事<b>必须有人做</b>的 8 件工作。切换按钮，看每件工作由谁来做。</p>
+  <div class="bar">
+    <button id="w-raw">纯 Java 自己写</button>
+    <button id="w-boot" class="on">用 Spring Boot</button>
+    <span id="w-count" class="mute" style="margin-left:8px"></span>
+  </div>
+  <table id="workTbl"></table>
+
+  <h3>Spring 和 Spring Boot 是什么关系？</h3>
+  <div class="g2">
+    <div class="nest n-boot">
+      <div class="lbl">Spring Boot · 开箱即用的“精装修套餐”</div>
+      <span class="chip">starter 依赖套餐</span><span class="chip">自动配置</span><span class="chip">内嵌 Tomcat</span><span class="chip">可执行 jar</span><span class="chip">application.yml</span>
+      <div class="nest n-spring">
+        <div class="lbl">Spring Framework · 真正干活的核心</div>
+        <span class="chip">IoC 容器（管对象）</span><span class="chip">Spring MVC（处理 Web 请求）</span><span class="chip">@Component @Service …</span>
+        <div class="nest n-java">
+          <div class="lbl">Java / JDK</div>
+          <span class="chip">你写的类</span><span class="chip">对象</span><span class="chip">方法调用</span>
+        </div>
+      </div>
+    </div>
+    <div>
+      <p><b class="tc">Spring</b> 是真正干活的框架：IoC 容器负责造对象、连对象；Spring MVC 负责把 HTTP 请求分发给你的方法。</p>
+      <p><b class="tp">Spring Boot</b> 不是另一个框架，而是 Spring 的“精装修套餐”。以前用 Spring 要写一大堆 XML 配置、自己下载安装 Tomcat；Boot 按约定把这些都配好了：加一个 starter，相关的 jar 和配置一起到位。</p>
+      <p class="mute">所以你学的 IoC、DI、<code>@Service</code>、<code>@GetMapping</code> 其实都属于 Spring；Boot 让它们几乎零配置地跑起来。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 02 ============ -->
+<section id="s2">
+  <div class="eyebrow">02 · 总地图（最重要）</div>
+  <h2>一个容器 · 两个时期 · 三层分工</h2>
+  <p>这张图是整个教程的骨架，后面每一节都对应图上的一块。切换按钮，分别只看“启动期”和“运行期”。</p>
+  <div class="bar">
+    <button class="on" data-map="">全部</button>
+    <button data-map="m-boot">启动期：组装（只发生一次）</button>
+    <button data-map="m-run">运行期：接请求（每个请求一次）</button>
+  </div>
+  <div class="card"><div class="bd">
+  <svg id="map" viewBox="0 0 1000 500" role="img" aria-label="Spring Boot 总地图">
+    <defs>
+      <marker id="mg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8d9a93"/></marker>
+      <marker id="ma" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6fd1a1"/></marker>
+      <marker id="mp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c792ea"/></marker>
+      <marker id="ms" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#e6b86a"/></marker>
+    </defs>
+
+    <!-- 左侧：你写的 -->
+    <text x="20" y="34" class="m mu" font-size="12">你写的代码 · src/main/java</text>
+    <rect class="bx c" x="20" y="50" width="215" height="46" rx="8"/>
+    <text class="m" x="32" y="70" font-size="13.5">UserController</text><text class="m mu" x="32" y="88" font-size="11">@RestController</text>
+    <rect class="bx s" x="20" y="106" width="215" height="46" rx="8"/>
+    <text class="m" x="32" y="126" font-size="13.5">UserService</text><text class="m mu" x="32" y="144" font-size="11">@Service</text>
+    <rect class="bx d" x="20" y="162" width="215" height="46" rx="8"/>
+    <text class="m" x="32" y="182" font-size="13.5">InMemoryUserRepository</text><text class="m mu" x="32" y="200" font-size="11">@Repository</text>
+    <rect class="bx g" x="20" y="218" width="215" height="46" rx="8"/>
+    <text class="m" x="32" y="238" font-size="13.5">User</text><text class="m mu" x="32" y="256" font-size="11">record · 没有注解</text>
+
+    <text x="20" y="300" class="m mu" font-size="12">你写的配置</text>
+    <rect class="bx p" x="20" y="312" width="215" height="46" rx="8"/>
+    <text class="m" x="32" y="332" font-size="13.5">pom.xml</text><text class="m mu" x="32" y="350" font-size="11">spring-boot-starter-webmvc</text>
+    <rect class="bx p" x="20" y="368" width="215" height="46" rx="8"/>
+    <text class="m" x="32" y="388" font-size="13.5">application.yml</text><text class="m mu" x="32" y="406" font-size="11">server.port: 8080</text>
+
+    <!-- 容器 -->
+    <rect class="cont" x="290" y="20" width="500" height="462" rx="16"/>
+    <text class="m" x="308" y="44" font-size="12.5" style="fill:#6fd1a1">SPRING 容器 · ApplicationContext</text>
+
+    <text x="306" y="72" class="mu" font-size="12">你的 Bean（每个类一个对象，全程复用）</text>
+    <rect class="bx c" x="306" y="82" width="130" height="62" rx="9"/>
+    <text class="m" x="371" y="110" text-anchor="middle" font-size="13">userController</text><text class="m mu" x="371" y="130" text-anchor="middle" font-size="10.5">接请求</text>
+    <rect class="bx s" x="466" y="82" width="140" height="62" rx="9"/>
+    <text class="m" x="536" y="110" text-anchor="middle" font-size="13">userService</text><text class="m mu" x="536" y="130" text-anchor="middle" font-size="10.5">业务规则</text>
+    <rect class="bx d" x="636" y="82" width="142" height="62" rx="9"/>
+    <text class="m" x="707" y="108" text-anchor="middle" font-size="11">inMemoryUser-</text><text class="m" x="707" y="122" text-anchor="middle" font-size="11">Repository</text><text class="m mu" x="707" y="137" text-anchor="middle" font-size="10.5">存取数据</text>
+
+    <text x="306" y="390" class="mu" font-size="12">↑ 框架的 Bean（starter 带来，自动配置）</text>
+    <rect class="bx p" x="306" y="302" width="130" height="62" rx="9"/>
+    <text class="m" x="371" y="330" text-anchor="middle" font-size="13">Jackson</text><text class="mu" x="371" y="350" text-anchor="middle" font-size="11">JSON ⇄ 对象</text>
+    <rect class="bx p" x="466" y="302" width="140" height="62" rx="9"/>
+    <text class="m" x="536" y="330" text-anchor="middle" font-size="12">DispatcherServlet</text><text class="mu" x="536" y="350" text-anchor="middle" font-size="11">按路径分发请求</text>
+    <rect class="bx p" x="636" y="302" width="142" height="62" rx="9"/>
+    <text class="m" x="707" y="330" text-anchor="middle" font-size="13">Tomcat</text><text class="mu" x="707" y="350" text-anchor="middle" font-size="11">守在 8080 端口</text>
+
+    <!-- 启动期 -->
+    <g class="g-boot">
+      <path d="M235 73H252M235 129H252M235 185H252M252 73V185M252 129C280 129 278 113 302 113" fill="none" stroke="#6fd1a1" stroke-width="2" marker-end="url(#ma)"/>
+      <text x="262" y="106" font-size="15" font-weight="700" style="fill:#6fd1a1">①</text>
+      <text x="254" y="248" font-size="15" style="fill:#f07a7a">✗</text>
+      <line x1="436" y1="104" x2="464" y2="104" stroke="#e6b86a" stroke-width="2" marker-end="url(#ms)"/>
+      <line x1="606" y1="104" x2="634" y2="104" stroke="#e6b86a" stroke-width="2" marker-end="url(#ms)"/>
+      <text x="443" y="170" font-size="15" font-weight="700" style="fill:#e6b86a">③</text>
+      <text x="613" y="170" font-size="15" font-weight="700" style="fill:#e6b86a">③</text>
+      <path d="M235 335H302" fill="none" stroke="#c792ea" stroke-width="2" marker-end="url(#mp)"/>
+      <text x="262" y="326" font-size="15" font-weight="700" style="fill:#c792ea">②</text>
+      <path d="M235 391C330 470 650 470 707 366" fill="none" stroke="#c792ea" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#mp)"/>
+      <text x="420" y="468" font-size="11.5" class="mu">yml 里的值 → 调整 Bean 的参数（如端口）</text>
+      <text x="758" y="296" font-size="15" font-weight="700" style="fill:#7aa7f0">④</text>
+    </g>
+
+    <!-- 运行期 -->
+    <g class="g-run">
+      <rect class="bx" x="830" y="302" width="150" height="62" rx="9" style="stroke:#7aa7f0"/>
+      <text x="905" y="330" text-anchor="middle" font-size="13">浏览器 / 前端</text><text class="mu" x="905" y="350" text-anchor="middle" font-size="11">发 HTTP 请求</text>
+      <line class="flowln" x1="830" y1="320" x2="782" y2="320" stroke="#6fd1a1" stroke-width="2" marker-end="url(#ma)"/>
+      <line class="flowln" x1="636" y1="320" x2="610" y2="320" stroke="#6fd1a1" stroke-width="2" marker-end="url(#ma)"/>
+      <path class="flowln" d="M520 302C520 230 390 230 390 148" fill="none" stroke="#6fd1a1" stroke-width="2" marker-end="url(#ma)"/>
+      <line class="flowln" x1="436" y1="124" x2="464" y2="124" stroke="#6fd1a1" stroke-width="2" marker-end="url(#ma)"/>
+      <line class="flowln" x1="606" y1="124" x2="634" y2="124" stroke="#6fd1a1" stroke-width="2" marker-end="url(#ma)"/>
+      <path d="M330 146V298" fill="none" stroke="#c792ea" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#mp)"/>
+      <text x="338" y="226" font-size="11.5" style="fill:#c792ea">返回值</text><text x="338" y="242" font-size="11.5" style="fill:#c792ea">→ JSON</text>
+      <line x1="782" y1="346" x2="828" y2="346" stroke="#c792ea" stroke-width="2" marker-end="url(#mp)"/>
+      <text x="805" y="384" text-anchor="middle" font-size="11.5" style="fill:#c792ea">JSON 响应</text>
+      <text x="545" y="240" font-size="12" style="fill:#6fd1a1">按路径找到方法</text>
+    </g>
+  </svg>
+  <p class="mute" style="text-align:center;font-size:13.5px;margin:6px 0 0">容器里其实还有上百个自动配置的 Bean（错误处理、字符编码……），平时不用管，图里只画了最关键的三个。</p>
+  </div></div>
+  <div class="g2">
+    <div class="box"><h4 class="tc">启动期 · 组装（只发生一次，约 1~2 秒）</h4>
+      <span class="tc">①</span> 扫描带注解的类，替你 new 出 Bean（User 没注解，不进容器）<br>
+      <span class="tp">②</span> 自动配置：classpath 上有 Web 相关 jar → 自动造 Tomcat 等 Bean<br>
+      <span class="ts">③</span> 注入：把 Bean 传进需要它的 Bean 的构造器（连线）<br>
+      <span class="td">④</span> Tomcat 开门，监听 8080 → 启动完成<br>
+      <span class="mute">对应第 <a class="tc" href="#s4">04</a>、<a class="tc" href="#s5">05</a>、<a class="tc" href="#s9">09</a> 节</span></div>
+    <div class="box"><h4 class="td">运行期 · 接请求（每个请求一次）</h4>Tomcat → DispatcherServlet → Controller → Service → Repository，原路返回，对象变 JSON。<br><span class="mute">对应第 <a class="tc" href="#s6">06</a>、<a class="tc" href="#s7">07</a>、<a class="tc" href="#s8">08</a> 节</span></div>
+  </div>
+  <div class="remember"><b>记住：</b>启动期把所有“干活的对象”都准备好，运行期只是<b>拿现成的对象调方法</b>。这就是为什么你的业务代码里看不到 <code>new UserService()</code>：new 发生在启动期，由容器完成。</div>
+</section>
+
+<!-- ============ 03 ============ -->
+<section id="s3">
+  <div class="eyebrow">03 · 贯穿全篇的例子</div>
+  <h2>最小但标准：一个“用户注册”接口</h2>
+  <p>后面所有的图、模拟器、代码都围绕这一个例子。它只有 8 个文件，但包含了标准 Spring Boot 项目的全部骨架。</p>
+  <table>
+    <tr><th>请求</th><th>作用</th><th>覆盖的知识点</th></tr>
+    <tr><td><code>GET /users</code></td><td>查询所有用户</td><td>最基本的查询；返回 <code>List</code> 自动变成 JSON 数组</td></tr>
+    <tr><td><code>GET /users/1</code></td><td>按 id 查询一个用户</td><td>路径参数 <code>@PathVariable</code></td></tr>
+    <tr><td><code>POST /users</code></td><td>注册新用户：名字不能为空、不能重名</td><td>请求体 <code>@RequestBody</code>；一条真正的业务规则</td></tr>
+  </table>
+  <div class="note">数据先存在内存里的 <code>Map</code> 中（相当于一个假数据库），<b>不用装 MySQL 就能跑</b>。第 09 节会看到：换成真数据库时只改 Repository 这一层，其余代码一行不动。这正是分层的意义。</div>
+
+  <h3>项目结构：点击文件查看代码和说明</h3>
+  <div class="g2 l">
+    <div class="card"><div class="hd"><i></i><i></i><i></i>demo/</div><div class="bd"><div class="ftree" id="ftree"></div></div></div>
+    <div class="card"><div class="hd"><i></i><i></i><i></i><span id="fv-title"></span></div><div class="bd"><div id="fv-desc"></div><pre id="fv-code"></pre></div></div>
+  </div>
+  <div class="remember"><b>注意 User 这个类：</b>容器只管<b>“干活的对象”</b>：Controller、Service、Repository 每种只要一个，整个程序共用。<code>User</code> 是<b>“数据对象”</b>：每个用户内容都不一样，每次请求都会有新的，所以它没有注解，照样用 <code>new</code> 创建（你自己 new，或 Jackson 解析 JSON 时 new）。“不用自己 new”说的是<b>不用 new 干活的对象</b>。</div>
+</section>
+
+<!-- ============ 04 ============ -->
+<section id="s4">
+  <div class="eyebrow">04 · 启动期</div>
+  <h2>按下运行后的 1.5 秒里，发生了什么？</h2>
+  <p>一切从启动类的 <code>main</code> 方法开始。启动类上只有一个注解，但它相当于同时打开了三个开关：</p>
+  <div class="g2">
+<pre class="blk"><span class="kw">package</span> com.example.demo;   <span class="cm">// ← 根包：扫描从这里开始</span>
+
+<span class="an">@SpringBootApplication</span>
+<span class="kw">public class</span> DemoApplication {
+    <span class="kw">public static void</span> main(String[] args) {
+        SpringApplication.run(DemoApplication.<span class="kw">class</span>, args);
+    }
+}</pre>
+    <table style="margin:10px 0 0">
+      <tr><th colspan="2"><code>@SpringBootApplication</code> = 三个注解合体</th></tr>
+      <tr><td><code>@SpringBootConfiguration</code></td><td>我自己也是一个配置类</td></tr>
+      <tr><td><code>@EnableAutoConfiguration</code></td><td>开启自动配置：根据 classpath 上的 jar 自动造 Bean（<a class="tc" href="#s9">09</a>）</td></tr>
+      <tr><td><code>@ComponentScan</code></td><td>开启组件扫描：从<b>我所在的包</b>开始往下找带注解的类（<a class="tc" href="#s5-2">05</a>）</td></tr>
+    </table>
+  </div>
+  <p style="margin-top:16px">点“下一步”，一步步看容器怎样被填满。右下角的控制台是这个项目<b>真实的启动日志</b>（以 <span class="tp">◆</span> 开头的行是讲解，真实日志里没有）。</p>
+  <div class="steps" id="bootSteps"></div>
+  <div class="g2">
+    <div>
+      <div class="small">磁盘上的类 · com.example.demo</div>
+      <div class="ptree" id="bootTree"></div>
+      <div class="ctn off" id="bootCtn"><div class="empty" id="bootEmpty">（容器还不存在）</div><div id="bootBeans"></div></div>
+    </div>
+    <div>
+      <div class="box" id="bootText" style="min-height:178px"></div>
+      <div class="bar"><button id="bootPrev">← 上一步</button><button class="p" id="bootNext">下一步 →</button></div>
+      <div class="log" id="bootLog" style="min-height:250px;max-height:330px"></div>
+    </div>
+  </div>
+  <div class="remember"><b>记住：</b>容器先收集“图纸”（哪些类要造成 Bean），再按依赖关系造对象：<b>被依赖的先造</b>（Repository → Service → Controller），所以你从来不用操心创建顺序。每个 Bean 默认只造<b>一个</b>（单例），整个程序共用这一个对象。</div>
+</section>
+
+<!-- ============ 05 ============ -->
+<section id="s5">
+  <div class="eyebrow">05 · IoC 与 DI</div>
+  <h2>为什么不自己 new？把“造对象”交给容器</h2>
+  <p>上一节看到容器替你造对象。但自己 <code>new</code> 明明更直观，为什么要多此一举？先看自己 new 会出什么问题。</p>
+
+  <h3 id="s5-1"><span class="k">5.1</span>自己 new 的问题：一个真实会踩的坑</h3>
+  <p>项目里多了一个后台管理用的 <code>AdminController</code>，它也需要 <code>UserService</code>。切换两种写法，然后依次点 ① ②：</p>
+  <div class="bar">
+    <button id="nw-mode-new" class="on">写法 A：各自 new</button>
+    <button id="nw-mode-ioc">写法 B：交给容器</button>
+    <span style="width:14px"></span>
+    <button id="nw-a1">① 用 UserController 注册“王五”</button>
+    <button id="nw-a2">② 用 AdminController 查询全部</button>
+    <button id="nw-reset">重置</button>
+  </div>
+  <div class="g2" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)">
+    <div class="card"><div class="bd">
+    <svg id="nwSvg" viewBox="0 0 760 250">
+      <defs><marker id="ng" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8d9a93"/></marker></defs>
+      <g id="nw-new" class="fade vis">
+        <rect class="bx c" x="20" y="30" width="160" height="56" rx="9"/><text class="m" x="100" y="54" text-anchor="middle" font-size="13">UserController</text><text x="100" y="74" text-anchor="middle" font-size="11" style="fill:#f07a7a">自己 new 一套</text>
+        <line x1="180" y1="58" x2="228" y2="58" stroke="#8d9a93" stroke-width="1.6" marker-end="url(#ng)"/>
+        <rect class="bx s" x="230" y="30" width="150" height="56" rx="9"/><text class="m" x="305" y="54" text-anchor="middle" font-size="13">UserService #1</text><text class="mu" x="305" y="74" text-anchor="middle" font-size="11">new 出来的</text>
+        <line x1="380" y1="58" x2="428" y2="58" stroke="#8d9a93" stroke-width="1.6" marker-end="url(#ng)"/>
+        <rect class="bx d" x="430" y="22" width="310" height="72" rx="9"/><text class="m" x="445" y="44" font-size="12">InMemoryUserRepository #1 的 Map</text><text class="m" id="r1t" x="445" y="76" font-size="14"></text>
+        <rect class="bx c" x="20" y="150" width="160" height="56" rx="9"/><text class="m" x="100" y="174" text-anchor="middle" font-size="13">AdminController</text><text x="100" y="194" text-anchor="middle" font-size="11" style="fill:#f07a7a">也自己 new 一套</text>
+        <line x1="180" y1="178" x2="228" y2="178" stroke="#8d9a93" stroke-width="1.6" marker-end="url(#ng)"/>
+        <rect class="bx s" x="230" y="150" width="150" height="56" rx="9"/><text class="m" x="305" y="174" text-anchor="middle" font-size="13">UserService #2</text><text class="mu" x="305" y="194" text-anchor="middle" font-size="11">又 new 了一个</text>
+        <line x1="380" y1="178" x2="428" y2="178" stroke="#8d9a93" stroke-width="1.6" marker-end="url(#ng)"/>
+        <rect class="bx d" x="430" y="142" width="310" height="72" rx="9"/><text class="m" x="445" y="164" font-size="12">InMemoryUserRepository #2 的 Map</text><text class="m" id="r2t" x="445" y="196" font-size="14"></text>
+      </g>
+      <g id="nw-ioc" class="fade">
+        <rect class="cont" x="6" y="6" width="748" height="238" rx="14"/>
+        <text class="m" x="20" y="22" font-size="11.5" style="fill:#6fd1a1">SPRING 容器</text>
+        <rect class="bx c" x="20" y="34" width="160" height="56" rx="9"/><text class="m" x="100" y="58" text-anchor="middle" font-size="13">userController</text><text class="mu" x="100" y="78" text-anchor="middle" font-size="11">构造器要 UserService</text>
+        <rect class="bx c" x="20" y="160" width="160" height="56" rx="9"/><text class="m" x="100" y="184" text-anchor="middle" font-size="13">adminController</text><text class="mu" x="100" y="204" text-anchor="middle" font-size="11">构造器要 UserService</text>
+        <line x1="180" y1="62" x2="248" y2="112" stroke="#6fd1a1" stroke-width="1.6" marker-end="url(#ng)"/>
+        <line x1="180" y1="188" x2="248" y2="138" stroke="#6fd1a1" stroke-width="1.6" marker-end="url(#ng)"/>
+        <rect class="bx s" x="250" y="97" width="150" height="56" rx="9"/><text class="m" x="325" y="121" text-anchor="middle" font-size="13">userService</text><text class="mu" x="325" y="141" text-anchor="middle" font-size="11">只有这一个</text>
+        <line x1="400" y1="125" x2="448" y2="125" stroke="#6fd1a1" stroke-width="1.6" marker-end="url(#ng)"/>
+        <rect class="bx d" x="450" y="89" width="290" height="72" rx="9"/><text class="m" x="465" y="111" font-size="12">inMemoryUserRepository 的 Map</text><text class="m" id="rt" x="465" y="143" font-size="14"></text>
+      </g>
+    </svg>
+    </div></div>
+    <div>
+<pre class="blk" id="nwCode"></pre>
+      <div class="res" id="nwRes" style="display:none"></div>
+    </div>
+  </div>
+  <p>这只是第一个问题。自己 new 一共有三个麻烦，容器全解决了：</p>
+  <table>
+    <tr><th>自己 new 的麻烦</th><th>交给容器后</th></tr>
+    <tr><td>① <b>状态不共享</b>：每处 new 都是新对象，像上面那样各存各的数据</td><td>每个 Bean 默认只有一个（单例），所有人拿到的是同一个</td></tr>
+    <tr><td>② <b>换实现要改一堆地方</b>：从内存换成 MySQL，要把所有 <code>new InMemoryUserRepository()</code> 都找出来改掉</td><td>使用方只依赖接口 <code>UserRepository</code>；换实现只需换掉 Repository 那个类</td></tr>
+    <tr><td>③ <b>要自己记创建顺序</b>：先 new Repository，再 new Service，再 new Controller……项目大了有几百个类</td><td>容器根据构造器参数自己算出顺序（上一节看到的 Repository → Service → Controller）</td></tr>
+  </table>
+  <div class="remember"><b>三个名词，一次说清：</b><br>
+    <b class="tc">IoC 控制反转</b>：“创建哪个对象、什么时候创建、用哪个实现”的控制权，从你的代码<b>反转</b>给了容器。它是一种思想。<br>
+    <b class="ts">DI 依赖注入</b>：容器把一个 Bean 需要的其他 Bean <b>递给它</b>（本教程通过构造器参数）。它是实现 IoC 的具体手段。<br>
+    <b class="td">Bean</b>：被容器创建和管理的对象。</div>
+
+  <h3 id="s5-2"><span class="k">5.2</span>怎么让一个类变成 Bean：贴标签 + 在扫描范围内</h3>
+  <table>
+    <tr><th>注解</th><th>贴在哪</th><th>说明</th></tr>
+    <tr><td><code>@RestController</code></td><td><span class="tag c">Controller</span></td><td>= <code>@Controller</code> + <code>@ResponseBody</code>：既声明 Bean，又让方法返回值直接写成 JSON</td></tr>
+    <tr><td><code>@Service</code></td><td><span class="tag s">Service</span></td><td>业务逻辑层</td></tr>
+    <tr><td><code>@Repository</code></td><td><span class="tag d">Repository</span></td><td>数据访问层（旧教程里叫 Dao，现在 Spring 官方统一叫 Repository）</td></tr>
+    <tr><td><code>@Component</code></td><td><span class="tag g">其他</span></td><td>不属于三层的通用组件，如工具类。上面三个本质上都是 <code>@Component</code>，起不同的名字是为了<b>让人一眼看出是哪一层</b></td></tr>
+    <tr><td><code>@Configuration</code> + <code>@Bean</code></td><td><span class="tag p">第三方类</span></td><td>别人写的类（在 jar 包里）没法贴注解，就在配置类里写个方法 <code>return new Xxx()</code>，方法上加 <code>@Bean</code>。入门阶段知道即可</td></tr>
+  </table>
+  <p class="mute">Bean 的名字默认是<b>类名首字母小写</b>：<code>UserService</code> → <code>userService</code>，<code>InMemoryUserRepository</code> → <code>inMemoryUserRepository</code>。</p>
+  <p>贴了标签还不够，类还必须<b>在扫描范围内</b>。扫描范围 = 启动类所在的包及其所有子包。试试把启动类放到不同的包里：</p>
+  <div class="bar" id="scanBtns">
+    <button data-p="com.example.demo" class="on">放在 com.example.demo（标准）</button>
+    <button data-p="com.example.demo.controller">放进 controller 包里</button>
+    <button data-p="com.example">放到上一级 com.example</button>
+  </div>
+  <div class="g2">
+    <div class="ptree" id="scanTree"></div>
+    <div id="scanRes"></div>
+  </div>
+  <div class="remember"><b>规则：</b>一个类要成为 Bean，必须同时满足 ① 类上有 <code>@Component</code> 系列注解，② 位于启动类所在包或其子包中。所以<b>启动类永远放在根包，其他代码都放进它的子包</b>。用 Spring Initializr 生成的项目默认就是这样。</div>
+
+  <h3 id="s5-3"><span class="k">5.3</span>注入：容器按“类型”找 Bean</h3>
+  <p>造 <code>UserService</code> 时，容器怎么知道构造器参数 <code>UserRepository</code> 该给谁？<b>按类型找</b>：在所有 Bean 里找“是 <code>UserRepository</code> 类型的”，也就是实现了这个接口的类。所以 Service 只需要说“我要一个能存取用户的东西”，不关心具体是哪个类。找的结果有三种可能：</p>
+  <div class="bar" id="diBtns">
+    <button data-c="0">找到 0 个</button>
+    <button data-c="1" class="on">找到 1 个（正常）</button>
+    <button data-c="2">找到 2 个</button>
+    <button data-c="primary">2 个 + @Primary</button>
+    <button data-c="qualifier">2 个 + @Qualifier</button>
+  </div>
+  <div class="g2">
+    <pre class="blk" id="diCode" style="margin:0"></pre>
+    <div>
+      <div class="small">Bean 池里类型是 UserRepository 的</div>
+      <div id="diPool" style="min-height:40px"></div>
+      <div class="res" id="diRes"></div>
+    </div>
+  </div>
+  <p class="mute">实际项目里最常见的情况是“找到 1 个”：同一时间只让一个实现成为 Bean。<code>@Primary</code>（谁是默认首选）和 <code>@Qualifier("名字")</code>（在使用处点名要哪个）用在确实需要多个实现同时存在的时候。旧笔记里的 <code>@Resource(name="...")</code> 是 Java 标准注解，效果和点名类似。</p>
+
+  <h3 id="s5-4"><span class="k">5.4</span>构造器注入 vs <code>@Autowired</code> 字段注入</h3>
+  <p>你的旧笔记里用的是在字段上写 <code>@Autowired</code>。它和本教程的构造器写法<b>做的是同一件事</b>，只是“递对象”的方式不同：</p>
+  <div class="g2">
+    <div class="card"><div class="hd"><span class="tag c">推荐</span>构造器注入（本教程写法）</div><div class="bd">
+<pre><span class="an">@Service</span>
+<span class="kw">public class</span> UserService {
+    <span class="kw">private final</span> UserRepository userRepository;
+
+<span class="hl">    <span class="kw">public</span> UserService(UserRepository userRepository) {</span>
+<span class="hl">        <span class="kw">this</span>.userRepository = userRepository;</span>
+<span class="hl">    }</span>
+}</pre></div></div>
+    <div class="card"><div class="hd"><span class="tag g">常见</span>字段注入（旧笔记写法）</div><div class="bd">
+<pre><span class="an">@Service</span>
+<span class="kw">public class</span> UserService {
+<span class="hs">    <span class="an">@Autowired</span></span>
+<span class="hs">    <span class="kw">private</span> UserRepository userRepository;</span>
+}</pre></div></div>
+  </div>
+  <table>
+    <tr><th></th><th>构造器注入</th><th>@Autowired 字段注入</th></tr>
+    <tr><td>依赖一眼可见</td><td class="tc">✔ 全在构造器参数里</td><td>散落在各个字段上</td></tr>
+    <tr><td>字段可以是 <code>final</code>，保证不为 null、不会被改</td><td class="tc">✔</td><td class="tr">✘</td></tr>
+    <tr><td>不靠 Spring 也能用（写测试时可以直接 <code>new UserService(假仓库)</code>）</td><td class="tc">✔</td><td class="tr">✘</td></tr>
+    <tr><td>Spring 官方态度</td><td class="tc">推荐</td><td>不推荐，但老项目和教程里很常见</td></tr>
+  </table>
+  <div class="note">类只有<b>一个</b>构造器时，<code>@Autowired</code> 可以省略，Spring 会自动用它注入。很多项目还会用 Lombok 的 <code>@RequiredArgsConstructor</code> 自动生成这个构造器，看到了要认得：它只是帮你少写构造器代码。</div>
+</section>
+
+<!-- ============ 06 ============ -->
+<section id="s6">
+  <div class="eyebrow">06 · 三层架构</div>
+  <h2>为什么偏偏是这三层？按“变化的原因”来拆</h2>
+  <p>分层不是为了好看，目的是：<b>一种需求变化，只改一个地方</b>。一个后端接口天然涉及三类完全不同的事：HTTP 收发、业务规则、数据存取。它们变化的原因各不相同，所以拆成三层。</p>
+
+  <h3 id="s6-1"><span class="k">6.1</span>每层只回答一个问题（点击左边）</h3>
+  <div class="g2 l">
+    <div id="lyStack">
+      <div class="small">请求从上往下走</div>
+      <div class="layer on" data-k="c"><span class="n">01</span><span class="t tc">Controller</span><span class="z">HTTP 的事</span></div>
+      <div class="conn"></div>
+      <div class="layer" data-k="s"><span class="n">02</span><span class="t ts">Service</span><span class="z">业务规则</span></div>
+      <div class="conn"></div>
+      <div class="layer" data-k="d"><span class="n">03</span><span class="t td">Repository</span><span class="z">数据存取</span></div>
+      <div style="height:14px"></div>
+      <div class="layer" data-k="e" style="border-style:dashed"><span class="n">··</span><span class="t" style="font-size:17px">Entity（User）</span><span class="z">层间传递的数据</span></div>
+    </div>
+    <div class="card"><div class="hd"><i></i><i></i><i></i><span id="ly-title"></span></div><div class="bd" id="ly-body"></div></div>
+  </div>
+
+  <h3 id="s6-2"><span class="k">6.2</span>需求变了，改哪层？</h3>
+  <p>点一个需求变化，看哪一层需要改（红色）。注意：大多数变化都只落在一层上。</p>
+  <div class="bar" id="chgBtns"></div>
+  <div class="g2 l">
+    <div id="chgLayers">
+      <div class="layer" data-k="c" data-x="c"><span class="t tc" style="font-size:17px">Controller</span><span class="z"></span></div>
+      <div class="conn"></div>
+      <div class="layer" data-k="s" data-x="s"><span class="t ts" style="font-size:17px">Service</span><span class="z"></span></div>
+      <div class="conn"></div>
+      <div class="layer" data-k="d" data-x="d"><span class="t td" style="font-size:17px">Repository</span><span class="z"></span></div>
+      <div style="height:12px"></div>
+      <div class="layer" data-k="e" data-x="e" style="border-style:dashed"><span class="t" style="font-size:17px">Entity（User）</span><span class="z"></span></div>
+    </div>
+    <div class="box" id="chgText"><span class="mute">← 先点上面的一个需求</span></div>
+  </div>
+
+  <h3>对比：如果三件事全写在一个 Controller 里</h3>
+  <p>同样是“注册用户”，不分层的写法是这样的。三种颜色分别代表 <span class="tc">HTTP 的事</span>、<span class="ts">业务规则</span>、<span class="td">数据存取</span>：</p>
+<pre class="blk"><span class="an">@RestController</span>
+<span class="kw">public class</span> UserController {
+<span class="hd2">    <span class="kw">private final</span> Map&lt;Long, User&gt; store = <span class="kw">new</span> ConcurrentHashMap&lt;&gt;();</span>
+<span class="hd2">    <span class="kw">private final</span> AtomicLong nextId = <span class="kw">new</span> AtomicLong(1);</span>
+
+<span class="hl">    <span class="an">@PostMapping</span>(<span class="st">"/users"</span>)</span>
+<span class="hl">    <span class="kw">public</span> User register(<span class="an">@RequestBody</span> User user) {</span>
+<span class="hs">        <span class="kw">if</span> (user.name() == <span class="kw">null</span> || user.name().isBlank()) {</span>
+<span class="hs">            <span class="kw">throw new</span> IllegalArgumentException(<span class="st">"用户名不能为空"</span>);</span>
+<span class="hs">        }</span>
+<span class="hd2">        <span class="kw">for</span> (User u : store.values()) {</span>
+<span class="hs">            <span class="kw">if</span> (u.name().equals(user.name())) <span class="kw">throw new</span> IllegalArgumentException(<span class="st">"用户名已存在"</span>);</span>
+<span class="hd2">        }</span>
+<span class="hd2">        User saved = <span class="kw">new</span> User(nextId.getAndIncrement(), user.name(), user.age());</span>
+<span class="hd2">        store.put(saved.id(), saved);</span>
+<span class="hl">        <span class="kw">return</span> saved;</span>
+<span class="hl">    }</span>
+}</pre>
+  <p>能跑，但三种颜色交错在一个方法里：改 URL、加规则、换数据库，<b>都要动这同一个方法</b>；后台管理想复用“不能重名”的规则，只能复制粘贴。分层就是把三种颜色各自归到一个类里：<span class="tc">绿色</span>进 Controller，<span class="ts">黄色</span>进 Service，<span class="td">蓝色</span>进 Repository。回到第 03 节看看分层后的代码，每个类都只剩一种颜色。</p>
+
+  <h3 id="s6-3"><span class="k">6.3</span>依赖方向：只能一层层往下</h3>
+  <div class="g2">
+    <div class="card"><div class="bd">
+    <svg viewBox="0 0 460 270">
+      <defs>
+        <marker id="da" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#6fd1a1"/></marker>
+        <marker id="dr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f07a7a"/></marker>
+      </defs>
+      <rect class="bx c" x="130" y="16" width="200" height="46" rx="9"/><text class="m" x="230" y="45" text-anchor="middle" font-size="15">Controller</text>
+      <rect class="bx s" x="130" y="112" width="200" height="46" rx="9"/><text class="m" x="230" y="141" text-anchor="middle" font-size="15">Service</text>
+      <rect class="bx d" x="130" y="208" width="200" height="46" rx="9"/><text class="m" x="230" y="237" text-anchor="middle" font-size="15">Repository</text>
+      <line x1="230" y1="62" x2="230" y2="110" stroke="#6fd1a1" stroke-width="2" marker-end="url(#da)"/><text x="240" y="92" font-size="14" style="fill:#6fd1a1">✔</text>
+      <line x1="230" y1="158" x2="230" y2="206" stroke="#6fd1a1" stroke-width="2" marker-end="url(#da)"/><text x="240" y="188" font-size="14" style="fill:#6fd1a1">✔</text>
+      <path d="M330 39C420 39 420 231 332 231" fill="none" stroke="#f07a7a" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#dr)"/>
+      <text x="400" y="132" font-size="13" style="fill:#f07a7a">✘ 跳层</text>
+      <path d="M130 231C50 231 50 135 128 135" fill="none" stroke="#f07a7a" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#dr)"/>
+      <text x="14" y="190" font-size="13" style="fill:#f07a7a">✘ 反向</text>
+    </svg>
+    </div></div>
+    <ul class="dl">
+      <li class="y"><b>Controller → Service → Repository</b>，单向往下，每层只认识它的下一层。</li>
+      <li class="n"><b>跳层</b>：Controller 直接调 Repository 存数据，就绕过了 Service 里“不能重名”的规则。</li>
+      <li class="n"><b>反向</b>：Repository 调 Service，两边互相依赖，容器造对象时谁先谁后都不行，启动会报循环依赖。</li>
+      <li class="n"><b>HTTP 漏进 Service</b>：Service 里出现请求对象、状态码，它就没法被别的入口（定时任务、后台管理）复用了。</li>
+    </ul>
+  </div>
+  <div class="note"><b>为什么 Repository 是接口 + 实现类，Service 却只是一个类？</b> 数据存在哪是最可能变的（内存 → MySQL → 加 Redis），所以用接口 <code>UserRepository</code> 把“要什么”和“怎么做”隔开。Service 一般只有一种实现，直接写类最简单。很多国内项目习惯写 <code>UserService</code> 接口 + <code>UserServiceImpl</code> 实现类，也是对的，只是多一层；看到了不要慌，用法完全一样。</div>
+</section>
+
+<!-- ============ 07 ============ -->
+<section id="s7">
+  <div class="eyebrow">07 · 运行期</div>
+  <h2>一个请求的旅程：进去、穿过三层、变成 JSON 回来</h2>
+  <p>启动完成后，程序就在等请求。图里两个紫色节点是框架的：<b class="tp">Tomcat</b> 负责收发 HTTP；<b class="tp">DispatcherServlet</b> 是 Spring MVC 的“前台”，启动时把所有 <code>@GetMapping</code> / <code>@PostMapping</code> 收集成一张<b>路由表</b>（请求方法 + 路径 → 哪个 Bean 的哪个方法），请求来了查表转交。选一个请求发出去：</p>
+  <div class="bar" id="reqBtns">
+    <button data-r="list">GET /users</button>
+    <button data-r="one">GET /users/1</button>
+    <button data-r="add">POST /users 王五</button>
+    <button data-r="dup">POST /users 张三（重名）</button>
+    <button data-r="blank">POST /users 名字为空</button>
+    <button data-r="miss">GET /users/99</button>
+    <button data-r="nf">GET /hello</button>
+    <button data-r="reset">↺ 重置数据</button>
+  </div>
+  <div class="flow">
+    <div class="node" id="rn0">客户端<small>浏览器 / curl</small></div><div class="arr" id="ra1">→</div>
+    <div class="node k-p" id="rn1">Tomcat<small>收发 HTTP</small></div><div class="arr" id="ra2">→</div>
+    <div class="node k-p" id="rn2">Dispatcher<small>查路由表</small></div><div class="arr" id="ra3">→</div>
+    <div class="node k-c" id="rn3">UserController<small>HTTP ⇄ Java</small></div><div class="arr" id="ra4">→</div>
+    <div class="node k-s" id="rn4">UserService<small>业务规则</small></div><div class="arr" id="ra5">→</div>
+    <div class="node k-d" id="rn5">UserRepository<small>inMemory 实现</small></div>
+  </div>
+  <div class="g2 l">
+    <div>
+      <div class="small">Repository 里的 Map（假数据库）</div>
+      <table class="store" id="storeTbl"></table>
+      <div class="small" style="margin-top:16px">HTTP 响应</div>
+      <pre class="blk" id="respBox" style="white-space:pre-wrap;min-height:60px">（还没有发请求）</pre>
+    </div>
+    <div class="log" id="reqLog" style="min-height:380px;max-height:460px"><span class="info">← 点上面的按钮发一个请求。提示：先注册“王五”，再注册一次试试。</span></div>
+  </div>
+  <div class="remember"><b>记住：</b>整个过程中，没有任何代码 new 过 Controller、Service 或 Repository，用的全是启动期造好的那一个 Bean；唯一被 new 的是 <code>User</code> 这个数据对象。<br><span class="mute">推论：一个 Bean 会被所有请求<b>同时</b>使用，所以不要在 Service 的普通字段里存“当前请求”的数据（比如当前登录用户），否则多个请求会互相覆盖。这也是示例的 Repository 用 <code>ConcurrentHashMap</code> 这种线程安全集合的原因。</span></div>
+</section>
+
+<!-- ============ 08 ============ -->
+<section id="s8">
+  <div class="eyebrow">08 · Controller 怎么写</div>
+  <h2>Controller 解剖：每个注解在干什么</h2>
+  <p>Controller 是你和 HTTP 打交道的唯一地方，注解也最多。把鼠标移到（或点击）下面代码的每一块上：</p>
+  <div class="anat">
+<pre class="blk"><span class="seg" data-k="rc"><span class="an">@RestController</span></span><span class="seg" data-k="rm"><span class="an">@RequestMapping</span>(<span class="st">"/users"</span>)</span><span class="seg0"><span class="kw">public class</span> UserController {</span>
+<span class="seg" data-k="ctor">    <span class="kw">private final</span> UserService userService;
+
+    <span class="kw">public</span> UserController(UserService userService) {
+        <span class="kw">this</span>.userService = userService;
+    }</span>
+<span class="seg" data-k="list">    <span class="an">@GetMapping</span>
+    <span class="kw">public</span> List&lt;User&gt; list() {
+        <span class="kw">return</span> userService.list();
+    }</span>
+<span class="seg" data-k="one">    <span class="an">@GetMapping</span>(<span class="st">"/{id}"</span>)
+    <span class="kw">public</span> User getById(<span class="an">@PathVariable</span> Long id) {
+        <span class="kw">return</span> userService.getById(id);
+    }</span>
+<span class="seg" data-k="add">    <span class="an">@PostMapping</span>
+    <span class="kw">public</span> User register(<span class="an">@RequestBody</span> User user) {
+        <span class="kw">return</span> userService.register(user);
+    }</span><span class="seg0">}</span></pre>
+    <div class="box anat-panel" id="anatPanel"><h4>指向代码的任意一块</h4><p class="mute">一共 6 块。你会发现 Controller 的每个方法都很“薄”：取参数 → 调 Service → 返回结果。业务都在 Service 里。</p></div>
+  </div>
+
+  <h3>参数从哪来：三种最常用的接收方式</h3>
+  <table>
+    <tr><th>请求长这样</th><th>值在哪</th><th>用什么接</th><th>写法</th></tr>
+    <tr><td><code>GET /users/1</code></td><td>路径里</td><td><code>@PathVariable</code></td><td><code>getById(@PathVariable Long id)</code></td></tr>
+    <tr><td><code>GET /users/search?name=张三</code></td><td>问号后面（查询参数）</td><td><code>@RequestParam</code><br><span class="mute">参数名一致时可省略</span></td><td><code>search(@RequestParam String name)</code></td></tr>
+    <tr><td><code>POST /users</code><br>请求体 <code>{"name":"王五","age":22}</code></td><td>请求体（JSON）</td><td><code>@RequestBody</code></td><td><code>register(@RequestBody User user)</code></td></tr>
+  </table>
+
+  <h3>增删改查用哪个注解：同一个路径，用 HTTP 方法区分动作</h3>
+  <table>
+    <tr><th>操作</th><th>注解</th><th>例子</th></tr>
+    <tr><td>查</td><td><code>@GetMapping</code></td><td><code>GET /users</code>、<code>GET /users/1</code></td></tr>
+    <tr><td>增</td><td><code>@PostMapping</code></td><td><code>POST /users</code></td></tr>
+    <tr><td>改</td><td><code>@PutMapping</code></td><td><code>PUT /users/1</code></td></tr>
+    <tr><td>删</td><td><code>@DeleteMapping</code></td><td><code>DELETE /users/1</code></td></tr>
+  </table>
+  <p class="mute">这种“路径表示资源、HTTP 方法表示动作”的约定叫 RESTful 风格。浏览器地址栏只能发 GET，测试 POST 要用 curl 或接口工具（第 10 节）。旧笔记里的 <code>@RequestMapping</code> 不限定方法，所有方法都接，现在一般只放在类上当路径前缀。</p>
+</section>
+
+<!-- ============ 09 ============ -->
+<section id="s9">
+  <div class="eyebrow">09 · starter · 自动配置 · application.yml</div>
+  <h2>为什么加一行依赖，就“自动有了”Tomcat 和 JSON？</h2>
+  <p>这是 Spring Boot 区别于 Spring 的核心。三个概念环环相扣：</p>
+  <div class="g3">
+    <div class="box"><div class="big">📦</div><h4 class="tp">starter = 依赖套餐</h4>pom 里写一个 starter，Maven 通过<b>依赖传递</b>带来一整组 jar（就是 Maven 教程里的依赖树）。<code>starter-webmvc</code> → Spring MVC + Tomcat + Jackson。</div>
+    <div class="box"><div class="big">🤖</div><h4 class="tc">自动配置 = 看菜做饭</h4>启动时检查 classpath：“有 Tomcat 的类，而且你没自己配 → 我造一个默认的 Tomcat Bean”。条件不满足就不配。</div>
+    <div class="box"><div class="big">🎛️</div><h4 class="ts">application.yml = 调旋钮</h4>自动配置用的都是默认值（端口 8080……）。想改，就在 yml 里写对应的键，不用写一行 Java 代码。</div>
+  </div>
+  <p style="margin-top:16px">勾选不同的 starter，看启动时容器里会多出什么，yml 里又需要写什么：</p>
+  <div class="g2 l">
+    <div class="starters">
+      <label><input type="checkbox" data-st="web" checked>spring-boot-starter-webmvc<small>Web 开发（本教程用的）</small></label>
+      <label><input type="checkbox" data-st="db">mybatis-spring-boot-starter + mysql-connector-j<small>用 MyBatis 操作 MySQL（第三方 starter）</small></label>
+      <label><input type="checkbox" data-st="val">spring-boot-starter-validation<small>参数校验：@NotBlank、@Min……</small></label>
+      <label><input type="checkbox" data-st="redis">spring-boot-starter-data-redis<small>操作 Redis 缓存</small></label>
+      <label style="border-style:dashed"><input type="checkbox" id="dbCfg">application.yml 里写好了数据库地址<small>只对 MyBatis 那一项有意义</small></label>
+    </div>
+    <div>
+      <div class="small">启动后容器里多出的 Bean（自动配置）</div>
+      <div id="acBeans"></div>
+      <div class="small" style="margin-top:12px">application.yml</div>
+      <pre class="blk" id="acYml" style="margin:0"></pre>
+      <div class="res" id="acRes"></div>
+    </div>
+  </div>
+  <p class="mute">命名规律：官方 starter 叫 <code>spring-boot-starter-xxx</code>，版本由 parent 管理，不用写；第三方 starter 叫 <code>xxx-spring-boot-starter</code>，需要自己写 <code>&lt;version&gt;</code>。Spring Boot 3.x 的老项目里，Web starter 叫 <code>spring-boot-starter-web</code>，作用相同。</p>
+
+  <h3>回到分层：换成真数据库，改动只在 Repository</h3>
+  <p>第 03 节说过，换数据库只改一层。以 MyBatis 为例，改动清单是这样的：</p>
+  <div class="g2">
+    <table style="margin:0">
+      <tr><th>文件</th><th>改动</th></tr>
+      <tr><td><code>pom.xml</code></td><td>加 MyBatis starter 和 MySQL 驱动</td></tr>
+      <tr><td><code>application.yml</code></td><td>加 <code>spring.datasource.url / username / password</code></td></tr>
+      <tr><td><span class="tag d">UserRepository</span></td><td>接口上加 <code>@Mapper</code>，每个方法上写 SQL</td></tr>
+      <tr><td><span class="tag d">InMemoryUserRepository</span></td><td>删掉</td></tr>
+      <tr><td><span class="tag s">UserService</span></td><td class="tc"><b>0 行改动</b></td></tr>
+      <tr><td><span class="tag c">UserController</span></td><td class="tc"><b>0 行改动</b></td></tr>
+    </table>
+<pre class="blk" style="margin:0"><span class="cm">// 示意：学 MyBatis 时再细看</span>
+<span class="an">@Mapper</span>
+<span class="kw">public interface</span> UserRepository {
+    <span class="an">@Select</span>(<span class="st">"select id, name, age from user"</span>)
+    List&lt;User&gt; findAll();
+
+    <span class="an">@Select</span>(<span class="st">"select id, name, age from user where id = #{id}"</span>)
+    User findById(Long id);
+
+    <span class="cm">// existsByName、save 同理……</span>
+}</pre>
+  </div>
+  <p class="mute">MyBatis 的 <code>@Mapper</code> 接口不需要你写实现类，框架在启动时自动生成实现对象放进容器。MyBatis 项目里这一层习惯叫 <b>Mapper</b>（<code>UserMapper</code>），它就是 Repository 层，只是名字不同。</p>
+</section>
+
+<!-- ============ 10 ============ -->
+<section id="s10">
+  <div class="eyebrow">10 · 动手</div>
+  <h2>从零搭建：不靠模板，自己搭出这个项目</h2>
+  <p>现在你知道每个文件为什么存在了。按下面的顺序走一遍，以后任何 Spring Boot 项目都是这个骨架。</p>
+  <div class="stepl">
+    <div class="step"><b>生成项目骨架（二选一）</b><br>
+      <b class="tc">方式 A · 用 Spring Initializr：</b>打开 <code>https://start.spring.io</code>（IDEA 里 New Project → Spring Boot 就是这个网站的界面）。选：Project <code>Maven</code> · Language <code>Java</code> · Spring Boot 选最新的正式版（不带 SNAPSHOT / M / RC 的）· Group <code>com.example</code> · Artifact <code>demo</code> · Packaging <code>Jar</code> · Java <code>21</code> · Dependencies 搜索 <code>Spring Web</code> 添加。点 Generate 下载 zip，解压后用 IDEA 打开。<br>
+      <b class="tp">方式 B · 手写 pom：</b>新建一个普通 Maven 项目，把 pom.xml 改成下面这样。对照 Maven 教程，关键只有 4 处（高亮）：
+<pre class="blk"><span class="hl">    <span class="tg">&lt;parent&gt;</span>                                  <span class="cm">&lt;!-- ① 继承 Boot 父 pom：统一管理几百个依赖的版本 --&gt;</span></span>
+<span class="hl">        <span class="tg">&lt;groupId&gt;</span>org.springframework.boot<span class="tg">&lt;/groupId&gt;</span></span>
+<span class="hl">        <span class="tg">&lt;artifactId&gt;</span>spring-boot-starter-parent<span class="tg">&lt;/artifactId&gt;</span></span>
+<span class="hl">        <span class="tg">&lt;version&gt;</span>4.1.2<span class="tg">&lt;/version&gt;</span></span>
+<span class="hl">    <span class="tg">&lt;/parent&gt;</span></span>
+    <span class="tg">&lt;groupId&gt;</span>com.example<span class="tg">&lt;/groupId&gt;</span>
+    <span class="tg">&lt;artifactId&gt;</span>demo<span class="tg">&lt;/artifactId&gt;</span>
+    <span class="tg">&lt;version&gt;</span>0.0.1-SNAPSHOT<span class="tg">&lt;/version&gt;</span>
+<span class="hs">    <span class="tg">&lt;properties&gt;</span><span class="tg">&lt;java.version&gt;</span>21<span class="tg">&lt;/java.version&gt;</span><span class="tg">&lt;/properties&gt;</span>   <span class="cm">&lt;!-- ② JDK 版本 --&gt;</span></span>
+    <span class="tg">&lt;dependencies&gt;</span>
+<span class="hd2">        <span class="tg">&lt;dependency&gt;</span>                          <span class="cm">&lt;!-- ③ Web starter，不写版本 --&gt;</span></span>
+<span class="hd2">            <span class="tg">&lt;groupId&gt;</span>org.springframework.boot<span class="tg">&lt;/groupId&gt;</span></span>
+<span class="hd2">            <span class="tg">&lt;artifactId&gt;</span>spring-boot-starter-webmvc<span class="tg">&lt;/artifactId&gt;</span></span>
+<span class="hd2">        <span class="tg">&lt;/dependency&gt;</span></span>
+        <span class="cm">&lt;!-- 测试 starter（scope=test）见下方完整代码 --&gt;</span>
+    <span class="tg">&lt;/dependencies&gt;</span>
+<span class="hl">    <span class="tg">&lt;build&gt;</span><span class="tg">&lt;plugins&gt;</span><span class="tg">&lt;plugin&gt;</span>                <span class="cm">&lt;!-- ④ 打成可 java -jar 运行的 jar --&gt;</span></span>
+<span class="hl">        <span class="tg">&lt;groupId&gt;</span>org.springframework.boot<span class="tg">&lt;/groupId&gt;</span></span>
+<span class="hl">        <span class="tg">&lt;artifactId&gt;</span>spring-boot-maven-plugin<span class="tg">&lt;/artifactId&gt;</span></span>
+<span class="hl">    <span class="tg">&lt;/plugin&gt;</span><span class="tg">&lt;/plugins&gt;</span><span class="tg">&lt;/build&gt;</span></span></pre>
+      <span class="mute">Initializr 现在默认给的是 4.2.x，本教程用的是你本地仓库已有的 4.1.2，写法完全一样。</span>
+    </div>
+    <div class="step"><b>写启动类，放在根包</b><br>包 <code>com.example.demo</code> 下的 <code>DemoApplication</code>（Initializr 已经生成好了）。记住第 05 节的规则：它所在的包就是扫描起点。</div>
+    <div class="step"><b>在根包下建 4 个子包</b><br><code>controller</code> · <code>service</code> · <code>repository</code> · <code>entity</code>。包名就是分层：看包名就知道一个类属于哪层。</div>
+    <div class="step"><b>从下往上写代码</b><br><span class="tag g">User</span> → <span class="tag d">UserRepository</span> → <span class="tag d">InMemoryUserRepository</span> → <span class="tag s">UserService</span> → <span class="tag c">UserController</span><br>上层依赖下层，先写被依赖的，这样每写完一个类都能编译通过。完整代码在本节末尾。</div>
+    <div class="step"><b>（可选）写 application.yml</b><br>放在 <code>src/main/resources</code>。Initializr 生成的是 <code>application.properties</code>，两种格式任选一种：<code>server.port=8080</code> 和 yml 的缩进写法等价，yml 层级更清楚。</div>
+    <div class="step"><b>运行</b><br>在 IDEA 里点 <code>main</code> 方法左边的绿色 ▶；或者在项目目录执行 <code>mvn spring-boot:run</code>。控制台出现 <code>Tomcat started on port 8080</code> 和 <code>Started DemoApplication</code> 就成功了。</div>
+    <div class="step"><b>测试接口</b><br>GET 请求直接用浏览器打开：<code>http://localhost:8080/users</code>、<code>http://localhost:8080/users/1</code>。<br>POST 请求在 Windows 上最稳的做法：在项目目录用 IDEA 新建 <code>user.json</code>（IDEA 默认用 UTF-8 保存，中文不会乱码），再用 <code>curl.exe</code> 发送文件：
+<pre class="blk"><span class="cm"># user.json 的内容</span>
+{"name":"王五","age":22}
+
+<span class="cm"># 在 PowerShell 里执行（注意是 curl.exe，不是 curl）</span>
+curl.exe -X POST http://localhost:8080/users -H "Content-Type: application/json" --data-binary "@user.json"
+
+<span class="cm"># 返回</span>
+{"id":3,"name":"王五","age":22}</pre>
+      <div class="warn" style="margin:8px 0 0"><b>不要</b>在 Windows PowerShell 里把 JSON 直接写在命令行上（<code>-d '{"name":...}'</code>）：PowerShell 5.1 会把 JSON 里的双引号吃掉，服务器收到坏 JSON，返回 400。我在本机实测过这个坑。也可以用 IDEA 自带的 HTTP Client（<code>.http</code> 文件）或 Apifox、Postman 这类接口工具。</div>
+    </div>
+    <div class="step"><b>打包，脱离 IDEA 运行</b><br><code>mvn clean package</code> → 得到 <code>target/demo-0.0.1-SNAPSHOT.jar</code> → <code>java -jar target/demo-0.0.1-SNAPSHOT.jar</code>。服务器上只需要 JDK，这就是 Maven 教程里说的“开发时用工具，部署时只交付产物”。</div>
+  </div>
+
+  <h3>完整代码（8 个文件，可以直接复制）</h3>
+  <p class="mute">以下代码已在 JDK 21 + Maven 3.9 + Spring Boot 4.1.2 下实际编译、启动并测试过全部接口。</p>
+  <div id="codeAll"></div>
+</section>
+
+<!-- ============ 11 ============ -->
+<section id="s11">
+  <div class="eyebrow">11 · 报错排查</div>
+  <h2>出错了？先判断它属于心智模型的哪个环节</h2>
+  <p>先看控制台：<b>启动时就失败</b>属于启动期（容器、扫描、注入、自动配置）；<b>启动成功但请求出错</b>属于运行期（路由、参数、你的代码）。</p>
+  <table>
+    <tr><th>现象（控制台 / 响应里的关键字）</th><th>环节</th><th>原因</th><th>处理</th></tr>
+    <tr><td><code>Port 8080 was already in use</code></td><td><span class="tag p">启动期 · Tomcat</span></td><td>上一次运行的程序没关，或别的程序占了 8080</td><td>关掉旧进程；或在 yml 里改 <code>server.port: 8081</code></td></tr>
+    <tr><td><code>required a bean of type '…' that could not be found</code></td><td><span class="tag s">启动期 · 注入</span></td><td>需要的类没有成为 Bean：忘了贴 <code>@Service</code> / <code>@Repository</code>，或不在扫描范围</td><td>检查注解；检查启动类是否在根包（<a class="tc" href="#s5-2">5.2</a>）</td></tr>
+    <tr><td><code>required a single bean, but 2 were found</code></td><td><span class="tag s">启动期 · 注入</span></td><td>同一个接口有两个实现都是 Bean</td><td>删掉用不到的；或 <code>@Primary</code> / <code>@Qualifier</code>（<a class="tc" href="#s5-3">5.3</a>）</td></tr>
+    <tr><td><code>Failed to configure a DataSource: 'url' attribute is not specified</code></td><td><span class="tag p">启动期 · 自动配置</span></td><td>加了数据库 starter，但没配数据库地址</td><td>yml 里配 <code>spring.datasource.*</code>（<a class="tc" href="#s9">09</a>）</td></tr>
+    <tr><td>启动后程序立即退出，没有 <code>Tomcat started</code></td><td><span class="tag p">启动期 · 自动配置</span></td><td>没有 Web starter，没有服务器在监听</td><td>pom 里加 <code>spring-boot-starter-webmvc</code></td></tr>
+    <tr><td><code>404 Not Found</code> / Whitelabel Error Page</td><td><span class="tag c">运行期 · 路由</span></td><td>路径写错；或 Controller 不在扫描范围，路由表里根本没有它</td><td>核对 <code>@RequestMapping</code> + <code>@GetMapping</code> 拼起来的完整路径</td></tr>
+    <tr><td><code>405 Method Not Allowed</code></td><td><span class="tag c">运行期 · 路由</span></td><td>路径对了，HTTP 方法不对（比如用浏览器地址栏去访问 POST 接口）</td><td>用 curl / 接口工具发对应的方法</td></tr>
+    <tr><td><code>400 Bad Request</code>，控制台有 <code>JSON parse error</code></td><td><span class="tag c">运行期 · Jackson</span></td><td>请求体不是合法 JSON（常见于 PowerShell 吃掉引号）</td><td>用 <code>--data-binary "@user.json"</code> 发文件（<a class="tc" href="#s10">10</a>）</td></tr>
+    <tr><td><code>415 Unsupported Media Type</code></td><td><span class="tag c">运行期 · Jackson</span></td><td>POST 没带 <code>Content-Type: application/json</code></td><td>加上这个请求头</td></tr>
+    <tr><td><code>500 Internal Server Error</code></td><td><span class="tag s">运行期 · 你的代码</span></td><td>你的代码抛了异常（比如 Service 里的 <code>IllegalArgumentException</code>）</td><td>看控制台 ERROR 堆栈里第一行 <code>com.example.demo</code> 开头的位置</td></tr>
+  </table>
+</section>
+
+<!-- ============ 12 ============ -->
+<section id="s12">
+  <div class="eyebrow">12 · 自测与总结</div>
+  <h2>6 道题，检查心智模型是否建立起来了</h2>
+  <div id="quiz"></div>
+
+  <h3>五句话总结（忘了就回来看这里）</h3>
+  <ol class="summary">
+    <li><b>一个容器 + 一扇门</b>：Spring Boot 应用 = 装满对象（Bean）的 IoC 容器 + 一直监听端口的 Tomcat。</li>
+    <li><b>启动期组装</b>：扫描带注解的类 → 收集图纸 → 被依赖的先造 → 通过构造器注入连线；所以业务代码里没有 <code>new</code>。每个 Bean 默认只有一个，全程复用。</li>
+    <li><b>运行期接客</b>：请求 → Tomcat → DispatcherServlet 查路由表 → Controller → Service → Repository，原路返回，对象由 Jackson 变成 JSON。</li>
+    <li><b>三层按“变化的原因”拆分</b>：HTTP 的事归 Controller，业务规则归 Service，数据存取归 Repository；依赖只能单向往下。一种需求变化，只改一层。</li>
+    <li><b>你只做三件事</b>：在 pom 里选 starter，写类并贴注解，在 application.yml 里调旋钮。剩下的交给自动配置。</li>
+  </ol>
+  <footer>Spring Boot 心智模型教程 · 示例基于 Spring Boot 4.1.2 + JDK 21，全部代码已在本机编译运行验证 · 前置阅读：《Maven 心智模型教程》</footer>
+</section>
+
+
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/* ================= 导航高亮 ================= */
+const navLinks = [...document.querySelectorAll('#nav a')];
+const spy = new IntersectionObserver(es => {
+  es.forEach(e => {
+    if (e.isIntersecting) navLinks.forEach(l => l.classList.toggle('on', l.getAttribute('href') === '#' + e.target.id));
+  });
+}, { rootMargin: '-30% 0px -65% 0px' });
+document.querySelectorAll('section[id], h3[id]').forEach(s => spy.observe(s));
+
+/* ================= 代码高亮 ================= */
+const JAVA_RE = /(\/\/[^\n]*)|("(?:[^"\\\n]|\\.)*")|(@\w+)|\b(package|import|public|private|protected|final|static|class|interface|record|implements|extends|return|new|if|else|for|throw|throws|this|null|true|false|boolean|void|int|long)\b/g;
+function hlJava(src) {
+  let out = '', last = 0, m;
+  JAVA_RE.lastIndex = 0;
+  while ((m = JAVA_RE.exec(src))) {
+    out += esc(src.slice(last, m.index));
+    const cls = m[1] ? 'cm' : m[2] ? 'st' : m[3] ? 'an' : 'kw';
+    out += `<span class="${cls}">${esc(m[0])}</span>`;
+    last = JAVA_RE.lastIndex;
+  }
+  return out + esc(src.slice(last));
+}
+function hlXml(src) {
+  return esc(src).replace(/(&lt;!--[\s\S]*?--&gt;)|(&lt;\/?[\w.:-]+|\/?&gt;)/g,
+    (m, c, t) => c ? `<span class="cm">${c}</span>` : `<span class="tg">${t}</span>`);
+}
+function hlYml(src) {
+  return esc(src).replace(/(#.*)$/gm, '<span class="cm">$1</span>').replace(/^(\s*)([\w.-]+):/gm, '$1<span class="tg">$2</span>:');
+}
+const hl = (code, lang) => lang === 'xml' ? hlXml(code) : lang === 'yml' ? hlYml(code) : hlJava(code);
+// 以 !! 开头的行绿色高亮，以 ?? 开头的行红色高亮
+function marked(src) {
+  return src.split('\n').map(l => {
+    if (l.startsWith('!!')) return `<span class="hl">${hlJava(l.slice(2))}</span>`;
+    if (l.startsWith('??')) return `<span class="bad">${hlJava(l.slice(2))}</span>`;
+    return hlJava(l);
+  }).join('\n');
+}
+
+/* ================= 示例项目的 8 个文件 ================= */
+const FILES = {
+  pom: { path: 'pom.xml', lang: 'xml', tag: ['p', 'Maven'],
+    desc: 'Maven 说明书（第 10 节逐处解释）。三个关键：继承 <code>spring-boot-starter-parent</code>（统一管版本）、引入 <code>spring-boot-starter-webmvc</code>（Web 全家桶）、<code>spring-boot-maven-plugin</code>（打可执行 jar）。',
+    code: `<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.1.2</version>
+    </parent>
+
+    <groupId>com.example</groupId>
+    <artifactId>demo</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+
+    <properties>
+        <java.version>21</java.version>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>` },
+  app: { path: 'src/main/java/com/example/demo/DemoApplication.java', lang: 'java', tag: ['g', '启动类'],
+    desc: '启动类，必须放在<b>根包</b> <code>com.example.demo</code>。<code>@SpringBootApplication</code> 打开三个开关：配置类、自动配置、组件扫描。<code>run()</code> 就是第 04 节整个启动期的入口。',
+    code: `package com.example.demo;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class DemoApplication {
+    public static void main(String[] args) {
+        SpringApplication.run(DemoApplication.class, args);
+    }
+}` },
+  user: { path: 'src/main/java/com/example/demo/entity/User.java', lang: 'java', tag: ['g', '数据对象'],
+    desc: '<b>Entity：数据对象</b>，描述“一个用户长什么样”。用 Java 16+ 的 <code>record</code> 写，自动带构造器和 <code>user.name()</code> 这样的访问方法。没有注解，<b>不是 Bean</b>。Jackson 会把它和 <code>{"id":1,"name":"张三","age":20}</code> 互相转换。',
+    code: `package com.example.demo.entity;
+
+public record User(Long id, String name, Integer age) {
+}` },
+  repo: { path: 'src/main/java/com/example/demo/repository/UserRepository.java', lang: 'java', tag: ['d', '接口'],
+    desc: '<b>Repository 接口</b>：只声明“能做什么”：查全部、按 id 查、按名字判断是否存在、保存。Service 只依赖这个接口，不关心背后是内存还是 MySQL。接口不能被 new，所以它本身不贴注解。',
+    code: `package com.example.demo.repository;
+
+import com.example.demo.entity.User;
+
+import java.util.List;
+
+public interface UserRepository {
+    List<User> findAll();
+
+    User findById(Long id);
+
+    boolean existsByName(String name);
+
+    User save(User user);
+}` },
+  inmem: { path: 'src/main/java/com/example/demo/repository/InMemoryUserRepository.java', lang: 'java', tag: ['d', 'Repository'],
+    desc: '<b>Repository 的实现</b>：<code>@Repository</code> 声明为 Bean。用 Map 假装数据库，构造器里预存两条数据。它<b>没有任何依赖</b>，所以启动时最先被造出来。',
+    code: `package com.example.demo.repository;
+
+import com.example.demo.entity.User;
+import org.springframework.stereotype.Repository;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
+
+@Repository
+public class InMemoryUserRepository implements UserRepository {
+
+    // 用 Map 假装数据库；线程安全的集合，因为多个请求会同时用到这同一个对象
+    private final Map<Long, User> store = new ConcurrentHashMap<>();
+    private final AtomicLong nextId = new AtomicLong(1);
+
+    public InMemoryUserRepository() {
+        save(new User(null, "张三", 20));
+        save(new User(null, "李四", 25));
+    }
+
+    @Override
+    public List<User> findAll() {
+        return new ArrayList<>(store.values());
+    }
+
+    @Override
+    public User findById(Long id) {
+        return store.get(id);
+    }
+
+    @Override
+    public boolean existsByName(String name) {
+        for (User u : store.values()) {
+            if (u.name().equals(name)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public User save(User user) {
+        User saved = new User(nextId.getAndIncrement(), user.name(), user.age());
+        store.put(saved.id(), saved);
+        return saved;
+    }
+}` },
+  svc: { path: 'src/main/java/com/example/demo/service/UserService.java', lang: 'java', tag: ['s', 'Service'],
+    desc: '<b>Service</b>：<code>@Service</code> 声明为 Bean，通过构造器拿到 <code>UserRepository</code>。<code>register()</code> 里是本项目唯一的业务规则：名字不能为空、不能重名。注意它<b>完全不知道 HTTP 的存在</b>。',
+    code: `package com.example.demo.service;
+
+import com.example.demo.entity.User;
+import com.example.demo.repository.UserRepository;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+@Service
+public class UserService {
+
+    private final UserRepository userRepository;
+
+    public UserService(UserRepository userRepository) {
+        this.userRepository = userRepository;
+    }
+
+    public List<User> list() {
+        return userRepository.findAll();
+    }
+
+    public User getById(Long id) {
+        return userRepository.findById(id);
+    }
+
+    public User register(User user) {
+        if (user.name() == null || user.name().isBlank()) {
+            throw new IllegalArgumentException("用户名不能为空");
+        }
+        if (userRepository.existsByName(user.name())) {
+            throw new IllegalArgumentException("用户名已存在");
+        }
+        return userRepository.save(user);
+    }
+}` },
+  ctl: { path: 'src/main/java/com/example/demo/controller/UserController.java', lang: 'java', tag: ['c', 'Controller'],
+    desc: '<b>Controller</b>：<code>@RestController</code> 声明为 Bean，并让返回值自动变成 JSON。每个方法都很“薄”：取参数 → 调 Service → 返回。第 08 节有逐块解剖。',
+    code: `package com.example.demo.controller;
+
+import com.example.demo.entity.User;
+import com.example.demo.service.UserService;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/users")
+public class UserController {
+
+    private final UserService userService;
+
+    public UserController(UserService userService) {
+        this.userService = userService;
+    }
+
+    @GetMapping
+    public List<User> list() {
+        return userService.list();
+    }
+
+    @GetMapping("/{id}")
+    public User getById(@PathVariable Long id) {
+        return userService.getById(id);
+    }
+
+    @PostMapping
+    public User register(@RequestBody User user) {
+        return userService.register(user);
+    }
+}` },
+  yml: { path: 'src/main/resources/application.yml', lang: 'yml', tag: ['p', '配置'],
+    desc: '配置文件，Spring Boot 启动时自动读取。这里只写了端口（8080 本来就是默认值，写出来是为了让你看到“旋钮”在哪）。',
+    code: `server:
+  port: 8080` }
+};
+
+/* ================= 01 工作分配表 ================= */
+const JOBS = [
+  ['监听 8080 端口，接收网络连接', '自己用 ServerSocket 写，或下载安装 Tomcat 再把程序部署进去', '内嵌 Tomcat，starter 自带', false],
+  ['解析 HTTP 报文：方法、路径、参数、请求体', '自己按 HTTP 协议解析字节流', 'Spring MVC（DispatcherServlet）', false],
+  ['根据路径决定调用哪个方法', '一长串 if (path.equals("/users")) …', '方法上贴 @GetMapping("/users")', false],
+  ['Java 对象 ⇄ JSON', '手动拼字符串、手动解析', 'Jackson 自动转换', false],
+  ['创建对象，并把它们互相连起来', 'main 里一堆 new，还要自己排好先后顺序', 'IoC 容器 + 依赖注入', false],
+  ['管理配置（端口、数据库地址）', '写死在代码里，改了要重新编译', 'application.yml', false],
+  ['打包部署', '打 war 包，放进服务器上装好的 Tomcat', '一个可执行 jar：java -jar', false],
+  ['业务规则：用户名不能重复', '你写', '还是你写——这才是你真正该花时间的地方', true]
+];
+function drawJobs(mode) {
+  $('w-raw').classList.toggle('on', mode === 'raw');
+  $('w-boot').classList.toggle('on', mode === 'boot');
+  let mine = 0;
+  $('workTbl').innerHTML = '<tr><th style="width:36%">必须完成的工作</th><th>谁来做 · 怎么做</th></tr>' + JOBS.map(([job, raw, boot, always]) => {
+    const you = always || mode === 'raw';
+    if (you) mine++;
+    return `<tr><td>${esc(job)}</td><td>${you ? '<span class="tag r">你</span>' : '<span class="tag c">框架</span>'}&nbsp; ${esc(mode === 'raw' ? raw : boot)}</td></tr>`;
+  }).join('');
+  $('w-count').innerHTML = mode === 'raw' ? `你要亲手完成 <b class="tr">${mine} / 8</b> 件` : `你只需完成 <b class="tc">${mine} / 8</b> 件，外加贴几个注解`;
+}
+$('w-raw').onclick = () => drawJobs('raw');
+$('w-boot').onclick = () => drawJobs('boot');
+drawJobs('boot');
+
+/* ================= 02 总地图 ================= */
+document.querySelectorAll('[data-map]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('[data-map]').forEach(x => x.classList.toggle('on', x === b));
+  $('map').setAttribute('class', b.dataset.map);
+});
+
+/* ================= 03 文件树 ================= */
+const TREE = [
+  { p: '', n: 'demo/' },
+  { p: '├─ ', f: 'pom' },
+  { p: '└─ ', n: 'src/main/' },
+  { p: '   ├─ ', n: 'java/com/example/demo/' },
+  { p: '   │  ├─ ', f: 'app' },
+  { p: '   │  ├─ ', n: 'controller/' },
+  { p: '   │  │  └─ ', f: 'ctl' },
+  { p: '   │  ├─ ', n: 'service/' },
+  { p: '   │  │  └─ ', f: 'svc' },
+  { p: '   │  ├─ ', n: 'repository/' },
+  { p: '   │  │  ├─ ', f: 'repo' },
+  { p: '   │  │  └─ ', f: 'inmem' },
+  { p: '   │  └─ ', n: 'entity/' },
+  { p: '   │     └─ ', f: 'user' },
+  { p: '   └─ ', n: 'resources/' },
+  { p: '      └─ ', f: 'yml' }
+];
+$('ftree').innerHTML = TREE.map(t => {
+  if (!t.f) return `<span class="ln"><span class="tr">${t.p}</span><span class="dir">${t.n}</span></span>`;
+  const F = FILES[t.f];
+  return `<span class="ln f" data-f="${t.f}"><span class="tr">${t.p}</span>${F.path.split('/').pop()}<span class="tag ${F.tag[0]} lt">${F.tag[1]}</span></span>`;
+}).join('');
+function showFile(k) {
+  const F = FILES[k];
+  document.querySelectorAll('#ftree .ln.f').forEach(l => l.classList.toggle('sel', l.dataset.f === k));
+  $('fv-title').textContent = F.path;
+  $('fv-desc').innerHTML = F.desc;
+  $('fv-code').innerHTML = hl(F.code, F.lang);
+}
+document.querySelectorAll('#ftree .ln.f').forEach(l => l.onclick = () => showFile(l.dataset.f));
+showFile('svc');
+
+/* ================= 04 启动模拟器 ================= */
+const BOOT_STEPS = ['① run()', '② 创建容器', '③ 收集图纸', '④ 造对象 + 注入', '⑤ 开门 · 就绪'];
+const BOOT_TEXT = [
+  '<b class="tc">① 调用 run()</b><br>main 方法执行 <code>SpringApplication.run(DemoApplication.class, args)</code>。传进去的 <code>DemoApplication.class</code> 告诉 Spring：以我为起点。<br><span class="mute">此刻你的类还只是磁盘上的 .class 文件，内存里一个对象都没有。</span>',
+  '<b class="tc">② 创建容器</b><br>Spring 创建一个空的 IoC 容器 <code>ApplicationContext</code>。可以把它想成一个 <code>Map&lt;String, Object&gt;</code>：<b>Bean 名 → 对象</b>。',
+  '<b class="tc">③ 收集图纸，先不 new</b><br><code>@ComponentScan</code> 从 <code>com.example.demo</code> 往下扫描，有 <code>@Component</code> 系列注解的类登记成“图纸”；接口 <code>UserRepository</code> 和没注解的 <code>User</code> 被跳过。<br><code>@EnableAutoConfiguration</code> 再根据 classpath 上的 jar，追加 Tomcat、DispatcherServlet、Jackson 的图纸。',
+  '<b class="tc">④ 按图纸造对象 + 注入</b><br>先造 Tomcat 等框架对象，再造你的 Bean。要造 <code>userController</code>，发现构造器需要 <code>UserService</code> → 先造 <code>userService</code> → 它需要 <code>UserRepository</code> → 谁实现了它？<code>inMemoryUserRepository</code> → 先造它。<br>于是实际顺序是 <b class="td">Repository</b> → <b class="ts">Service</b> → <b class="tc">Controller</b>：被依赖的先造好，再作为构造器参数传进去。这一步就是 <b>DI（依赖注入）</b>。',
+  '<b class="tc">⑤ 开门，就绪</b><br>Tomcat 开始监听 8080 端口。main 方法已经执行完了，但 Tomcat 的线程一直在等请求，所以<b>程序不会退出</b>。<br>之后的每个请求，用的都是这里造好的对象（第 07 节）。'
+];
+// 每行：[文字, 样式, 触发的 Bean 事件]
+const BOOT_LOG = [
+  [[':: Spring Boot ::                (v4.1.2)', 'dim'],
+   ['INFO [main] DemoApplication : Starting DemoApplication using Java 21.0.11 with PID 11708', 'info']],
+  [['INFO [main] DemoApplication : No active profile set, falling back to 1 default profile: "default"', 'info'],
+   ['◆ 创建空的 ApplicationContext（IoC 容器）', 'pp']],
+  [['◆ @ComponentScan：扫描 com.example.demo 及其子包', 'pp', 'plan'],
+   ['◆   ✔ UserController   ✔ InMemoryUserRepository   ✔ UserService', 'pp'],
+   ['◆   ✘ User（无注解）   ✘ UserRepository（接口）', 'pp'],
+   ['◆ @EnableAutoConfiguration：classpath 上有 Spring MVC、Tomcat、Jackson → 追加对应图纸', 'pp']],
+  [['INFO [main] TomcatWebServer : Tomcat initialized with port 8080 (http)', 'info', 'fw'],
+   ['INFO [main] StandardService : Starting service [Tomcat]', 'info'],
+   ['INFO [main] StandardEngine : Starting Servlet engine: [Apache Tomcat/11.0.27]', 'info'],
+   ['◆ 要造 userController → 构造器需要 UserService → 先去造 userService', 'pp'],
+   ['◆ 要造 userService → 构造器需要 UserRepository → 找到 inMemoryUserRepository → 先造它', 'pp'],
+   ['◆ new InMemoryUserRepository()                 ✔', 'ok', 'repo'],
+   ['◆ new UserService(inMemoryUserRepository)      ✔', 'ok', 'svc'],
+   ['◆ new UserController(userService)              ✔', 'ok', 'ctl'],
+   ['INFO [main] WebApplicationContextInitializer : Root WebApplicationContext: initialization completed in 843 ms', 'info']],
+  [["INFO [main] TomcatWebServer : Tomcat started on port 8080 (http) with context path '/'", 'info', 'open'],
+   ['INFO [main] DemoApplication : Started DemoApplication in 1.529 seconds (process running for 1.967)', 'ok'],
+   ['◆ main 方法结束了，但 Tomcat 线程还在监听 → 程序不退出，等待请求', 'pp']]
+];
+const BEANS = [
+  { id: 'ctl', k: 'c', name: 'userController', made: '= new UserController(userService)' },
+  { id: 'repo', k: 'd', name: 'inMemoryUserRepository', made: '= new InMemoryUserRepository()' },
+  { id: 'svc', k: 's', name: 'userService', made: '= new UserService(inMemoryUserRepository)' },
+  { id: 'tom', k: 'p', name: 'Tomcat 服务器', made: '已创建，端口 8080（还没开门）' },
+  { id: 'dis', k: 'p', name: 'DispatcherServlet', made: '已创建（路由表已收集）' },
+  { id: 'jak', k: 'p', name: 'Jackson（JSON 转换器）', made: '已创建' }
+];
+const BOOT_TREE = [
+  { p: '', n: 'com/example/demo/', dir: 1 },
+  { p: '├─ ', n: 'DemoApplication.java', start: 1 },
+  { p: '├─ ', n: 'controller/UserController.java', a: '@RestController', b: 1 },
+  { p: '├─ ', n: 'entity/User.java', a: '无注解' },
+  { p: '├─ ', n: 'repository/UserRepository.java', a: '接口' },
+  { p: '├─ ', n: 'repository/InMemoryUserRepository.java', a: '@Repository', b: 1 },
+  { p: '└─ ', n: 'service/UserService.java', a: '@Service', b: 1 }
+];
+let bootStep = 0, bootTimers = [];
+$('bootSteps').innerHTML = BOOT_STEPS.map((s, i) => `<span data-i="${i}">${s}</span>`).join('');
+document.querySelectorAll('#bootSteps span').forEach(s => s.onclick = () => bootRender(+s.dataset.i, false));
+function bootBeanEvent(ev) {
+  if (ev === 'plan') {
+    $('bootBeans').innerHTML = '<div class="small" style="margin:0">你的 Bean</div>' +
+      BEANS.map((b, i) => (i === 3 ? '<div class="small" style="margin:8px 0 0">框架的 Bean（自动配置）</div>' : '') +
+        `<div class="bean k-${b.k} pending" id="bean-${b.id}"><span class="nm">${b.name}</span><small>图纸已登记，还没创建</small></div>`).join('');
+    return;
+  }
+  const make = id => {
+    const el = $('bean-' + id), b = BEANS.find(x => x.id === id);
+    el.classList.remove('pending', 'pop'); void el.offsetWidth; el.classList.add('pop');
+    el.querySelector('small').textContent = b.made;
+  };
+  if (ev === 'fw') ['tom', 'dis', 'jak'].forEach(make);
+  else if (ev === 'open') { const el = $('bean-tom'); el.querySelector('small').textContent = '✔ 正在监听 8080 端口'; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+  else make(ev);
+}
+function bootLine([text, cls, ev]) {
+  const s = document.createElement('span');
+  s.className = cls; s.textContent = text + '\n';
+  $('bootLog').appendChild(s);
+  $('bootLog').scrollTop = 1e9;
+  if (ev) bootBeanEvent(ev);
+}
+function bootRender(step, animate) {
+  bootTimers.forEach(clearTimeout); bootTimers = [];
+  bootStep = step;
+  document.querySelectorAll('#bootSteps span').forEach((s, i) => s.className = i === step ? 'on' : i < step ? 'done' : '');
+  $('bootText').innerHTML = BOOT_TEXT[step];
+  $('bootPrev').disabled = step === 0;
+  $('bootNext').disabled = step === BOOT_STEPS.length - 1;
+  $('bootCtn').classList.toggle('off', step === 0);
+  $('bootEmpty').style.display = step >= 2 ? 'none' : '';
+  $('bootEmpty').textContent = step === 0 ? '（容器还不存在）' : '（空的）';
+  $('bootBeans').innerHTML = '';
+  $('bootTree').innerHTML = BOOT_TREE.map(t => {
+    let cls = '', mk = '';
+    if (t.dir) mk = '<span class="star">★ 扫描起点</span>';
+    else if (t.start) mk = '<span class="mk mute">启动类</span>';
+    else if (step >= 2) {
+      cls = t.b ? 'hit' : 'skip';
+      mk = t.b ? `<span class="mk tc">${t.a} ✔ 登记</span>` : `<span class="mk mute">${t.a} · 跳过</span>`;
+    } else mk = `<span class="mk mute">${t.a}</span>`;
+    return `<span class="ln ${cls}"><span class="tr">${t.p}</span>${t.n}${mk}</span>`;
+  }).join('');
+  $('bootLog').innerHTML = '';
+  for (let i = 0; i < step; i++) BOOT_LOG[i].forEach(bootLine);
+  if (animate) BOOT_LOG[step].forEach((l, j) => bootTimers.push(setTimeout(() => bootLine(l), 120 + j * 420)));
+  else BOOT_LOG[step].forEach(bootLine);
+}
+$('bootNext').onclick = () => bootRender(Math.min(bootStep + 1, BOOT_STEPS.length - 1), true);
+$('bootPrev').onclick = () => bootRender(Math.max(bootStep - 1, 0), false);
+bootRender(0, false);
+
+/* ================= 05.1 自己 new vs 容器 ================= */
+const NW_CODE = {
+  new: `public class UserController {
+??    private UserService userService =
+??        new UserService(new InMemoryUserRepository());
+}
+
+public class AdminController {
+??    private UserService userService =
+??        new UserService(new InMemoryUserRepository());
+}`,
+  ioc: `@RestController
+public class UserController {
+!!    public UserController(UserService userService) { … }
+}
+
+@RestController
+public class AdminController {
+!!    public AdminController(UserService userService) { … }
+}`
+};
+let nwMode = 'new', r1, r2, rI;
+function nwReset() {
+  r1 = ['张三', '李四']; r2 = ['张三', '李四']; rI = ['张三', '李四'];
+  $('nwRes').style.display = 'none';
+  nwDraw();
+}
+function nwDraw() {
+  $('r1t').textContent = r1.join('、'); $('r2t').textContent = r2.join('、'); $('rt').textContent = rI.join('、');
+  $('nw-new').classList.toggle('vis', nwMode === 'new');
+  $('nw-ioc').classList.toggle('vis', nwMode === 'ioc');
+  $('nw-mode-new').classList.toggle('on', nwMode === 'new');
+  $('nw-mode-ioc').classList.toggle('on', nwMode === 'ioc');
+  $('nwCode').innerHTML = marked(NW_CODE[nwMode]);
+}
+function nwSay(cls, html) { $('nwRes').className = 'res ' + cls; $('nwRes').innerHTML = html; $('nwRes').style.display = ''; }
+$('nw-mode-new').onclick = () => { nwMode = 'new'; nwReset(); };
+$('nw-mode-ioc').onclick = () => { nwMode = 'ioc'; nwReset(); };
+$('nw-reset').onclick = nwReset;
+$('nw-a1').onclick = () => {
+  const list = nwMode === 'new' ? r1 : rI;
+  if (!list.includes('王五')) list.push('王五');
+  nwDraw();
+  nwSay('mid', nwMode === 'new' ? '王五存进了 <b>Repository #1</b> 的 Map。现在点 ②。' : '王五存进了<b>唯一的</b> inMemoryUserRepository。现在点 ②。');
+};
+$('nw-a2').onclick = () => {
+  const reg = nwMode === 'new' ? r1.includes('王五') : rI.includes('王五');
+  if (!reg) return nwSay('mid', '先点 ① 注册王五。');
+  if (nwMode === 'new') nwSay('bad', `AdminController 查到：${r2.join('、')}<br><b>看不到王五！</b>两个 Controller 各自 new 了一套 Service + Repository，数据存在两个不同的 Map 里。这种 bug 编译不报错，运行时才暴露。`);
+  else nwSay('ok', `AdminController 查到：${rI.join('、')} ✔<br>整个程序只有一个 inMemoryUserRepository Bean，两个 Controller 拿到的是<b>同一个对象</b>。`);
+};
+nwReset();
+
+/* ================= 05.2 扫描范围 ================= */
+const SCAN = [
+  { p: '', n: 'com/example/', pkg: 'com.example', d: 1 },
+  { p: '├─ ', n: 'other/', pkg: 'com.example.other', d: 1 },
+  { p: '│  └─ ', n: 'OldTask.java', pkg: 'com.example.other', a: '@Component', b: 1, note: '别的模块的旧代码' },
+  { p: '└─ ', n: 'demo/', pkg: 'com.example.demo', d: 1 },
+  { p: '   ├─ ', n: 'controller/', pkg: 'com.example.demo.controller', d: 1 },
+  { p: '   │  └─ ', n: 'UserController.java', pkg: 'com.example.demo.controller', a: '@RestController', b: 1 },
+  { p: '   ├─ ', n: 'service/', pkg: 'com.example.demo.service', d: 1 },
+  { p: '   │  └─ ', n: 'UserService.java', pkg: 'com.example.demo.service', a: '@Service', b: 1 },
+  { p: '   ├─ ', n: 'repository/', pkg: 'com.example.demo.repository', d: 1 },
+  { p: '   │  ├─ ', n: 'UserRepository.java', pkg: 'com.example.demo.repository', a: '接口' },
+  { p: '   │  └─ ', n: 'InMemoryUserRepository.java', pkg: 'com.example.demo.repository', a: '@Repository', b: 1 },
+  { p: '   └─ ', n: 'entity/', pkg: 'com.example.demo.entity', d: 1 },
+  { p: '      └─ ', n: 'User.java', pkg: 'com.example.demo.entity', a: '无注解' }
+];
+const SCAN_RES = {
+  'com.example.demo': ['ok', '<b>启动成功 ✔</b><br>Controller、Service、Repository 三个 Bean 全部找到。OldTask 不在范围内，正好不会被误扫进来。'],
+  'com.example.demo.controller': ['bad', '<b>启动失败 ✘</b><br>只扫到了 UserController。造它的时候需要 UserService，但 service 包不在扫描范围，容器里没有这个 Bean：<pre>Parameter 0 of constructor in com.example.demo.controller.UserController\nrequired a bean of type \'com.example.demo.service.UserService\'\nthat could not be found.</pre>'],
+  'com.example': ['mid', '<b>能启动，但不推荐</b><br>范围太大，把别的模块的 <code>OldTask</code> 也扫进来变成了 Bean。项目一大，就容易混进不相干的类，甚至引发冲突。']
+};
+function scanDraw(pkg) {
+  document.querySelectorAll('#scanBtns button').forEach(b => b.classList.toggle('on', b.dataset.p === pkg));
+  const inRange = p => p === pkg || p.startsWith(pkg + '.');
+  $('scanTree').innerHTML = SCAN.map(t => {
+    let cls = '', mk = '';
+    if (t.d) {
+      if (!inRange(t.pkg)) cls = 'skip';
+      if (t.pkg === pkg) mk = '<span class="star">★ 启动类在这里</span>';
+    } else if (inRange(t.pkg)) {
+      cls = t.b ? 'hit' : 'skip';
+      mk = t.b ? `<span class="mk tc">${t.a} ✔ Bean</span>` : `<span class="mk mute">${t.a} · 不是 Bean</span>`;
+    } else {
+      cls = t.b ? 'miss' : 'skip';
+      mk = t.b ? `<span class="mk tr">${t.a} ✘ 扫不到</span>` : `<span class="mk mute">${t.a}</span>`;
+    }
+    return `<span class="ln ${cls}"><span class="tr">${t.p}</span>${t.n}${mk}</span>`;
+  }).join('');
+  const [c, h] = SCAN_RES[pkg];
+  $('scanRes').innerHTML = `<div class="res ${c}" style="margin:0">${h}</div>`;
+}
+document.querySelectorAll('#scanBtns button').forEach(b => b.onclick = () => scanDraw(b.dataset.p));
+scanDraw('com.example.demo');
+
+/* ================= 05.3 按类型注入 ================= */
+const SVC_CTOR = `@Service
+public class UserService {
+    public UserService(UserRepository userRepository) { … }
+}`;
+const DI = {
+  '0': { code: `??public class InMemoryUserRepository implements UserRepository { … }
+// ↑ 忘了贴 @Repository，它只是一个普通类
+
+${SVC_CTOR}`, pool: [], pick: null, cls: 'bad',
+    msg: '<b>启动失败 ✘</b> 容器里找不到任何 UserRepository 类型的 Bean：<pre>Parameter 0 of constructor in com.example.demo.service.UserService\nrequired a bean of type \'com.example.demo.repository.UserRepository\'\nthat could not be found.</pre>原因：实现类没贴注解，或者不在扫描范围内。' },
+  '1': { code: `!!@Repository
+public class InMemoryUserRepository implements UserRepository { … }
+
+${SVC_CTOR}`, pool: ['inMemoryUserRepository'], pick: 'inMemoryUserRepository', cls: 'ok',
+    msg: '<b>启动成功 ✔</b> 找到唯一一个 → 注入 <code>inMemoryUserRepository</code>。' },
+  '2': { code: `@Repository
+public class InMemoryUserRepository implements UserRepository { … }
+
+!!@Repository
+!!public class MysqlUserRepository implements UserRepository { … }
+
+${SVC_CTOR}`, pool: ['inMemoryUserRepository', 'mysqlUserRepository'], pick: null, cls: 'bad',
+    msg: '<b>启动失败 ✘</b> 找到两个，容器不知道该给哪个（本机实测的真实报错）：<pre>Parameter 0 of constructor in com.example.demo.service.UserService\nrequired a single bean, but 2 were found:\n\t- inMemoryUserRepository\n\t- mysqlUserRepository\n\nAction:\nConsider marking one of the beans as @Primary, updating the consumer\nto accept multiple beans, or using @Qualifier to identify the bean\nthat should be consumed</pre>' },
+  primary: { code: `@Repository
+public class InMemoryUserRepository implements UserRepository { … }
+
+@Repository
+!!@Primary
+public class MysqlUserRepository implements UserRepository { … }
+
+${SVC_CTOR}`, pool: ['inMemoryUserRepository', 'mysqlUserRepository'], pick: 'mysqlUserRepository', cls: 'ok',
+    msg: '<b>启动成功 ✔</b> <code>@Primary</code> 把 mysqlUserRepository 标成“默认首选”，有多个候选时选它。' },
+  qualifier: { code: `@Repository
+public class InMemoryUserRepository implements UserRepository { … }
+
+@Repository
+public class MysqlUserRepository implements UserRepository { … }
+
+@Service
+public class UserService {
+!!    public UserService(@Qualifier("inMemoryUserRepository") UserRepository userRepository) { … }
+}`, pool: ['inMemoryUserRepository', 'mysqlUserRepository'], pick: 'inMemoryUserRepository', cls: 'ok',
+    msg: '<b>启动成功 ✔</b> <code>@Qualifier("Bean 名")</code> 在使用处点名要哪一个，优先级比 @Primary 更高。' }
+};
+function diDraw(k) {
+  const d = DI[k];
+  document.querySelectorAll('#diBtns button').forEach(b => b.classList.toggle('on', b.dataset.c === k));
+  $('diCode').innerHTML = marked(d.code);
+  $('diPool').innerHTML = d.pool.length ? d.pool.map(p => `<span class="chip" style="${p === d.pick ? 'border-color:#6fd1a1;color:#6fd1a1' : ''}">${p}${p === d.pick ? ' ✔ 注入' : ''}</span>`).join('') : '<span class="mute">（空）</span>';
+  $('diRes').className = 'res ' + d.cls;
+  $('diRes').innerHTML = d.msg;
+}
+document.querySelectorAll('#diBtns button').forEach(b => b.onclick = () => diDraw(b.dataset.c));
+diDraw('1');
+
+/* ================= 06.1 每层一个问题 ================= */
+const LY = {
+  c: { title: 'Controller · 控制层', q: '它回答：<b>HTTP 的事</b>：哪个 URL、什么请求方法、参数从哪来、返回什么格式。',
+    y: ['定义 URL 和请求方法（<code>GET /users</code>）', '从请求里取参数：路径、查询参数、JSON 请求体', '调用 Service，把结果 return 出去（自动转 JSON）'],
+    n: ['不写业务规则（“不能重名”不归它管）', '不直接碰数据'],
+    an: '餐厅的<b>服务员</b>：接单、上菜。不炒菜，也不进仓库。', ex: '<code>UserController</code>：list() / getById() / register()，每个方法体只有一行' },
+  s: { title: 'Service · 业务层', q: '它回答：<b>业务规则是什么</b>：这件事允不允许做、按什么步骤做。',
+    y: ['实现业务规则：名字不能为空、不能重名', '组合多个数据操作（例如“下单”= 查库存 + 扣库存 + 生成订单）'],
+    n: ['不知道 HTTP：没有 URL、请求、响应、状态码', '不知道数据存在哪：内存还是 MySQL 对它都一样'],
+    an: '<b>厨师</b>：按菜谱做菜。不管客人坐哪桌，也不管食材放在哪个仓库。', ex: '<code>UserService</code>：register() 里的两个 if 就是业务规则' },
+  d: { title: 'Repository · 数据访问层', q: '它回答：<b>数据存在哪、怎么存取</b>。',
+    y: ['增删改查：findAll / findById / existsByName / save', '对接具体存储：内存 Map、MySQL、Redis……'],
+    n: ['不做业务判断：只管存取，不问“该不该存”'],
+    an: '<b>库管</b>：只管把食材取出来、放回去。', ex: '<code>UserRepository</code>（接口）+ <code>InMemoryUserRepository</code>（实现）。旧教程叫 Dao，MyBatis 项目叫 Mapper，都是这一层' },
+  e: { title: 'Entity · 数据对象', q: '它不是一层，而是在各层之间传递的<b>“包裹”</b>。',
+    y: ['描述数据长什么样：id、name、age', '和 JSON 互相转换（由 Jackson 完成）'],
+    n: ['不是 Bean，没有注解，不干活'],
+    an: '<b>菜品和食材本身</b>：在服务员、厨师、库管之间传来传去。', ex: '<code>User</code>（record）。也常放在 pojo、domain、model 包里' }
+};
+function lyShow(k) {
+  document.querySelectorAll('#lyStack .layer').forEach(l => l.classList.toggle('on', l.dataset.k === k));
+  const L = LY[k];
+  $('ly-title').textContent = L.title;
+  $('ly-body').innerHTML = `<p style="margin-top:0">${L.q}</p><div class="small">负责</div><ul class="dl">${L.y.map(x => `<li class="y">${x}</li>`).join('')}</ul>
+    <div class="small" style="margin-top:10px">不负责</div><ul class="dl">${L.n.map(x => `<li class="n">${x}</li>`).join('')}</ul>
+    <p style="margin-top:12px">🍽️ ${L.an}</p><p class="mute">本例：${L.ex}</p>`;
+}
+document.querySelectorAll('#lyStack .layer').forEach(l => l.onclick = () => lyShow(l.dataset.k));
+lyShow('c');
+
+/* ================= 06.2 需求变了改哪层 ================= */
+const CHG = [
+  { b: 'URL 改成 /api/users', x: ['c'], t: '这是 <b>HTTP 的事</b>，只改 Controller 一行：', code: '@RequestMapping("/api/users")', t2: 'Service 和 Repository 根本不知道 URL 的存在。' },
+  { b: '新规则：未满 18 岁不能注册', x: ['s'], t: '这是<b>业务规则</b>，在 <code>UserService.register()</code> 里加一个 if：', code: 'if (user.age() == null || user.age() < 18) {\n    throw new IllegalArgumentException("未满 18 岁不能注册");\n}', t2: 'Controller 不知道规则，Repository 不做判断，都不用动。' },
+  { b: '数据从内存换成 MySQL', x: ['d'], t: '这是<b>数据存取</b>的事：写一个新的 Repository 实现（或改用 MyBatis Mapper），删掉旧实现。', t2: 'Service 依赖的是接口 <code>UserRepository</code>，<b>一行不改</b>；Controller 更不受影响。详见第 09 节。' },
+  { b: '后台管理也要“注册用户”', x: ['c'], t: '新增一个 <code>AdminController</code>，构造器里同样要一个 <code>UserService</code>：', code: 'public AdminController(UserService userService) { … }', t2: '规则只在 Service 里写了一份，两个入口<b>自动遵守同样的规则</b>。如果规则写在 Controller 里，就只能复制一份。' },
+  { b: '用户多一个 email 字段', x: ['e', 'd'], t: '<code>User</code> 加一个字段；Repository 负责把它存进去（换成数据库后表要加一列）。', code: 'public record User(Long id, String name, Integer age, String email) {}', t2: 'Controller 和 Service 只是把 User 传来传去，基本不用改。' }
+];
+$('chgBtns').innerHTML = CHG.map((c, i) => `<button data-i="${i}">${esc(c.b)}</button>`).join('');
+document.querySelectorAll('#chgBtns button').forEach(b => b.onclick = () => {
+  const c = CHG[+b.dataset.i];
+  document.querySelectorAll('#chgBtns button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('#chgLayers .layer').forEach(l => l.classList.toggle('chg', c.x.includes(l.dataset.x)));
+  $('chgText').innerHTML = `<p style="margin-top:0">${c.t}</p>${c.code ? `<pre class="blk">${hlJava(c.code)}</pre>` : ''}<p>${c.t2}</p>`;
+});
+
+/* ================= 07 请求模拟器 ================= */
+let store, nextId, reqBusy = false;
+const json = u => `{"id":${u.id},"name":"${u.name}","age":${u.age}}`;
+const userStr = u => `User[id=${u.id}, name=${u.name}, age=${u.age}]`;
+const nodes = [0, 1, 2, 3, 4, 5].map(i => $('rn' + i));
+const baseCls = nodes.map(n => n.className);
+function drawStore(newId) {
+  $('storeTbl').innerHTML = '<tr><th>key</th><th>value</th></tr>' + store.map(u => `<tr class="${u.id === newId ? 'new' : ''}"><td>${u.id}</td><td>${esc(userStr(u))}</td></tr>`).join('');
+}
+function storeReset() { store = [{ id: 1, name: '张三', age: 20 }, { id: 2, name: '李四', age: 25 }]; nextId = 3; drawStore(); }
+function flowClear() {
+  nodes.forEach((n, i) => n.className = baseCls[i]);
+  for (let i = 1; i <= 5; i++) { $('ra' + i).className = 'arr'; $('ra' + i).textContent = '→'; }
+}
+function rlog(text, cls) {
+  const s = document.createElement('span');
+  s.className = cls || 'info'; s.textContent = text + '\n';
+  $('reqLog').appendChild(s); $('reqLog').scrollTop = 1e9;
+}
+async function play(evs) {
+  for (const e of evs) {
+    if (e.a) { const el = $('ra' + e.a[0]); el.className = 'arr ' + e.a[1]; el.textContent = e.a[1] === 'back' ? '←' : '→'; }
+    if (e.n !== undefined) { nodes.forEach((n, i) => n.className = baseCls[i]); nodes[e.n].classList.add(e.err ? 'err' : 'active'); }
+    if (e.fn) e.fn();
+    if (e.log) rlog(e.log, e.c);
+    if (e.resp !== undefined) $('respBox').textContent = e.resp;
+    await sleep(e.t || 560);
+  }
+}
+const resp = (code, body) => `HTTP/1.1 ${code}\nContent-Type: application/json\n\n${body}`;
+const errBody = (st, er, path) => `{"timestamp":"…","status":${st},"error":"${er}","path":"${path}"}`;
+function evList() {
+  const arr = '[' + store.map(json).join(',') + ']';
+  return [
+    { n: 0, log: 'GET /users', c: 'cmd' },
+    { a: [1, 'go'], n: 1, log: 'Tomcat 在 8080 端口收到请求 → 交给 DispatcherServlet' },
+    { a: [2, 'go'], n: 2, log: '查路由表：GET /users → userController.list()' },
+    { a: [3, 'go'], n: 3, log: 'userController.list() → 调用 userService.list()' },
+    { a: [4, 'go'], n: 4, log: 'userService.list() → 没有规则要检查，调用 userRepository.findAll()' },
+    { a: [5, 'go'], n: 5, log: `findAll() → 从 Map 取出 ${store.length} 个 User` },
+    { a: [5, 'back'], n: 4, log: '← 返回 List<User>' },
+    { a: [4, 'back'], n: 3, log: '← Controller 原样 return' },
+    { a: [3, 'back'], n: 2, log: 'Jackson：List<User> → JSON 数组', c: 'pp' },
+    { a: [2, 'back'], n: 1 },
+    { a: [1, 'back'], n: 0, log: 'HTTP 200  ' + arr, c: 'ok', resp: resp(200, arr) }
+  ];
+}
+function evOne(id) {
+  const u = store.find(x => x.id === id);
+  const evs = [
+    { n: 0, log: `GET /users/${id}`, c: 'cmd' },
+    { a: [1, 'go'], n: 1, log: 'Tomcat 收到请求 → 交给 DispatcherServlet' },
+    { a: [2, 'go'], n: 2, log: `查路由表：GET /users/{id} → userController.getById(id)，@PathVariable 取出 id = ${id}` },
+    { a: [3, 'go'], n: 3, log: `userController.getById(${id}) → 调用 userService.getById(${id})` },
+    { a: [4, 'go'], n: 4, log: `userService.getById(${id}) → 调用 userRepository.findById(${id})` },
+    { a: [5, 'go'], n: 5, log: u ? `findById(${id}) → ${userStr(u)}` : `findById(${id}) → Map 里没有，返回 null` },
+    { a: [5, 'back'], n: 4 },
+    { a: [4, 'back'], n: 3, log: '← Controller 原样 return' }
+  ];
+  if (u) evs.push({ a: [3, 'back'], n: 2, log: 'Jackson：User → ' + json(u), c: 'pp' }, { a: [2, 'back'], n: 1 },
+    { a: [1, 'back'], n: 0, log: 'HTTP 200  ' + json(u), c: 'ok', resp: resp(200, json(u)) });
+  else evs.push({ a: [3, 'back'], n: 2, log: '返回值是 null → 没有内容可转换' }, { a: [2, 'back'], n: 1 },
+    { a: [1, 'back'], n: 0, log: 'HTTP 200  （响应体为空）', c: 'ok', resp: 'HTTP/1.1 200\n\n（响应体为空）' },
+    { log: '💡 返回 null 时 Spring 回 200 + 空响应体。更规范的做法是返回 404，学到 ResponseEntity / 全局异常处理时再改进。', c: 'note' });
+  return evs;
+}
+function evErr(msg) {
+  return [
+    { a: [4, 'back'], n: 3, err: true, log: '异常沿调用链往上抛：Service → Controller（Controller 没有处理它）', c: 'err' },
+    { a: [3, 'back'], n: 2, err: true, log: 'Spring Boot 默认错误处理接住异常，控制台打印 ERROR 堆栈：java.lang.IllegalArgumentException: ' + msg, c: 'err' },
+    { a: [2, 'back'], n: 1 },
+    { a: [1, 'back'], n: 0, err: true, log: 'HTTP 500  ' + errBody(500, 'Internal Server Error', '/users'), c: 'err', resp: resp(500, errBody(500, 'Internal Server Error', '/users')) },
+    { log: `💡 Map 没有变化。响应里看不到“${msg}”：默认错误响应不暴露异常信息。想返回 400 + 友好提示，后面学“全局异常处理 @RestControllerAdvice”。`, c: 'note' }
+  ];
+}
+function evAdd(name, age) {
+  const body = `{"name":"${name}","age":${age}}`;
+  const evs = [
+    { n: 0, log: 'POST /users   Content-Type: application/json', c: 'cmd', t: 300 },
+    { log: '请求体  ' + body, c: 'cmd' },
+    { a: [1, 'go'], n: 1, log: 'Tomcat 收到请求 → 交给 DispatcherServlet' },
+    { a: [2, 'go'], n: 2, log: '查路由表：POST /users → userController.register(User)' },
+    { n: 2, log: `Jackson：请求体 JSON → new User(null, "${name}", ${age})   ← @RequestBody`, c: 'pp' },
+    { a: [3, 'go'], n: 3, log: 'userController.register(user) → 调用 userService.register(user)' },
+    { a: [4, 'go'], n: 4, log: '规则 1：名字不能为空 …' }
+  ];
+  if (!name.trim()) {
+    evs.push({ n: 4, err: true, log: '✘ 名字为空 → throw new IllegalArgumentException("用户名不能为空")', c: 'err' });
+    return evs.concat(evErr('用户名不能为空'));
+  }
+  const exists = store.some(u => u.name === name);
+  evs.push({ n: 4, log: '规则 1 ✔', c: 'ok' },
+    { n: 4, log: '规则 2：不能重名 → 问 Repository' },
+    { a: [5, 'go'], n: 5, log: `existsByName("${name}") → ${exists}` },
+    { a: [5, 'back'], n: 4 });
+  if (exists) {
+    evs.push({ n: 4, err: true, log: '✘ 已存在 → throw new IllegalArgumentException("用户名已存在")', c: 'err' });
+    return evs.concat(evErr('用户名已存在'));
+  }
+  const u = { id: nextId, name, age };
+  return evs.concat([
+    { n: 4, log: '规则 2 ✔ 不重名', c: 'ok' },
+    { a: [5, 'go'], n: 5, log: `save(user) → 分配 id=${u.id}，存入 Map`, fn: () => { store.push(u); nextId++; drawStore(u.id); } },
+    { a: [5, 'back'], n: 4, log: '← 返回 ' + userStr(u) },
+    { a: [4, 'back'], n: 3, log: '← Controller 原样 return' },
+    { a: [3, 'back'], n: 2, log: 'Jackson：User → ' + json(u), c: 'pp' },
+    { a: [2, 'back'], n: 1 },
+    { a: [1, 'back'], n: 0, log: 'HTTP 200  ' + json(u), c: 'ok', resp: resp(200, json(u)) }
+  ]);
+}
+function evNotFound() {
+  return [
+    { n: 0, log: 'GET /hello', c: 'cmd' },
+    { a: [1, 'go'], n: 1, log: 'Tomcat 收到请求 → 交给 DispatcherServlet' },
+    { a: [2, 'go'], n: 2, err: true, log: '查路由表：没有任何方法对应 GET /hello', c: 'err' },
+    { a: [2, 'back'], n: 1 },
+    { a: [1, 'back'], n: 0, err: true, log: 'HTTP 404  ' + errBody(404, 'Not Found', '/hello'), c: 'err', resp: resp(404, errBody(404, 'Not Found', '/hello')) },
+    { log: '💡 Controller、Service、Repository 都没被调用。用浏览器访问时看到的是 Whitelabel Error Page，意思相同。', c: 'note' }
+  ];
+}
+document.querySelectorAll('#reqBtns button').forEach(b => b.onclick = async () => {
+  if (reqBusy) return;
+  const r = b.dataset.r;
+  if (r === 'reset') { storeReset(); flowClear(); $('reqLog').innerHTML = ''; rlog('数据已重置为初始的张三、李四。', 'note'); $('respBox').textContent = '（还没有发请求）'; return; }
+  const evs = r === 'list' ? evList() : r === 'one' ? evOne(1) : r === 'miss' ? evOne(99)
+    : r === 'add' ? evAdd('王五', 22) : r === 'dup' ? evAdd('张三', 30) : r === 'blank' ? evAdd('', 1) : evNotFound();
+  reqBusy = true;
+  document.querySelectorAll('#reqBtns button').forEach(x => x.disabled = true);
+  flowClear(); $('reqLog').innerHTML = ''; $('respBox').textContent = '…';
+  await play(evs);
+  document.querySelectorAll('#reqBtns button').forEach(x => x.disabled = false);
+  reqBusy = false;
+});
+storeReset();
+
+/* ================= 08 Controller 解剖 ================= */
+const ANAT = {
+  rc: { t: '@RestController', d: '两个作用：① 声明为 Bean（它本身也是 <code>@Component</code>），启动时被扫描、被 new；② 所有方法的<b>返回值直接作为响应体</b>，对象由 Jackson 转成 JSON。<br><br>它 = <code>@Controller</code> + <code>@ResponseBody</code>。只用 <code>@Controller</code> 的话，返回的字符串会被当成“页面名”去找模板文件，那是前后端不分离时代的写法。' },
+  rm: { t: '@RequestMapping("/users")', d: '写在类上：给类里所有方法加一个<b>公共路径前缀</b>。下面每个方法的路径都从 <code>/users</code> 开始拼接。' },
+  ctor: { t: '构造器注入', d: '第 05 节的内容：容器造 <code>userController</code> 时，把造好的 <code>userService</code> 通过构造器传进来。<br><br>注意 Controller <b>只依赖 Service</b>，不认识 Repository（依赖方向规则，见 6.3）。' },
+  list: { t: '@GetMapping → GET /users', d: '不写路径 = 直接用类上的 <code>/users</code>。<br>返回 <code>List&lt;User&gt;</code>，Jackson 把它转成 JSON 数组：<br><code>[{"id":1,"name":"张三","age":20}, …]</code>' },
+  one: { t: '@GetMapping("/{id}") + @PathVariable', d: '<code>{id}</code> 是路径里的<b>占位符</b>，拼起来的完整路径是 <code>/users/{id}</code>。<br><code>@PathVariable Long id</code> 把 <code>/users/1</code> 里的 <code>1</code> 取出来，并自动转成 <code>Long</code>。<br><br>访问 <code>/users/abc</code> 时转换失败，直接返回 400，方法不会被调用。' },
+  add: { t: '@PostMapping + @RequestBody', d: '处理 <code>POST /users</code>。<code>@RequestBody</code> 让 Jackson 把<b>请求体里的 JSON</b> 转成 <code>User</code> 对象（这时 new User 的是 Jackson）。<br><br>JSON 的键名要和 record 的字段名一致（<code>name</code>、<code>age</code>）；JSON 里没有的字段是 <code>null</code>，比如 id。' }
+};
+function anatShow(k) {
+  document.querySelectorAll('.anat .seg').forEach(s => s.classList.toggle('on', s.dataset.k === k));
+  $('anatPanel').innerHTML = `<h4>${esc(ANAT[k].t)}</h4><p>${ANAT[k].d}</p>`;
+}
+document.querySelectorAll('.anat .seg').forEach(s => { s.onmouseenter = () => anatShow(s.dataset.k); s.onclick = () => anatShow(s.dataset.k); });
+
+/* ================= 09 自动配置 ================= */
+const AC = {
+  web: ['Tomcat 服务器（端口 = server.port，默认 8080）', 'DispatcherServlet（路由分发）', 'Jackson（JSON 转换器）', '/error 默认错误处理'],
+  db: ['DataSource 数据库连接池（HikariCP）', 'SqlSessionFactory（MyBatis 核心）', '每个 @Mapper 接口的实现对象'],
+  val: ['Validator 校验器（让 @NotBlank、@Min 等注解生效）'],
+  redis: ['Redis 连接工厂（默认连 localhost:6379）', 'StringRedisTemplate（操作 Redis 的工具）']
+};
+function acDraw() {
+  const on = k => document.querySelector(`[data-st="${k}"]`).checked;
+  const dbCfg = $('dbCfg').checked;
+  let beans = '';
+  for (const k of ['web', 'db', 'val', 'redis']) if (on(k)) beans += AC[k].map(b => `<div class="bean k-p pop" style="margin:4px 0"><span class="nm" style="font-weight:400">${esc(b)}</span></div>`).join('');
+  $('acBeans').innerHTML = beans || '<span class="mute">（没有自动配置的 Bean）</span>';
+  const yml = [];
+  if (on('web')) yml.push('server:\n  port: 8080          # 不写也是 8080');
+  if (on('db')) yml.push(dbCfg ? 'spring:\n  datasource:\n    url: jdbc:mysql://localhost:3306/demo\n    username: root\n    password: 1234' : '# ⚠ 缺少 spring.datasource.url / username / password');
+  if (on('redis')) yml.push('# Redis 不写就连默认的 localhost:6379');
+  $('acYml').innerHTML = hlYml(yml.join('\n\n') || '# 空文件也能跑：全部用默认值');
+  const r = $('acRes');
+  if (on('db') && !dbCfg) {
+    r.className = 'res bad';
+    r.innerHTML = '<b>启动失败 ✘</b><pre>***************************\nAPPLICATION FAILED TO START\n***************************\n\nDescription:\n\nFailed to configure a DataSource: \'url\' attribute is not specified\nand no embedded datasource could be configured.</pre>自动配置看到 classpath 上有数据库相关的 jar，就想造一个 DataSource，却不知道连哪个数据库。这是加了数据库依赖后<b>最常见</b>的启动报错。勾上最后一项试试。';
+  } else if (!on('web')) {
+    r.className = 'res mid';
+    r.innerHTML = '<b>启动成功，然后进程立刻结束。</b>没有 Web starter 就没有 Tomcat，没有一扇“一直开着的门”，main 方法执行完程序就退出了。';
+  } else {
+    r.className = 'res ok';
+    r.innerHTML = '<b>启动成功 ✔</b> Tomcat 监听 8080。' + (on('redis') ? '<br><span class="mute">Redis 连接是用到时才建立的：即使没装 Redis 也能启动，真去读写时才会报连接失败。</span>' : '');
+  }
+}
+document.querySelectorAll('.starters input').forEach(i => i.onchange = acDraw);
+acDraw();
+
+/* ================= 10 完整代码 ================= */
+$('codeAll').innerHTML = ['pom', 'app', 'user', 'repo', 'inmem', 'svc', 'ctl', 'yml'].map(k => {
+  const F = FILES[k];
+  return `<details class="code"><summary><span class="tag ${F.tag[0]}">${F.tag[1]}</span>&nbsp; ${F.path}</summary><pre><button class="copy" data-k="${k}">复制</button>${hl(F.code, F.lang)}</pre></details>`;
+}).join('');
+document.querySelectorAll('.copy').forEach(b => b.onclick = async () => {
+  const text = FILES[b.dataset.k].code;
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) {
+    const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); ta.remove();
+  }
+  b.textContent = '已复制 ✔'; setTimeout(() => b.textContent = '复制', 1500);
+});
+
+/* ================= 12 自测 ================= */
+const QS = [
+  { q: 'UserService 里没有 new InMemoryUserRepository()，这个对象是谁、在什么时候创建的？',
+    o: ['第一次有请求进来时，由 Tomcat 创建', '启动期，由 Spring 容器创建，并通过构造器传给 UserService', '每次调用 userService.list() 时自动创建', '编译时由 Maven 创建'], a: 1,
+    w: '启动期：容器扫描到 @Repository → 造出 Bean → 造 UserService 时作为构造器参数传进去（DI）。运行期只用现成的对象。' },
+  { q: '把 DemoApplication 挪进 com.example.demo.controller 包里，会怎样？',
+    o: ['没有任何影响', '启动失败：UserController 需要的 UserService 不在扫描范围内，不是 Bean', '能启动，但访问 /users 返回 404', '编译失败'], a: 1,
+    w: '扫描范围 = 启动类所在包及其子包。service、repository 包都扫不到，造 UserController 时找不到 UserService。' },
+  { q: '新需求：未满 18 岁不能注册。代码应该加在哪？',
+    o: ['UserController.register()', 'UserService.register()', 'InMemoryUserRepository.save()', 'User 的构造器'], a: 1,
+    w: '这是业务规则，归 Service。写在 Controller，其他入口（如后台管理）就会绕过它；写在 Repository，它就不再只是“存取”了。' },
+  { q: 'User 为什么不贴 @Component？',
+    o: ['忘了贴，应该贴上', '它是数据对象：每个用户内容不同，每次请求都有新的，应该按需 new；容器只管全局一份的“干活对象”', 'record 不能贴注解', '贴了会和 @Repository 冲突'], a: 1,
+    w: 'Bean 默认是单例，整个程序只有一个。如果 User 是 Bean，所有请求都会共用同一个“用户”，显然不对。' },
+  { q: 'pom 里只加了 spring-boot-starter-webmvc，为什么就有了 Tomcat 和 JSON 转换？',
+    o: ['Spring Boot 的 jar 里本来就内置了所有功能', 'starter 通过依赖传递带来 Tomcat、Jackson 等 jar；自动配置发现它们在 classpath 上，就造了对应的 Bean', 'IDEA 自动安装的', 'application.yml 里默认写好了'], a: 1,
+    w: 'starter（Maven 依赖传递）负责“把 jar 带进来”，自动配置负责“发现 jar 后造 Bean”，yml 负责“调参数”。' },
+  { q: '启动报错 required a single bean, but 2 were found，最可能的原因是？',
+    o: ['UserRepository 接口有两个实现类都贴了 @Repository', 'UserService 写了两个方法', '8080 端口被占用', '忘了写 @SpringBootApplication'], a: 0,
+    w: '按类型找到 2 个候选，容器不知道选谁。删掉用不到的那个，或用 @Primary / @Qualifier 指定。' }
+];
+$('quiz').innerHTML = QS.map((x, i) => `<div class="q" data-i="${i}"><b>${i + 1}. ${esc(x.q)}</b>${x.o.map((o, j) => `<button class="opt" data-j="${j}">${String.fromCharCode(65 + j)}. ${esc(o)}</button>`).join('')}<div class="why">${esc(x.w)}</div></div>`).join('');
+document.querySelectorAll('.q').forEach(q => {
+  const x = QS[+q.dataset.i];
+  q.querySelectorAll('.opt').forEach(b => b.onclick = () => {
+    q.querySelectorAll('.opt').forEach(o => o.classList.remove('right', 'wrong'));
+    b.classList.add(+b.dataset.j === x.a ? 'right' : 'wrong');
+    q.querySelectorAll('.opt')[x.a].classList.add('right');
+    q.querySelector('.why').style.display = 'block';
+  });
+});
+</script>
+</body>
+</html>

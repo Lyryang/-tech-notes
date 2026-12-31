@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>计算机知识心智地图</title>
+<style>
+  :root{color-scheme:dark;--bg:#0d0f12;--line:#2a2f36;--text:#d7dbe0;--dim:#7d8590;--hi:#7dd3c0;--pre:#e0b872;--next:#8fb4f0}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+  main{max-width:1200px;margin:auto;padding:32px 24px}
+  h1{font-weight:300;font-size:22px;margin:0}
+  p{margin:4px 0}
+  .dim{color:var(--dim)}
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px}
+  .bar>span{color:var(--dim);width:64px}
+  button{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:4px 12px;cursor:pointer;transition:.2s}
+  button:hover,button:focus-visible{border-color:var(--hi);outline:none}
+  button[aria-pressed=true],.node.sel,.node.hit{border-color:var(--hi);color:var(--hi)}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:32px;margin-top:28px}
+  #map{position:relative}
+  svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  path{fill:none;stroke-width:1;opacity:0}
+  path.pre{stroke:var(--pre);opacity:1}
+  path.next{stroke:var(--next);opacity:1;stroke-dasharray:5 3}
+  .layer{display:flex;align-items:center;gap:12px;padding:22px 0;border-top:1px solid var(--line)}
+  .layer>span{width:36px;flex:none;color:var(--dim);font-size:12px}
+  .nodes{flex:1;display:flex;flex-wrap:wrap;justify-content:space-around;gap:20px 10px}
+  .node{position:relative;z-index:1}
+  .node.pre{border-color:var(--pre);color:var(--pre)}
+  .node.next{border-color:var(--next);color:var(--next);border-style:dashed}
+  .node.off{opacity:.25}
+  .step{font-size:11px;margin-right:6px;color:var(--dim)}
+  aside{border-left:1px solid var(--line);padding-left:24px;align-self:start;position:sticky;top:24px}
+  aside h2{font-weight:400;font-size:18px;margin:0 0 4px;color:var(--hi)}
+  aside h3{font-weight:400;font-size:12px;color:var(--dim);margin:18px 0 4px}
+  ul{padding-left:16px;margin:0}
+  footer{margin-top:28px;border-top:1px solid var(--line);padding-top:16px}
+  footer ol{padding-left:18px}
+  @media(max-width:860px){.layout{grid-template-columns:1fr}aside{position:static;border-left:0;border-top:1px solid var(--line);padding:20px 0 0}}
+</style>
+</head>
+<body>
+<main>
+  <h1>计算机知识心智地图</h1>
+  <p class="dim">先看贯穿全局的思想，再看领域之间怎么支撑。自下而上是依赖方向。</p>
+
+  <div class="bar" id="ideas"><span>通用思想</span></div>
+  <div class="bar" id="routes"><span>学习路线</span></div>
+
+  <div class="layout">
+    <div id="map"><svg aria-hidden="true"></svg></div>
+    <aside id="panel" aria-live="polite"></aside>
+  </div>
+
+  <footer>
+    <p>检验一个模型是否到手，合上资料回答四个问题：</p>
+    <ol>
+      <li>它解决什么问题？</li><li>怎么运作？</li><li>代价是什么？</li><li>什么时候会失效？</li>
+    </ol>
+  </footer>
+</main>
+
+<script>
+// id: [名称, 依赖, 一句话本质, [核心模型], 动手小实验]
+const D = {
+  math:["离散数学",[],"用精确的语言描述结构与推理",["逻辑与证明","图与集合","概率"],"用图表示一次朋友关系推荐"],
+  algo:["算法与数据结构",["math"],"用什么方式组织数据，决定操作有多快",["复杂度","空间换时间","分治与动态规划"],"比较线性查找与哈希查找的耗时"],
+  theory:["计算理论",["math"],"什么能算，什么算不动",["状态机","可判定性","P 与 NP"],"画出一个红绿灯状态机"],
+  logic:["数字电路",["math"],"开关如何组合出计算和记忆",["逻辑门","时序与时钟","寄存器"],"在模拟器里搭一个加法器"],
+  arch:["体系结构",["logic"],"机器怎样一条条执行指令",["取指与执行","存储层次","流水线"],"按行、按列遍历大数组并计时"],
+  os:["操作系统",["arch","algo"],"把一台机器虚拟成许多台，安全地分给程序",["进程与线程","虚拟内存","文件系统"],"观察一个进程的内存与句柄"],
+  net:["网络",["os"],"在不可靠的链路上做出可用的通信",["分层与封装","可靠传输","寻址与路由"],"抓包看一次网页请求"],
+  db:["数据库",["os","algo"],"让数据持久、可查、并发下仍正确",["索引","事务与隔离","日志与恢复"],"加索引前后看执行计划"],
+  comp:["编译原理",["theory","arch"],"把人写的语言一层层翻译给机器",["词法与语法","中间表示","优化与代码生成"],"写一个四则运算解释器"],
+  dist:["分布式",["net","db"],"部分会坏、时钟不准时如何协作",["复制与分区","一致性","共识与重试"],"停掉一个副本，观察系统行为"],
+  lang:["编程语言",["comp"],"表达意图和约束错误的工具",["类型系统","内存管理","编程范式"],"同一需求用两种范式各写一次"],
+  design:["软件设计",["lang"],"控制复杂度，让改动保持局部",["模块与接口","耦合与内聚","依赖方向"],"给一段代码换掉底层实现"],
+  test:["测试",["design"],"用可重复的证据建立信心",["测试层次","边界条件","反馈速度"],"先写一个失败的测试再修复"],
+  ops:["运维与云",["os","net"],"让软件持续、可观测地运行",["容器与编排","发布与回滚","监控与日志"],"把小服务装进容器再回滚一次"],
+  web:["Web 与移动",["net","db","design"],"把能力交到用户手上",["请求与响应","渲染","状态管理"],"做一个能增删的待办页"],
+  gfx:["图形学",["math","arch"],"用数学把场景变成像素",["坐标变换","渲染管线","光照"],"画一个旋转的立方体"],
+  ai:["人工智能",["math","algo"],"从数据中拟合规律，而非手写规则",["损失与梯度","泛化与过拟合","表示学习"],"用梯度下降拟合一条直线"],
+  data:["数据工程",["db","dist"],"让数据可靠地流动和被分析",["批处理与流处理","数据建模","数据质量"],"清洗一份 CSV 并做统计"],
+  embed:["嵌入式",["arch","os"],"在资源受限处直接控制硬件",["中断","实时性","外设与总线"],"用模拟器点亮并闪烁 LED"],
+  sec:["安全",["os","net"],"假设有人故意破坏时系统仍守住底线",["信任边界","认证与授权","加密"],"复现并修复一次 SQL 注入"],
+  perf:["性能",["arch","algo"],"先测量，找到瓶颈再动手",["延迟与吞吐","瓶颈","尾延迟"],"用分析器找出最慢的函数"],
+  hci:["人机交互",[],"系统要符合人的认知方式",["反馈","可发现性","认知负荷"],"看别人第一次使用你的界面"]
+};
+const LAYERS = [["应用",["web","gfx","ai","data","embed"]],["工程",["lang","design","test","ops"]],["系统",["os","net","db","comp","dist"]],["机器",["logic","arch"]],["理论",["math","algo","theory"]],["横切",["sec","perf","hci"]]];
+const IDEAS = {
+  "抽象分层":["隐藏下层细节，只暴露接口。细节偶尔会“漏”上来。",["logic","arch","os","net","comp","lang","design"]],
+  "缓存":["把常用的东西放近一点。代价是数据可能过期。",["arch","os","db","net","web","dist","perf"]],
+  "间接层":["多一层映射换来灵活。代价是多一次查找。",["os","net","comp","lang","design","ops"]],
+  "状态与并发":["多方同时改同一份状态，就需要约定先后。",["arch","os","db","dist","web"]],
+  "权衡取舍":["时间、空间、一致性、简单性很难兼得。",["algo","db","dist","design","perf","sec","hci"]]
+};
+const ROUTES = {
+  "打地基":["math","algo","arch","os","net","db"],
+  "后端":["lang","os","net","db","design","test","dist","ops"],
+  "AI":["math","algo","arch","ai","data"],
+  "前端":["lang","net","hci","design","web","sec"]
+};
+
+const $ = s => document.querySelector(s);
+const map = $("#map"), svg = map.querySelector("svg"), panel = $("#panel");
+const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
+const nodes = {}, edges = [];
+let selected = null;
+
+for (const [name, ids] of LAYERS) {
+  const row = el("div", {className:"layer"}), box = el("div", {className:"nodes"});
+  row.append(el("span", {textContent:name}), box);
+  for (const id of ids) {
+    nodes[id] = el("button", {className:"node", onclick:() => pick(id)});
+    box.append(nodes[id]);
+  }
+  map.append(row);
+}
+for (const [to, v] of Object.entries(D))
+  for (const from of v[1]) {
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    svg.append(path);
+    edges.push({from, to, path});
+  }
+
+function draw() {
+  const base = map.getBoundingClientRect();
+  for (const {from, to, path} of edges) {
+    const a = nodes[from].getBoundingClientRect(), b = nodes[to].getBoundingClientRect();
+    const x1 = a.x + a.width / 2 - base.x, x2 = b.x + b.width / 2 - base.x;
+    const same = Math.abs(a.y - b.y) < 4, up = b.y < a.y;
+    const y1 = (same || !up ? a.bottom : a.top) - base.y;
+    const y2 = (same || up ? b.bottom : b.top) - base.y;
+    const c1 = same ? y1 + 20 : (y1 + y2) / 2, c2 = same ? y2 + 20 : c1;
+    path.setAttribute("d", `M${x1} ${y1}C${x1} ${c1} ${x2} ${c2} ${x2} ${y2}`);
+  }
+}
+
+function reset() {
+  selected = null;
+  for (const [id, node] of Object.entries(nodes)) {
+    node.className = "node";
+    node.textContent = D[id][0];
+  }
+  edges.forEach(e => e.path.removeAttribute("class"));
+  document.querySelectorAll(".bar button").forEach(b => b.setAttribute("aria-pressed", "false"));
+}
+
+function show(title, text, sections = []) {
+  panel.replaceChildren(el("h2", {textContent:title}), el("p", {textContent:text}));
+  for (const [head, items] of sections) {
+    const list = el("ul");
+    list.append(...items.map(t => el("li", {textContent:t})));
+    panel.append(el("h3", {textContent:head}), list);
+  }
+}
+
+function intro() {
+  show("从哪里开始", "点一个领域，看它依赖什么、支撑什么。再点一次取消。", [
+    ["图例", ["金色实线：前置知识（含间接）", "蓝色虚线：直接支撑的领域"]],
+    ["深度目标", ["各领域：能解释", "系统核心：能推断", "一两个主业：能实现"]]
+  ]);
+}
+
+function pick(id) {
+  const again = selected === id;
+  reset();
+  if (again) return intro();
+  selected = id;
+  const pre = new Set();
+  const walk = n => D[n][1].forEach(p => { pre.add(p); walk(p); });
+  walk(id);
+  const next = Object.keys(D).filter(k => D[k][1].includes(id));
+  for (const [k, node] of Object.entries(nodes))
+    node.classList.add(k === id ? "sel" : pre.has(k) ? "pre" : next.includes(k) ? "next" : "off");
+  for (const {from, to, path} of edges) {
+    if (pre.has(from) && (to === id || pre.has(to))) path.setAttribute("class", "pre");
+    else if (from === id) path.setAttribute("class", "next");
+  }
+  const [name, deps, essence, models, lab] = D[id];
+  show(name, essence, [
+    ["核心模型", models],
+    ["直接前置", deps.length ? deps.map(k => D[k][0]) : ["无，可直接开始"]],
+    ["支撑", next.length ? next.map(k => D[k][0]) : ["处于末端"]],
+    ["动手一下", [lab]]
+  ]);
+}
+
+function group(bar, label, apply) {
+  const button = el("button", {textContent:label});
+  button.setAttribute("aria-pressed", "false");
+  button.onclick = () => {
+    const on = button.getAttribute("aria-pressed") === "true";
+    reset();
+    if (on) return intro();
+    button.setAttribute("aria-pressed", "true");
+    apply();
+  };
+  $(bar).append(button);
+}
+
+const highlight = ids => {
+  for (const [k, node] of Object.entries(nodes)) node.classList.add(ids.includes(k) ? "hit" : "off");
+};
+for (const [label, [text, ids]] of Object.entries(IDEAS))
+  group("#ideas", label, () => { highlight(ids); show(label, text, [["出现在", ids.map(k => D[k][0])]]); });
+for (const [label, ids] of Object.entries(ROUTES))
+  group("#routes", label, () => {
+    highlight(ids);
+    ids.forEach((k, i) => nodes[k].prepend(el("span", {className:"step", textContent:i + 1})));
+    show(label + "路线", "按编号顺序学，每一站先求能解释。", [["顺序", ids.map((k, i) => `${i + 1}. ${D[k][0]}`)]]);
+  });
+
+reset();
+intro();
+new ResizeObserver(draw).observe(map);
+</script>
+</body>
+</html>

@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>渲染过程“处处可导”是什么意思</title>
+<style>
+  :root { color-scheme:dark; --bg:#0b0d10; --line:#2a3038; --dim:#8b949e; --fg:#e6e8eb; --acc:#7dd3fc; --warn:#fbbf24; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html { scroll-behavior:smooth; }
+  body { background:var(--bg); color:var(--fg); font:15px/1.8 system-ui,"Microsoft YaHei",sans-serif; }
+  main { max-width:900px; margin:0 auto; padding:56px 24px 96px; }
+  a { color:var(--acc); text-decoration:none; border-bottom:1px solid var(--line); }
+  h1 { font-size:28px; font-weight:300; letter-spacing:2px; }
+  h2 { font-size:19px; font-weight:400; margin-bottom:6px; }
+  h2 span { color:var(--acc); font:13px ui-monospace,Consolas,monospace; margin-right:12px; }
+  section { border-top:1px solid var(--line); margin-top:56px; padding-top:32px; }
+  p { margin:8px 0; }
+  .dim { color:var(--dim); }
+  canvas { display:block; width:100%; border:1px solid var(--line); background:#000; margin:10px 0; }
+  label { display:grid; grid-template-columns:110px 1fr 48px; gap:10px; align-items:center; color:var(--dim); font-size:13px; }
+  label output { text-align:right; color:var(--fg); font-family:ui-monospace,Consolas,monospace; }
+  input[type=range] { -webkit-appearance:none; appearance:none; background:transparent; width:100%; height:20px; }
+  input[type=range]::-webkit-slider-runnable-track { height:1px; background:var(--dim); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:11px; height:11px; margin-top:-5px; border-radius:50%; border:1px solid var(--acc); background:var(--bg); }
+  button { background:none; color:var(--fg); border:1px solid var(--line); padding:5px 14px; cursor:pointer; font:13px system-ui,"Microsoft YaHei",sans-serif; }
+  button:hover { border-color:var(--dim); }
+  button.on { border-color:var(--acc); color:var(--acc); }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+  .mono, pre { font-family:ui-monospace,Consolas,monospace; font-size:13px; }
+  pre { border:1px solid var(--line); padding:14px 16px; overflow-x:auto; line-height:1.7; }
+  .formula { border-left:1px solid var(--acc); padding:4px 14px; margin:14px 0; }
+  table { border-collapse:collapse; width:100%; font-size:13px; margin:10px 0; }
+  th, td { text-align:left; padding:6px 10px; border-bottom:1px solid var(--line); }
+  th { color:var(--dim); font-weight:400; }
+  svg { width:100%; height:auto; display:block; margin:18px 0; }
+  svg rect { fill:none; stroke:#4b545f; }
+  svg text { fill:var(--fg); font-size:13px; text-anchor:middle; }
+  svg text.s { fill:var(--dim); font-size:11px; }
+  svg text.d { fill:var(--warn); font:12px ui-monospace,Consolas,monospace; }
+  svg path { fill:none; stroke:var(--dim); }
+  svg path.back { stroke:var(--warn); stroke-dasharray:4 4; }
+  svg marker path { stroke:context-stroke; }
+  svg a:hover rect { stroke:var(--acc); }
+  ul { padding-left:20px; }
+</style>
+</head>
+<body>
+<main>
+
+<h1>渲染过程“处处可导”是什么意思</h1>
+<p class="dim">接 <a href="高斯泼溅原理.html">高斯泼溅原理</a> 第 04 节 · 配套阅读 <a href="梯度下降数学原理.html">梯度下降数学原理</a></p>
+
+<section>
+  <h2><span>00</span>心智模型地图</h2>
+  <p>一句话：<b>把任意一个参数拧一点点，画面和误差也只跟着变一点点</b>，于是能算出“往哪边拧、误差会降多快”。</p>
+  <svg viewBox="0 0 860 190" role="img" aria-label="前向渲染与反向求导">
+    <defs><marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L7 4L0 8"/></marker></defs>
+    <g marker-end="url(#arr)">
+      <path d="M180 65H238"/><path d="M400 65H458"/><path d="M620 65H678"/>
+      <path class="back" d="M765 95V140H95V97"/>
+    </g>
+    <a href="#s3"><rect x="10" y="35" width="170" height="60"/><text x="95" y="61">高斯参数 θ</text><text class="s" x="95" y="80">位置 形状 颜色 透明度</text></a>
+    <a href="#s2"><rect x="240" y="35" width="160" height="60"/><text x="320" y="61">渲染</text><text class="s" x="320" y="80">投影 + 混合</text></a>
+    <rect x="460" y="35" width="160" height="60"/><text x="540" y="61">图像</text><text class="s" x="540" y="80">与照片比较</text>
+    <a href="#s1"><rect x="680" y="35" width="170" height="60"/><text x="765" y="61">损失 L</text><text class="s" x="765" y="80">一个数：差多少</text></a>
+    <text class="s" x="430" y="22">前向：参数 → 一个数</text>
+    <text class="d" x="430" y="162">反向：∂L/∂θ，每个参数该往哪拧、拧多狠</text>
+  </svg>
+  <p><b>和梯度下降有关系吗？有，是前提与使用者的关系。</b></p>
+  <table>
+    <tr><th>概念</th><th>回答的问题</th><th>本页位置</th></tr>
+    <tr><td>可导</td><td>这个函数在这里<b>有没有坡度</b>？</td><td><a href="#s1">01</a> · <a href="#s2">02</a></td></tr>
+    <tr><td>反向传播（链式法则）</td><td>坡度<b>是多少</b>？</td><td><a href="#s3">03</a></td></tr>
+    <tr><td>梯度下降</td><td>知道坡度后<b>怎么走</b>？</td><td><a href="梯度下降数学原理.html">另一页</a></td></tr>
+  </table>
+</section>
+
+<section id="s1">
+  <h2><span>01</span>可导 = 放大到足够大，看起来是一条直线</h2>
+  <p>直线才有唯一的斜率。选一种函数，然后不断放大中心点。</p>
+  <div class="bar" id="kind">
+    <button data-k="smooth" class="on">平滑曲线</button><button data-k="kink">尖角</button><button data-k="jump">跳变</button>
+  </div>
+  <label>放大 2ⁿ 倍<input type="range" id="zoom" min="0" max="8" step="0.1" value="0"><output></output></label>
+  <canvas id="c1" style="height:240px"></canvas>
+  <p class="mono" id="slope"></p>
+  <p class="dim" id="verdict"></p>
+  <p class="dim">“处处可导”就是：<b>不管参数现在取什么值</b>，放大那个点看到的都是直线。</p>
+</section>
+
+<section id="s2">
+  <h2><span>02</span>硬边 vs 软边：为什么高斯能被“教会”</h2>
+  <p>一排 24 个像素。上排是照片（目标），下排是我们画的东西，只有一个参数：中心位置 μ。下方曲线是“μ 放在每个位置时的损失”。</p>
+  <p>先选<b>硬边色块</b>点“梯度下降”，再切到<b>高斯</b>试一次。</p>
+  <div class="bar" id="brush">
+    <button data-b="hard" class="on">硬边色块</button><button data-b="soft">高斯</button>
+    <button id="go">▶ 梯度下降</button><button id="back">回到起点</button>
+  </div>
+  <label>位置 μ<input type="range" id="mu" min="2" max="22" step="0.1" value="9"><output></output></label>
+  <label>宽度 σ<input type="range" id="wid" min="0.8" max="5" step="0.1" value="2.5"><output></output></label>
+  <canvas id="c2" style="height:340px"></canvas>
+  <p class="mono" id="g2"></p>
+  <ul>
+    <li><b>硬边</b>：像素只有“盖住 / 没盖住”。μ 挪一点点，没有像素改变，损失纹丝不动；挪到某个临界点又突然跳一下。曲线是台阶：<b>平处斜率为 0，跳处没有斜率</b>。</li>
+    <li><b>高斯</b>：μ 挪 0.001，每个像素的浓度都跟着变一点点。曲线平滑，任何位置的斜率都指出该往哪走。</li>
+  </ul>
+  <p class="dim">可导不等于一定学得动：把 σ 调到 0.8、μ 拖到 3，两团几乎不重叠，斜率接近 0。所以真实训练要用 SfM 点云做初始值，让起点离答案不太远。</p>
+</section>
+
+<section id="s3">
+  <h2><span>03</span>“像素差多少”怎样传回每个参数：链式法则</h2>
+  <p>渲染器只由减、乘、除、指数这些<b>可导的小步骤</b>串成。每一步自己的斜率都很好写，<b>沿路相乘</b>就得到最终斜率。下面只算一个像素（位置 x=6，目标亮度 0.7，背景 0.1）。</p>
+  <label>位置 μ<input type="range" id="pm" min="0" max="12" step="0.1" value="3.5"><output></output></label>
+  <label>宽度 σ<input type="range" id="ps" min="0.5" max="4" step="0.1" value="2"><output></output></label>
+  <label>不透明度 o<input type="range" id="po" min="0.05" max="1" step="0.05" value="0.7"><output></output></label>
+  <label>颜色 c<input type="range" id="pc" min="0" max="1" step="0.05" value="0.9"><output></output></label>
+  <svg viewBox="0 0 860 240" role="img" aria-label="单个像素的计算图">
+    <g marker-end="url(#arr)">
+      <path d="M130 37L268 82"/><path d="M130 100H268"/><path d="M130 163L268 118"/>
+      <path d="M390 100H478"/><path d="M550 180V132"/><path d="M620 100H708"/>
+    </g>
+    <rect x="10" y="15" width="120" height="44"/><text x="70" y="42" id="vMu"></text>
+    <rect x="10" y="78" width="120" height="44"/><text x="70" y="105" id="vSg"></text>
+    <rect x="10" y="141" width="120" height="44"/><text x="70" y="168" id="vOp"></text>
+    <rect x="270" y="70" width="120" height="60"/><text x="330" y="96" id="vA"></text><text class="s" x="330" y="116">浓度 α</text>
+    <rect x="480" y="70" width="140" height="60"/><text x="550" y="96" id="vC"></text><text class="s" x="550" y="116">像素颜色 C</text>
+    <rect x="490" y="180" width="120" height="44"/><text x="550" y="207" id="vCol"></text>
+    <rect x="710" y="70" width="140" height="60"/><text x="780" y="96" id="vL"></text><text class="s" x="780" y="116">损失 (C−0.7)²</text>
+    <text class="d" x="215" y="38" id="dMu"></text>
+    <text class="d" x="200" y="92" id="dSg"></text>
+    <text class="d" x="215" y="178" id="dOp"></text>
+    <text class="d" x="435" y="90" id="dA"></text>
+    <text class="d" x="615" y="162" id="dCol"></text>
+    <text class="d" x="665" y="90" id="dC"></text>
+    <text class="s" x="330" y="225">橙色 = 这一步自己的斜率</text>
+  </svg>
+  <div class="formula mono">α = o·exp(−(x−μ)² / 2σ²)　　C = α·c + (1−α)·背景　　L = (C − 目标)²<br>∂L/∂μ = ∂L/∂C · ∂C/∂α · ∂α/∂μ</div>
+  <table class="mono">
+    <tr><th>参数</th><th>链式相乘</th><th>结果</th><th>数值验算（真的拧 0.00001）</th><th>想让 L 变小</th></tr>
+    <tbody id="grads"></tbody>
+  </table>
+  <p>最后两列就是关键：<b>可导让你不用试，一次反向计算就知道所有参数该怎么改</b>。100 万个高斯 × 59 个参数，靠“每个参数拧一下重新渲染”是算不起的。</p>
+  <p class="dim">多层叠加时多乘一项透过率 T（前面各层漏过来的光）：∂C/∂cᵢ = T·αᵢ，∂C/∂αᵢ = T·(cᵢ − 身后颜色)。整张图的梯度 = 这个高斯盖到的所有像素的贡献相加。</p>
+</section>
+
+<section id="s4">
+  <h2><span>04</span>“处处”有水分：哪些地方不可导</h2>
+  <p>拧同一个像素的两个旋钮，看红色通道怎么变。红在前面时能透出更多红。</p>
+  <label>红层不透明度<input type="range" id="qo" min="0" max="1" step="0.01" value="0.8"><output></output></label>
+  <label>红层深度<input type="range" id="qz" min="1" max="9" step="0.1" value="3"><output></output></label>
+  <canvas id="c4" style="height:220px"></canvas>
+  <p>透明度是一条斜线（可导）；深度是台阶：只要没越过绿层（深度 5），颜色完全不变；一越过，前后顺序交换，颜色突变。</p>
+  <table>
+    <tr><th>环节</th><th>可导吗</th><th>怎么处理</th></tr>
+    <tr><td>位置、缩放、旋转、不透明度、颜色</td><td>可导</td><td>梯度下降直接改</td></tr>
+    <tr><td>按深度排序的先后顺序</td><td>跳变</td><td>每次迭代排好后当作固定，只对连续部分求导</td></tr>
+    <tr><td>只画椭圆附近的像素（截断、分块）</td><td>边缘有微小跳变</td><td>边缘浓度极低，忽略</td></tr>
+    <tr><td>增加 / 删除一个高斯</td><td>不可导（个数是整数）</td><td>另用规则：克隆、分裂、剪枝</td></tr>
+  </table>
+  <p>所以原句更准确的说法是：<b>排序和覆盖范围固定时，像素颜色对每个高斯的连续参数可导</b>。这也解释了为什么原教程把“改参数”和“增删高斯”分成两栏。</p>
+</section>
+
+<section id="s5">
+  <h2><span>05</span>上手：框架替你做反向传播</h2>
+  <p>第 02 节的高斯实验用 PyTorch 写就是下面这样。你只写前向渲染，<code class="mono">loss.backward()</code> 自动按链式法则求导。</p>
+<pre>import torch
+
+x = torch.arange(24) + 0.5                          # 24 个像素中心
+target = torch.exp(-0.5 * ((x - 16) / 2.5) ** 2)    # “照片”
+mu = torch.tensor(9.0, requires_grad=True)          # 要学的参数
+
+opt = torch.optim.SGD([mu], lr=1.0)
+for step in range(100):
+    img = torch.exp(-0.5 * ((x - mu) / 2.5) ** 2)   # 渲染：全是可导运算
+    loss = ((img - target) ** 2).sum()
+    opt.zero_grad()
+    loss.backward()                                 # 反向传播：得到 mu.grad
+    opt.step()                                      # 梯度下降：mu -= lr * mu.grad
+
+print(mu.item())                                    # ≈ 16</pre>
+  <p class="dim">把 img 换成硬边 <code class="mono">((x - mu).abs() &lt; 2.5).float()</code>，比较运算会切断梯度，backward() 直接报错。3D 高斯泼溅用的是手写 CUDA 光栅化器，同时实现了前向和反向。</p>
+  <p class="dim">记住：<b style="color:var(--fg)">可导是“能问出往哪拧”，梯度下降是“照着回答去拧”。</b></p>
+</section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ACC = '#7dd3fc', DIM = '#8b949e', FG = '#e6e8eb', WARN = '#fbbf24', AXIS = '#4b545f';
+
+function fit(cv) {
+  const dpr = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  const g = cv.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.font = '12px system-ui,"Microsoft YaHei",sans-serif';
+  return { g, w, h };
+}
+function line(g, pts, color, width = 1, dash = []) {
+  g.strokeStyle = color; g.lineWidth = width; g.setLineDash(dash);
+  g.beginPath();
+  pts.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p));
+  g.stroke(); g.setLineDash([]);
+}
+function dot(g, x, y, color) { g.fillStyle = color; g.beginPath(); g.arc(x, y, 4, 0, 7); g.fill(); }
+function bind(ids, fn) {
+  ids.forEach(id => {
+    const el = $(id), show = () => el.nextElementSibling.textContent = el.value;
+    el.addEventListener('input', () => { show(); fn(); });
+    show();
+  });
+}
+function pick(barId, key, fn) {
+  $(barId).addEventListener('click', e => {
+    const b = e.target.closest(`[data-${key}]`);
+    if (!b) return;
+    $(barId).querySelectorAll(`[data-${key}]`).forEach(x => x.classList.toggle('on', x === b));
+    fn(b.dataset[key]);
+  });
+}
+
+/* 01 放大镜 */
+const FUNCS = {
+  smooth: x => .3 * Math.sin(3 * x + .6),
+  kink: x => .4 * Math.abs(x),
+  jump: x => x < 0 ? 0 : .4,
+};
+let kind = 'smooth';
+function drawZoom() {
+  const { g, w, h } = fit($('c1'));
+  const f = FUNCS[kind], Z = 2 ** +$('zoom').value, half = 2 / Z, s = (w / 2) / half;
+  const mid = kind === 'jump' ? .2 : f(0);
+  const py = v => clamp(h / 2 - (v - mid) * s, 6, h - 6);
+  line(g, [[0, h / 2], [w, h / 2]], AXIS, 1, [2, 5]);
+  line(g, [[w / 2, 0], [w / 2, h]], AXIS, 1, [2, 5]);
+  if (kind === 'jump') {
+    line(g, [[0, py(0)], [w / 2, py(0)]], ACC, 1.5);
+    line(g, [[w / 2, py(.4)], [w, py(.4)]], ACC, 1.5);
+  } else {
+    line(g, Array.from({ length: 401 }, (_, i) => [i / 400 * w, py(f((i / 400 - .5) * 2 * half))]), ACC, 1.5);
+  }
+  dot(g, w / 2, py(f(0)), FG);
+  g.fillStyle = DIM; g.fillText(`可见范围 ±${half.toPrecision(2)}`, 10, 18);
+
+  const d = .5 / Z, L = (f(0) - f(-d)) / d, R = (f(d) - f(0)) / d;
+  $('slope').textContent = `步长 h=${d.toPrecision(2)}　左侧斜率 ${L.toFixed(3)}　右侧斜率 ${R.toFixed(3)}`;
+  $('verdict').textContent = {
+    smooth: '放得越大越像直线，左右斜率越来越接近（→ 0.743）。可导。',
+    kink: '放多大都还是一个 V，左右斜率永远是 −0.4 和 +0.4。尖角处不可导。',
+    jump: '放多大都是断开的，左侧斜率随 h 缩小冲向无穷大。跳变处不可导。',
+  }[kind];
+}
+pick('kind', 'k', k => { kind = k; drawZoom(); });
+bind(['zoom'], drawZoom);
+
+/* 02 硬边 vs 高斯 */
+const PIX = 24, GOAL = 16, START = 9;
+let brush = 'hard', timer = null, note = '';
+const paintPx = mu => {
+  const s = +$('wid').value;
+  return Array.from({ length: PIX }, (_, i) => {
+    const d = i + .5 - mu;
+    // 半宽加 0.23，使滑块取值不会恰好落在跳变点上
+    return brush === 'hard' ? +(Math.abs(d) < s + .23) : Math.exp(-.5 * (d / s) ** 2);
+  });
+};
+const loss = mu => {
+  const t = paintPx(GOAL);
+  return paintPx(mu).reduce((sum, v, i) => sum + (v - t[i]) ** 2, 0);
+};
+const slopeAt = mu => (loss(mu + 1e-5) - loss(mu - 1e-5)) / 2e-5;
+
+function drawBrush(mu = +$('mu').value) {
+  const { g, w, h } = fit($('c2'));
+  const left = 52, cell = (w - left - 12) / PIX;
+  [[GOAL, 16, '目标'], [mu, 56, '当前']].forEach(([m, y, name]) => {
+    g.fillStyle = DIM; g.fillText(name, 12, y + 19);
+    paintPx(m).forEach((v, i) => {
+      g.fillStyle = `rgba(125,211,252,${v})`; g.fillRect(left + i * cell, y, cell, 30);
+      g.strokeStyle = '#1d232b'; g.strokeRect(left + i * cell, y, cell, 30);
+    });
+  });
+
+  const xs = Array.from({ length: 1001 }, (_, i) => 2 + i / 50), ys = xs.map(loss);
+  const top = 118, bottom = h - 28, max = Math.max(...ys) * 1.1;
+  const px = x => left + x * cell, py = v => bottom - v / max * (bottom - top);
+  line(g, [[left, bottom], [w - 12, bottom]], AXIS);
+  line(g, xs.map((x, i) => [px(x), py(ys[i])]), ACC, 1.5);
+  line(g, [[px(GOAL), top], [px(GOAL), bottom]], AXIS, 1, [3, 4]);
+  g.fillStyle = DIM;
+  g.fillText('损失 L', 6, top + 12);
+  g.fillText('中心位置 μ →', w - 90, h - 8);
+  g.fillText('最佳', px(GOAL) - 11, h - 8);
+
+  const k = slopeAt(mu), y = loss(mu), jumping = Math.abs(k) > 1e3;
+  if (!jumping) line(g, [[px(mu - 2), py(y - 2 * k)], [px(mu + 2), py(y + 2 * k)]], WARN, 1.5);
+  dot(g, px(mu), py(y), WARN);
+
+  const hint = jumping ? '正好踩在跳变点：没有斜率'
+    : Math.abs(k) < 1e-3 ? (Math.abs(mu - GOAL) < .2 ? '已到谷底' : '斜率≈0：不知道往哪走')
+    : k < 0 ? '斜率为负 → 往右挪能降低损失' : '斜率为正 → 往左挪能降低损失';
+  $('g2').textContent = `L = ${y.toFixed(3)}　dL/dμ = ${jumping ? '—' : (Math.abs(k) < 5e-4 ? 0 : k).toFixed(3)}　${hint}${note}`;
+}
+function stop() { clearInterval(timer); timer = null; $('go').classList.remove('on'); }
+function setMu(v) { $('mu').value = v; $('mu').nextElementSibling.textContent = v.toFixed(1); }
+$('go').onclick = () => {
+  if (timer) { stop(); return; }
+  let mu = +$('mu').value, n = 0;
+  note = '';
+  $('go').classList.add('on');
+  timer = setInterval(() => {
+    const k = slopeAt(mu), lr = +$('wid').value / 2;
+    if (Math.abs(k) < 1e-3 || Math.abs(k) > 1e3 || n >= 150) {
+      note = `　（走了 ${n} 步后停下）`; stop();
+    } else {
+      mu = clamp(mu - clamp(lr * k, -.5, .5), 2, 22); n++;
+      note = `　第 ${n} 步`;
+    }
+    setMu(mu); drawBrush(mu);
+  }, 80);
+};
+function resetBrush() { stop(); note = ''; setMu(START); drawBrush(); }
+$('back').onclick = resetBrush;
+pick('brush', 'b', b => { brush = b; resetBrush(); });
+bind(['mu', 'wid'], () => { stop(); note = ''; drawBrush(); });
+
+/* 03 链式法则 */
+const PX = 6, BG = .1, T = .7;
+function forward({ mu, s, o, c }) {
+  const d = PX - mu, a = o * Math.exp(-d * d / (2 * s * s)), C = a * c + (1 - a) * BG;
+  return { d, a, C, L: (C - T) ** 2 };
+}
+const fx = v => (Math.abs(v) < 5e-5 ? 0 : v).toFixed(4);
+function drawChain() {
+  const p = { mu: +$('pm').value, s: +$('ps').value, o: +$('po').value, c: +$('pc').value };
+  const { d, a, C, L } = forward(p);
+  const dL = 2 * (C - T), dCa = p.c - BG, dCc = a;
+  const da = { mu: a * d / p.s ** 2, s: a * d * d / p.s ** 3, o: a / p.o };
+  const text = {
+    vMu: `μ = ${p.mu}`, vSg: `σ = ${p.s}`, vOp: `o = ${p.o}`, vCol: `c = ${p.c}`,
+    vA: a.toFixed(3), vC: C.toFixed(3), vL: L.toFixed(4),
+    dMu: `∂α/∂μ=${da.mu.toFixed(3)}`, dSg: `∂α/∂σ=${da.s.toFixed(3)}`, dOp: `∂α/∂o=${da.o.toFixed(3)}`,
+    dA: `∂C/∂α=${dCa.toFixed(2)}`, dCol: `∂C/∂c=${dCc.toFixed(3)}`, dC: `∂L/∂C=${dL.toFixed(2)}`,
+  };
+  for (const id in text) $(id).textContent = text[id];
+
+  const rows = [
+    ['μ', 'mu', [dL, dCa, da.mu]],
+    ['σ', 's', [dL, dCa, da.s]],
+    ['o', 'o', [dL, dCa, da.o]],
+    ['c', 'c', [dL, dCc]],
+  ];
+  $('grads').innerHTML = rows.map(([name, key, parts]) => {
+    const g = parts.reduce((x, y) => x * y, 1);
+    const num = (forward({ ...p, [key]: p[key] + 1e-5 }).L - forward({ ...p, [key]: p[key] - 1e-5 }).L) / 2e-5;
+    const dir = Math.abs(g) < 5e-5 ? '不用动' : g > 0 ? `调小 ${name} ↓` : `调大 ${name} ↑`;
+    return `<tr><td>∂L/∂${name}</td><td>${parts.map(v => `(${v.toFixed(3)})`).join('×')}</td><td style="color:${WARN}">${fx(g)}</td><td>${fx(num)}</td><td>${dir}</td></tr>`;
+  }).join('');
+}
+bind(['pm', 'ps', 'po', 'pc'], drawChain);
+
+/* 04 透明度 vs 深度 */
+function drawOrder() {
+  const { g, w, h } = fit($('c4'));
+  const o = +$('qo').value, z = +$('qz').value, ZB = 5, OB = .8;
+  const red = (oa, za) => za < ZB ? oa : (1 - OB) * oa;
+  const green = za => za < ZB ? (1 - o) * OB : OB;
+  const size = 70, pw = (w - size - 90) / 2;
+  g.fillStyle = `rgb(${255 * red(o, z)},${255 * green(z)},0)`;
+  g.fillRect(16, h / 2 - size / 2, size, size);
+  g.fillStyle = DIM; g.fillText('像素颜色', 28, h / 2 + size / 2 + 20);
+
+  [['红通道 – 不透明度', 0, 1, o, v => red(v, z)], ['红通道 – 深度', 1, 9, z, v => red(o, v)]]
+    .forEach(([title, lo, hi, cur, f], n) => {
+      const x0 = size + 45 + n * (pw + 25), y0 = h - 24;
+      const px = v => x0 + (v - lo) / (hi - lo) * pw, py = v => y0 - v * (h - 60);
+      line(g, [[x0, 24], [x0, y0], [x0 + pw, y0]], AXIS);
+      const pts = Array.from({ length: 201 }, (_, i) => lo + i / 200 * (hi - lo));
+      if (n) {
+        for (const part of [pts.filter(v => v < ZB), pts.filter(v => v >= ZB)])
+          line(g, part.map(v => [px(v), py(f(v))]), ACC, 1.5);
+        line(g, [[px(ZB), 24], [px(ZB), y0]], '#4ade80', 1, [3, 4]);
+        g.fillStyle = '#4ade80'; g.fillText('绿层', px(ZB) + 4, 32);
+      } else {
+        line(g, pts.map(v => [px(v), py(f(v))]), ACC, 1.5);
+      }
+      dot(g, px(cur), py(f(cur)), WARN);
+      g.fillStyle = FG; g.fillText(title, x0 + 8, 16);
+    });
+}
+bind(['qo', 'qz'], drawOrder);
+
+const drawAll = () => { drawZoom(); drawBrush(); drawChain(); drawOrder(); };
+addEventListener('resize', drawAll);
+drawAll();
+</script>
+</body>
+</html>

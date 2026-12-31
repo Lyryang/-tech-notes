@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lombok 注解 · 心智模型</title>
+<style>
+  :root{
+    --bg:#0c0e12; --line:#252a33; --text:#c9d1d9; --dim:#6b7482;
+    --data:#5ccfe6; --noargs:#e6b35c; --allargs:#b69cf6; --ok:#7fd88f; --bad:#f07178;
+    --mono:"Cascadia Code","JetBrains Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font:14px/1.7 "Segoe UI","Microsoft YaHei",sans-serif;padding:40px 24px 80px}
+  main{max-width:1160px;margin:0 auto}
+  h1{font-size:22px;font-weight:500}
+  h2{font-size:13px;font-weight:500;color:var(--dim);letter-spacing:.15em;margin:56px 0 18px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+  p.sub{color:var(--dim)}
+  code,pre,.mono{font-family:var(--mono);font-size:12.5px}
+
+  .flow{width:100%;height:auto;display:block}
+  .flow rect{fill:none;stroke:var(--line)}
+  .flow path{fill:none;stroke:var(--dim)}
+  .flow .run{stroke:var(--data);stroke-dasharray:4 6;animation:run 1s linear infinite}
+  .flow text{fill:var(--text);font-size:13px;text-anchor:middle}
+  .flow text.s{fill:var(--dim);font-size:11.5px}
+  @keyframes run{to{stroke-dashoffset:-20}}
+
+  .switches{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+  button{background:none;border:1px solid var(--line);color:var(--dim);padding:6px 14px;border-radius:3px;cursor:pointer;font-family:var(--mono);font-size:12.5px}
+  button[aria-pressed=true]{color:var(--c,var(--text));border-color:var(--c,var(--text))}
+  button:hover{border-color:var(--dim)}
+
+  .compare{display:grid;grid-template-columns:minmax(0,4fr) 110px minmax(0,7fr);position:relative}
+  .panel{border:1px solid var(--line);border-radius:4px;padding:14px 0;align-self:start}
+  .panel header{color:var(--dim);font-size:12px;padding:0 16px 10px;margin-bottom:10px;border-bottom:1px solid var(--line)}
+  .panel:first-child{grid-column:1;position:sticky;top:16px}
+  .panel.out{grid-column:3}
+  .ln{font-family:var(--mono);font-size:12.5px;white-space:pre-wrap;padding:0 16px}
+  .anno{cursor:pointer;color:var(--c)}
+  .anno.off{color:var(--dim);text-decoration:line-through;opacity:.5}
+  .group{margin:8px 10px;border:1px solid var(--c);border-radius:3px;padding:6px 0;transition:opacity .2s}
+  .group .ln{padding:0 8px}
+  .group .tag{font-size:11.5px;color:var(--c);padding:0 8px 2px}
+  .group.none{border-style:dashed;border-color:var(--line)}
+  .group.none .tag,.group.none .ln{color:var(--dim)}
+  #wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+  #wires path{fill:none;stroke-width:1;transition:opacity .2s}
+  .compare.focus .group:not(.hot),.compare.focus #wires path:not(.hot){opacity:.15}
+
+  table{width:100%;border-collapse:collapse}
+  th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--dim);font-weight:400;font-size:12px}
+  td.ok{color:var(--ok)} td.bad{color:var(--bad)} td.warn{color:var(--noargs)}
+  .note{border-left:1px solid var(--noargs);padding:2px 16px;margin-top:20px}
+
+  @media(max-width:820px){
+    .compare{display:block}
+    .panel:first-child{position:static;margin-bottom:16px}
+    #wires{display:none}
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Lombok 注解：写一行标记，编译时长出一片代码</h1>
+  <p class="sub">注解本身什么都不做，它只是一张"便利贴"。读到便利贴并生成代码的是 Lombok 注解处理器。</p>
+
+  <h2>01 · 总心智模型</h2>
+  <svg class="flow" viewBox="0 0 1000 120" role="img" aria-label="User.java 经 javac 和 Lombok 处理后生成 User.class">
+    <rect x="10" y="30" width="220" height="60" rx="3"/>
+    <text x="120" y="56">User.java</text><text class="s" x="120" y="76">字段 + 3 个注解（你写的）</text>
+    <path d="M230 60H370"/><path class="run" d="M230 60H370"/>
+    <rect x="370" y="20" width="260" height="80" rx="3"/>
+    <text x="500" y="52">javac + Lombok 处理器</text><text class="s" x="500" y="76">看到注解 → 往语法树里补方法</text>
+    <path d="M630 60H770"/><path class="run" d="M630 60H770"/>
+    <rect x="770" y="30" width="220" height="60" rx="3"/>
+    <text x="880" y="56">User.class</text><text class="s" x="880" y="76">方法真实存在（运行的）</text>
+  </svg>
+  <p class="sub">源码保持干净；运行时没有任何"魔法"，和手写的方法一样调用。</p>
+
+  <h2>02 · 对照：点击开关注解，看代码长出或消失（悬停可聚焦）</h2>
+  <div class="switches" id="switches"></div>
+  <div class="compare" id="compare">
+    <div class="panel"><header>你写的 · User.java</header><div id="source"></div></div>
+    <div class="panel out"><header>编译后等价于</header><div id="output"></div></div>
+    <svg id="wires" aria-hidden="true"></svg>
+  </div>
+
+  <h2>03 · 动手验证：当前开关组合下，调用方代码会怎样</h2>
+  <table>
+    <thead><tr><th>调用代码</th><th>结果</th><th>原因</th></tr></thead>
+    <tbody id="calls"></tbody>
+  </table>
+  <div class="note">
+    <b>为什么三个要一起写？</b><br>
+    只写 <code>@Data</code> 时，它会附带一个"必需参数构造器"；本例没有 <code>final</code> 字段，所以正好是无参构造。
+    一旦加了 <code>@AllArgsConstructor</code>，<code>@Data</code> 就不再附带构造器，无参构造消失，因此要用 <code>@NoArgsConstructor</code> 补回来。
+    MyBatis、Jackson 等框架默认常靠无参构造创建对象。
+  </div>
+</main>
+
+<script>
+const on = { data: true, noargs: true, allargs: true };
+const meta = {
+  data:    { name: '@Data',               color: 'var(--data)' },
+  noargs:  { name: '@NoArgsConstructor',  color: 'var(--noargs)' },
+  allargs: { name: '@AllArgsConstructor', color: 'var(--allargs)' }
+};
+const fields = [['Long','id','Id'], ['String','name','Name'], ['Integer','age','Age']];
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const lines = arr => arr.map(l => `<div class="ln">${esc(l)}</div>`).join('');
+
+// @Data 只有在类上没有任何显式构造器注解时，才附带 @RequiredArgsConstructor
+const noArgSource = () => on.noargs ? 'noargs' : on.allargs ? null : on.data ? 'data' : 'javac';
+
+function groups() {
+  const list = [];
+  const src = noArgSource();
+  if (src === 'noargs') list.push(['noargs', '无参构造', ['public User() { }']]);
+  else if (src === 'data') list.push(['data', '@Data 附带的必需参数构造器（无 final 字段 → 无参）', ['public User() { }']]);
+  else if (src === 'javac') list.push([null, 'Java 默认构造器（与 Lombok 无关）', ['public User() { }']]);
+  else list.push([null, '没有无参构造器了', ['// public User() 不存在']]);
+
+  if (on.allargs) list.push(['allargs', '全参构造', [
+    'public User(Long id, String name, Integer age) {',
+    '    this.id = id; this.name = name; this.age = age;',
+    '}']]);
+
+  if (on.data) {
+    list.push(['data', 'Getter / Setter（每个字段一对）', fields.flatMap(([t,f,F]) => [
+      `public ${t} get${F}() { return ${f}; }`,
+      `public void set${F}(${t} ${f}) { this.${f} = ${f}; }`])]);
+    list.push(['data', 'equals / hashCode（按字段值比较）', [
+      '@Override public boolean equals(Object o) { ... }',
+      '@Override public int hashCode() { ... }',
+      'protected boolean canEqual(Object o) { ... }  // 辅助 equals']]);
+    list.push(['data', 'toString', [
+      '@Override public String toString() {',
+      '    return "User(id=" + id + ", name=" + name + ", age=" + age + ")";',
+      '}']]);
+  } else {
+    list.push([null, '没有 @Data', ['// 无 getter / setter', '// equals、hashCode、toString 沿用 Object 的实现']]);
+  }
+  return list;
+}
+
+function calls() {
+  const d = on.data, n = noArgSource(), a = on.allargs;
+  const tom = a ? 'new User(1L, "Tom", 18)' : null;
+  const rows = [
+    ['User u = new User();', n ? ['ok','✓ 编译通过'] : ['bad','✗ 编译错误'],
+      n ? `无参构造来自 ${n === 'javac' ? 'Java 默认' : meta[n].name}` : '已有全参构造，且没人生成无参构造'],
+    ['User u = new User(1L, "Tom", 18);', a ? ['ok','✓ 编译通过'] : ['bad','✗ 编译错误'],
+      a ? '全参构造来自 @AllArgsConstructor' : '没有三个参数的构造器'],
+    ['u.setName("Jerry");  u.getName();', d ? ['ok','✓ "Jerry"'] : ['bad','✗ 编译错误'],
+      d ? 'Setter / Getter 来自 @Data' : '方法不存在']
+  ];
+  if (tom) {
+    rows.push(
+      [`System.out.println(${tom});`, d ? ['ok','User(id=1, name=Tom, age=18)'] : ['warn','User@1b6d3586（哈希值示例）'],
+        d ? '@Data 重写了 toString' : '用的是 Object.toString()'],
+      [`${tom}\n  .equals(${tom})`, d ? ['ok','true'] : ['warn','false'],
+        d ? '字段值相同即相等' : 'Object.equals 只比较是不是同一个对象']);
+  }
+  $('calls').innerHTML = rows.map(([c,[cls,r],why]) =>
+    `<tr><td><pre>${esc(c)}</pre></td><td class="${cls} mono">${esc(r)}</td><td>${why}</td></tr>`).join('');
+}
+
+function render() {
+  $('switches').innerHTML = Object.entries(meta).map(([k,m]) =>
+    `<button data-k="${k}" aria-pressed="${on[k]}" style="--c:${m.color}">${m.name} · ${on[k] ? '开' : '关'}</button>`).join('');
+
+  $('source').innerHTML = Object.entries(meta).map(([k,m]) =>
+      `<div class="ln anno ${on[k] ? '' : 'off'}" data-k="${k}" style="--c:${m.color}">${m.name}</div>`).join('')
+    + lines(['public class User {', ...fields.map(([t,f]) => `    private ${t} ${f};`), '}']);
+
+  $('output').innerHTML = lines(['public class User {', ...fields.map(([t,f]) => `    private ${t} ${f};`)])
+    + groups().map(([k,title,code]) =>
+        `<div class="group ${k ? '' : 'none'}" ${k ? `data-g="${k}" style="--c:${meta[k].color}"` : ''}>
+           <div class="tag">${k ? '← ' : ''}${title}</div>${lines(code)}</div>`).join('')
+    + lines(['}']);
+
+  calls();
+  wire();
+}
+
+function wire() {
+  const box = $('compare').getBoundingClientRect();
+  const edge = document.querySelector('.panel').getBoundingClientRect().right - box.left;
+  $('wires').innerHTML = [...document.querySelectorAll('[data-g]')].map(g => {
+    const k = g.dataset.g;
+    const a = document.querySelector(`.anno[data-k="${k}"]`).getBoundingClientRect();
+    const b = g.getBoundingClientRect();
+    const y1 = a.top + a.height / 2 - box.top, y2 = b.top + 14 - box.top;
+    const x2 = b.left - box.left, mid = (edge + x2) / 2;
+    return `<path data-w="${k}" stroke="${meta[k].color}" d="M${edge} ${y1}C${mid} ${y1} ${mid} ${y2} ${x2} ${y2}"/>`;
+  }).join('');
+}
+
+function focusOn(k) {
+  const active = k && on[k] && document.querySelector(`[data-g="${k}"]`);
+  $('compare').classList.toggle('focus', !!active);
+  document.querySelectorAll('[data-g],[data-w]').forEach(e =>
+    e.classList.toggle('hot', (e.dataset.g || e.dataset.w) === k));
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-k]');
+  if (!t) return;
+  on[t.dataset.k] = !on[t.dataset.k];
+  $('compare').classList.remove('focus');
+  render();
+});
+document.addEventListener('mouseover', e => {
+  const t = e.target.closest('[data-k],[data-g]');
+  focusOn(t && (t.dataset.k || t.dataset.g));
+});
+addEventListener('resize', wire);
+addEventListener('scroll', wire, { passive: true }); // 左栏吸顶时连线需跟随
+render();
+</script>
+</body>
+</html>

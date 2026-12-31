@@ -1,0 +1,720 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GLB 到底是什么</title>
+<style>
+:root{--bg:#0b0c0e;--fg:#d7dae0;--dim:#7d828c;--line:#2a2e36;--pos:#5eead4;--idx:#fbbf24;--json:#a5b4fc}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.7 "Segoe UI","Microsoft YaHei",sans-serif;color-scheme:dark}
+main{max-width:1100px;margin:0 auto;padding:40px 24px 80px}
+h1{font-weight:300;font-size:30px;margin:0 0 8px}
+h2{font-weight:400;font-size:19px;margin:52px 0 12px;padding-top:28px;border-top:1px solid var(--line)}
+h3{font-weight:400;font-size:13px;color:var(--dim);margin:0 0 8px;letter-spacing:.08em}
+p{margin:8px 0}
+.dim{color:var(--dim)}
+.mono,code,pre{font-family:Consolas,"Cascadia Mono",monospace}
+code{color:var(--json)}
+pre{border:1px solid var(--line);padding:14px 16px;overflow:auto;font-size:13px;line-height:1.55;margin:8px 0}
+.box{border:1px solid var(--line);padding:14px;min-width:0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:12px}
+svg{display:block;width:100%;height:auto;user-select:none}
+svg text{font-family:Consolas,"Microsoft YaHei",monospace;font-size:12px;fill:var(--fg)}
+svg .s{fill:var(--dim);font-size:11px}
+svg .l{stroke:var(--line);fill:none}
+svg .r{stroke:#4a505c;fill:none}
+button{background:none;border:1px solid var(--line);color:var(--fg);font:13px Consolas,monospace;padding:2px 10px;cursor:pointer}
+button:hover{border-color:var(--dim)}
+button.on{border-color:var(--fg);background:#1b1e24}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.bar{display:flex;gap:4px;margin:10px 0}
+.seg{border:1px solid var(--line);padding:8px 10px;cursor:pointer;font-size:12px;line-height:1.5;white-space:nowrap;overflow:hidden}
+.seg.on{border-color:var(--fg)}
+.row{display:flex;align-items:center;gap:8px;font:13px/1 Consolas,monospace;margin:3px 0}
+.row .lab{width:58px;color:var(--dim)}
+.grp{display:flex;border-bottom:1px solid var(--line)}
+.row span.b{padding:4px 3px;cursor:pointer;border:1px solid transparent}
+.p span.b{color:var(--pos)}
+.i span.b{color:var(--idx)}
+.row span.b.hl{border-color:currentColor;background:#1d2128}
+.row .val{color:var(--dim);margin-left:4px;white-space:nowrap}
+#hex{overflow-x:auto}
+#chain g{cursor:pointer}
+#chain rect{fill:var(--bg);stroke:var(--line)}
+#chain .hl rect{stroke:var(--fg)}
+#chain path{stroke:var(--line);fill:none}
+#chain path.hl{stroke:var(--fg)}
+#json{max-height:460px}
+#json span.hl{background:#262b36;color:#fff}
+#decode{min-height:150px}
+.ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ctrl input[type=range]{flex:1;min-width:140px}
+#rtext{min-height:84px}
+#rjson{height:340px;white-space:pre-wrap;margin:0}
+#rjson span.hl{background:#3a4256;color:#fff}
+#rview{cursor:grab;touch-action:none}
+#rhex{overflow-x:auto}
+#rhex span.b{cursor:default;opacity:.28}
+#rhex span.b.read,#rhex span.b.hl{opacity:1}
+#rcalc{min-height:110px;margin-top:10px;font-size:13px}
+.arrays{display:flex;flex-wrap:wrap;gap:24px;font-size:13px}
+.arrays .now{background:#262b36;color:#fff}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{border-bottom:1px solid var(--line);text-align:left;padding:6px 10px 6px 0;font-weight:400;vertical-align:top}
+th{color:var(--dim)}
+input[type=range]{vertical-align:middle;accent-color:#9aa0aa;width:150px}
+a{color:var(--json)}
+</style>
+</head>
+<body>
+<main>
+
+<h1>GLB 到底是什么</h1>
+<p>一个 glb = <b>一份目录（JSON）</b> + <b>一整块连续字节（BIN）</b>，前面加 12 字节的文件头。目录说明“字节该怎么读、拼成什么、摆在哪”。</p>
+<p class="dim">先纠正一个说法：3D Tiles 不是“一棵 glb 节点树”。它有<b>两棵不同的树</b>：<code>tileset.json</code> 里的瓦片树（决定加载谁），以及每个 glb 内部的节点树（决定东西摆在哪）。</p>
+
+<h2>① 心智模型总图</h2>
+<div class="box">
+<svg viewBox="0 0 1000 270">
+  <text x="10" y="18" class="s">外层：tileset.json 瓦片树（决定加载谁）</text>
+  <path class="l" d="M115 76 V100 H65 V130 M115 100 H175 V130"/>
+  <rect class="r" x="55" y="40" width="120" height="36"/><text x="85" y="63">根瓦片</text>
+  <rect class="r" x="15" y="130" width="100" height="36"/><text x="37" y="153">子瓦片 1</text>
+  <rect class="r" x="125" y="130" width="100" height="36"/><text x="147" y="153">子瓦片 2</text>
+  <path class="l" d="M175 58 H330" stroke-dasharray="4 4"/><path class="r" d="M322 54 L330 58 L322 62"/>
+  <text x="205" y="50" class="s">content.uri</text>
+
+  <text x="330" y="18" class="s">一个 glb 文件 = glTF 的单文件二进制打包</text>
+  <rect class="r" x="330" y="40" width="280" height="36"/><text x="345" y="63">Header 12B："glTF" 标记 · 版本 2 · 总长</text>
+  <rect class="r" x="330" y="82" width="280" height="90" style="stroke:var(--json)"/>
+  <text x="345" y="104" style="fill:var(--json)">JSON chunk ── 目录</text>
+  <text x="345" y="128">节点树、网格、材质</text>
+  <text x="345" y="150">“第几个字节起，按什么类型读几个”</text>
+  <rect class="r" x="330" y="178" width="280" height="72" style="stroke:var(--pos)"/>
+  <text x="345" y="200" style="fill:var(--pos)">BIN chunk ── 仓库</text>
+  <text x="345" y="224">顶点坐标、三角形索引、贴图图片…</text>
+  <text x="345" y="242" class="s">纯数字，单独看毫无含义</text>
+
+  <text x="670" y="18" class="s">内层：glb 节点树（决定摆在哪）</text>
+  <path class="l" d="M610 100 H650 V58 H700" stroke-dasharray="4 4"/>
+  <rect class="r" x="700" y="40" width="120" height="36"/><text x="738" y="63">scene</text>
+  <path class="l" d="M760 76 V100 M760 136 V150 H710 V170 M760 150 H860 V170"/>
+  <rect class="r" x="700" y="100" width="120" height="36"/><text x="738" y="123">node</text>
+  <rect class="r" x="660" y="170" width="100" height="36"/><text x="671" y="193">node + mesh</text>
+  <rect class="r" x="810" y="170" width="100" height="36"/><text x="821" y="193">node + mesh</text>
+</svg>
+</div>
+
+<h2>② 文件本体：5 段字节</h2>
+<p>下面是本页例子生成出来的真实 glb。点任意一段，看它的原始字节。多字节整数都是<b>小端</b>（低位在前），每段都对齐到 4 字节。</p>
+<div class="bar mono" id="bar"></div>
+<div class="box" id="segInfo"></div>
+
+<h2>③ 例子：两个屋顶（四棱锥）</h2>
+<p>点 3D 图里的<b>三角面</b>或<b>顶点</b>（拖动可旋转），或点右边任意一个字节。画面、字节、目录会一起联动。</p>
+<div class="cols">
+  <div class="box">
+    <h3>画面上看到的</h3>
+    <svg id="view" viewBox="-3.4 -2.1 6.8 3.6" style="cursor:grab;touch-action:none"></svg>
+    <div class="chips" id="vchips"></div>
+    <div class="chips" id="tchips"></div>
+  </div>
+  <div class="box">
+    <h3>BIN 里实际存的（全部 96 字节）</h3>
+    <div id="hex"></div>
+    <p class="dim" style="font-size:13px"><span style="color:var(--pos)">■</span> 0–59：5 个顶点 × 3 个 float32　<span style="color:var(--idx)">■</span> 60–95：6 个三角形 × 3 个 uint16</p>
+  </div>
+</div>
+<div class="box mono" id="decode" style="margin-top:12px;font-size:13px"></div>
+
+<h2>④ 目录怎么指到字节：一条引用链</h2>
+<p>glb 里几乎所有关系都是<b>“数组下标引用”</b>：<code>"mesh": 0</code> 就是 <code>meshes[0]</code>。点方框看它的职责。</p>
+<div class="box">
+  <svg id="chain" viewBox="0 0 1040 180"></svg>
+  <p id="chainInfo" class="dim">　</p>
+</div>
+<table style="margin-top:12px">
+  <tr><th>层</th><th>回答的问题</th><th>本例</th></tr>
+  <tr><td><code>node</code></td><td>摆在哪（平移/旋转/缩放，子节点跟着父节点动）</td><td>roofs → roof_A、roof_B</td></tr>
+  <tr><td><code>mesh / primitive</code></td><td>长什么样（用哪些顶点、索引、材质）</td><td>1 个四棱锥，被引用 2 次</td></tr>
+  <tr><td><code>accessor</code></td><td>怎么读（类型、几个一组、读几组）</td><td>VEC3 float × 5；SCALAR ushort × 18</td></tr>
+  <tr><td><code>bufferView</code></td><td>读哪一段（起点、长度）</td><td>[0,60)、[60,96)</td></tr>
+  <tr><td><code>buffer</code></td><td>字节本身</td><td>就是 BIN chunk</td></tr>
+</table>
+
+<h3 style="margin-top:24px">JSON chunk 全文（高亮部分和当前选择有关）</h3>
+<pre id="json"></pre>
+
+<h2>⑤ 慢动作：JSON + BIN 是怎么变成形状的</h2>
+<p>假装你是解析器：<b>顺着 JSON 的下标一路找，找到字节就解码，解出点就描点，解出三个编号就连一个面</b>。点“播放”或“下一步”。</p>
+<div class="box">
+  <div class="ctrl">
+    <button id="rfirst">⏮ 重来</button>
+    <button id="rprev">◀ 上一步</button>
+    <button id="rplay">▶ 播放</button>
+    <button id="rnext">下一步 ▶</button>
+    <input type="range" id="rslide" min="0" value="0">
+    <span id="rcount" class="dim mono"></span>
+  </div>
+  <div class="chips" id="rphases"></div>
+  <p id="rtext"></p>
+  <div class="cols">
+    <div>
+      <h3>JSON：现在看到哪个字段</h3>
+      <pre id="rjson"></pre>
+    </div>
+    <div>
+      <h3>3D：目前拼出来的东西（可拖动旋转）</h3>
+      <svg id="rview"></svg>
+    </div>
+    <div>
+      <h3>BIN：亮的是读过的，框住的是正在读的</h3>
+      <div id="rhex"></div>
+      <div id="rcalc" class="mono"></div>
+    </div>
+    <div>
+      <h3>解析器内存里攒出的两个数组</h3>
+      <div id="rarrays" class="arrays mono"></div>
+    </div>
+  </div>
+</div>
+
+<h2>⑥ 移动节点：只改目录，不改字节</h2>
+<p>两个屋顶共用同一份几何。拖动滑块改 <code>roof_B</code> 的 <code>translation</code>，上面的画面和 JSON 会变，BIN 一个字节都不变。</p>
+<p class="mono">x <input type="range" id="tx" min="0.5" max="2.2" step="0.1" value="1.5">　y <input type="range" id="ty" min="-0.5" max="0.5" step="0.1" value="0">　<span id="tinfo"></span></p>
+<p class="dim">顶点在世界里的位置 = 节点链上的变换 × 顶点的局部坐标。BIM 里几百个相同的螺栓、栏杆柱，就可以只存一份 mesh，用很多个 node 摆放。</p>
+
+<h2>⑦ 接回 3D Tiles 和 BIM 属性</h2>
+<p>要做到“点选构件查属性”，就是给上面这套结构多加一种顶点数据：</p>
+<pre>"primitives": [{
+  "attributes": { "POSITION": 0, "_FEATURE_ID_0": 2 },   ← 多一个 accessor：每个顶点属于哪个构件
+  "indices": 1,
+  "extensions": { "EXT_mesh_features": {
+    "featureIds": [{ "featureCount": 3, "attribute": 0, "propertyTable": 0 }]
+  }}
+}]</pre>
+<p>属性表由根对象上的 <code>EXT_structural_metadata</code> 描述，表里的值同样存放在 BIN 中。所以还是那句话：<b>JSON 说明怎么读，BIN 存数据</b>。</p>
+<p class="dim">两个实战提醒：glTF 是 <b>Y 轴向上</b>，而 3D Tiles 是 Z 轴向上，引擎加载时会自动转换；生产环境的 glb 常用 Draco / meshopt 压缩几何、KTX2 压缩贴图，这时 BIN 要先解压，不能像本例一样直接读。</p>
+
+<h2>⑧ 动手</h2>
+<p><button id="dl">下载 roofs.glb</button>　然后拖进 <a href="https://gltf-viewer.donmccurdy.com/" target="_blank">gltf-viewer</a> 看效果，或用十几行 Python 自己拆开它：</p>
+<pre>import json, struct
+
+data = open("roofs.glb", "rb").read()
+magic, version, total = struct.unpack_from("&lt;4sII", data, 0)
+json_len, json_type = struct.unpack_from("&lt;I4s", data, 12)
+gltf = json.loads(data[20:20 + json_len])
+binary = data[20 + json_len + 8:]
+
+print(magic, version, total)                  # b'glTF' 2 总字节数
+print([n.get("name") for n in gltf["nodes"]])  # ['roofs', 'roof_A', 'roof_B']
+print(struct.unpack_from("&lt;3f", binary, 48))   # 塔尖 v4：(0.0, 1.5, 0.0)</pre>
+
+</main>
+
+<script id="core">
+const POS = [[-1,0,-1],[1,0,-1],[1,0,1],[-1,0,1],[0,1.5,0]];
+const TRI = [[3,2,4],[2,1,4],[1,0,4],[0,3,4],[0,1,2],[0,2,3]];
+
+function makeBin() {
+  const buf = new ArrayBuffer(96), d = new DataView(buf);
+  POS.flat().forEach((n, i) => d.setFloat32(i * 4, n, true));
+  TRI.flat().forEach((n, i) => d.setUint16(60 + i * 2, n, true));
+  return new Uint8Array(buf);
+}
+
+function makeGltf(tb) {
+  return {
+    asset: { version: "2.0" },
+    scene: 0,
+    scenes: [{ nodes: [0] }],
+    nodes: [
+      { name: "roofs", children: [1, 2] },
+      { name: "roof_A", mesh: 0, translation: [-1.5, 0, 0] },
+      { name: "roof_B", mesh: 0, translation: tb }
+    ],
+    meshes: [{ primitives: [{ attributes: { POSITION: 0 }, indices: 1 }] }],
+    accessors: [
+      { bufferView: 0, componentType: 5126, count: 5, type: "VEC3", min: [-1, 0, -1], max: [1, 1.5, 1] },
+      { bufferView: 1, componentType: 5123, count: 18, type: "SCALAR" }
+    ],
+    bufferViews: [
+      { buffer: 0, byteOffset: 0, byteLength: 60, target: 34962 },
+      { buffer: 0, byteOffset: 60, byteLength: 36, target: 34963 }
+    ],
+    buffers: [{ byteLength: 96 }]
+  };
+}
+
+function makeGlb(gltf, bin) {
+  const json = new TextEncoder().encode(JSON.stringify(gltf));
+  const jsonLen = Math.ceil(json.length / 4) * 4;
+  const total = 12 + 8 + jsonLen + 8 + bin.length;
+  const bytes = new Uint8Array(total), d = new DataView(bytes.buffer);
+  d.setUint32(0, 0x46546C67, true);          // "glTF"
+  d.setUint32(4, 2, true);
+  d.setUint32(8, total, true);
+  d.setUint32(12, jsonLen, true);
+  d.setUint32(16, 0x4E4F534A, true);         // "JSON"
+  bytes.fill(0x20, 20, 20 + jsonLen);        // JSON 用空格补齐
+  bytes.set(json, 20);
+  d.setUint32(20 + jsonLen, bin.length, true);
+  d.setUint32(24 + jsonLen, 0x004E4942, true); // "BIN\0"
+  bytes.set(bin, 28 + jsonLen);
+  return { bytes, jsonLen, rawLen: json.length };
+}
+</script>
+
+<script>
+const $ = id => document.getElementById(id);
+const hx = b => b.toString(16).toUpperCase().padStart(2, "0");
+const hexStr = a => Array.from(a, hx).join(" ");
+const fnum = n => Number.isInteger(n) ? n.toFixed(1) : String(n);
+const vec = v => "(" + v.map(fnum).join(", ") + ")";
+
+const bin = makeBin();
+let trans = [1.5, 0, 0], gltf, glb;
+let sel = { kind: "t", i: 0, inst: 1 };
+let focus = null, seg = 0;
+let yaw = -0.5, pitch = 0.42, dragged = false;
+
+/* ② 文件分段 */
+function segments() {
+  const j = glb.jsonLen, pad = j - glb.rawLen;
+  return [
+    ["Header", 0, 12, 1.3, "var(--fg)",
+      `前 4 字节 <code>67 6C 54 46</code> = ASCII "glTF"（魔数）；接着版本号 <code>02 00 00 00</code> = 2；最后是整个文件长度 = ${glb.bytes.length}。`],
+    ["JSON 段头", 12, 20, 1, "var(--json)",
+      `4 字节长度 = ${j}，4 字节类型 <code>4A 53 4F 4E</code> = "JSON"。`],
+    ["JSON 数据", 20, 20 + j, 3, "var(--json)",
+      `UTF-8 文本，就是下面 ④ 里的那份目录（压成一行）。末尾补了 ${pad} 个空格 <code>20</code> 对齐到 4 字节。`],
+    ["BIN 段头", 20 + j, 28 + j, 1, "var(--pos)",
+      `4 字节长度 = 96，4 字节类型 <code>42 49 4E 00</code> = "BIN\\0"。`],
+    ["BIN 数据", 28 + j, glb.bytes.length, 1.6, "var(--pos)",
+      `96 字节原始数字，没有任何分隔符和字段名。必须靠 JSON 里的 accessor / bufferView 才读得懂。`]
+  ];
+}
+
+function renderBar() {
+  const list = segments();
+  $("bar").innerHTML = list.map((s, k) =>
+    `<div class="seg ${k === seg ? "on" : ""}" data-s="${k}" style="flex:${s[3]};color:${s[4]}">${s[0]}<br><span class="dim">${s[1]}–${s[2] - 1} · ${s[2] - s[1]}B</span></div>`).join("");
+  const s = list[seg];
+  const part = glb.bytes.slice(s[1], s[2]);
+  const ascii = Array.from(part.slice(0, 64), c => c >= 32 && c < 127 ? String.fromCharCode(c) : "·").join("");
+  $("segInfo").innerHTML = `<p>${s[5]}</p><p class="mono" style="font-size:13px;overflow-wrap:anywhere">${hexStr(part.slice(0, 64))}${part.length > 64 ? " …" : ""}<br><span class="dim" style="white-space:pre-wrap">${ascii.replace(/</g, "&lt;")}</span></p>`;
+}
+$("bar").onclick = e => {
+  const el = e.target.closest("[data-s]");
+  if (el) { seg = +el.dataset.s; renderBar(); }
+};
+
+/* ③ 3D 线框 */
+function project(p) {
+  const x = p[0] * Math.cos(yaw) + p[2] * Math.sin(yaw);
+  const z0 = -p[0] * Math.sin(yaw) + p[2] * Math.cos(yaw);
+  return [x, -(p[1] * Math.cos(pitch) - z0 * Math.sin(pitch)), p[1] * Math.sin(pitch) + z0 * Math.cos(pitch)];
+}
+
+function renderView() {
+  let out = "";
+  const insts = [1, 2].map(n => {
+    const t = gltf.nodes[n].translation;
+    const pts = POS.map(p => project(p.map((c, k) => c + t[k])));
+    const front = TRI.map(([a, b, c]) => {
+      const A = pts[a], B = pts[b], C = pts[c];
+      // 屏幕 y 轴向下，所以逆时针（正面）的叉积为负
+      return (B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0]) < 0;
+    });
+    return { n, pts, front };
+  }).sort((a, b) => a.pts[4][2] - b.pts[4][2]);
+
+  for (const { n, pts, front } of insts) {
+    const P = i => pts[i][0] + "," + pts[i][1];
+    const edges = new Map();
+    TRI.forEach((t, k) => t.forEach((a, j) => {
+      const b = t[(j + 1) % 3], key = Math.min(a, b) + "-" + Math.max(a, b);
+      edges.set(key, edges.get(key) || front[k]);
+    }));
+    edges.forEach((vis, key) => {
+      const [a, b] = key.split("-").map(Number);
+      out += `<line x1="${pts[a][0]}" y1="${pts[a][1]}" x2="${pts[b][0]}" y2="${pts[b][1]}" stroke="${vis ? "#aab0bc" : "#3d424d"}" stroke-width="0.012" ${vis ? "" : 'stroke-dasharray="0.05 0.05"'}/>`;
+    });
+    TRI.forEach((t, k) => {
+      const on = sel.kind === "t" && sel.i === k && sel.inst === n;
+      if (!front[k] && !on) return;
+      out += `<polygon points="${t.map(P).join(" ")}" data-t="${k}" data-n="${n}" fill="${on ? "rgba(251,191,36,.16)" : "transparent"}" stroke="${on ? "var(--idx)" : "none"}" stroke-width="0.025" style="cursor:pointer"/>`;
+    });
+    pts.forEach((p, i) => {
+      const on = sel.inst === n && (sel.kind === "v" ? sel.i === i : TRI[sel.i].includes(i));
+      out += `<circle cx="${p[0]}" cy="${p[1]}" r="${on ? 0.065 : 0.035}" data-v="${i}" data-n="${n}" fill="${on ? "var(--pos)" : "var(--bg)"}" stroke="var(--pos)" stroke-width="0.015" style="cursor:pointer"/>`;
+      if (on) out += `<text x="${p[0] + 0.09}" y="${p[1] - 0.07}" style="font-size:.17px;fill:var(--pos)">v${i}</text>`;
+    });
+    out += `<text x="${project(gltf.nodes[n].translation)[0]}" y="1.4" text-anchor="middle" style="font-size:.15px" class="s">${gltf.nodes[n].name}</text>`;
+  }
+  $("view").innerHTML = out;
+  $("vchips").innerHTML = POS.map((_, i) => `<button data-v="${i}" class="${sel.kind === "v" && sel.i === i ? "on" : ""}">v${i}</button>`).join("");
+  $("tchips").innerHTML = TRI.map((_, i) => `<button data-t="${i}" class="${sel.kind === "t" && sel.i === i ? "on" : ""}">t${i}${i > 3 ? " 底面" : ""}</button>`).join("");
+}
+
+function select(kind, i, inst) {
+  sel = { kind, i, inst: inst || sel.inst };
+  focus = null;
+  renderView(); renderHex(); renderDecode(); renderLinks();
+}
+
+function pick(el) {
+  if (!el) return;
+  const d = el.dataset;
+  if (d.v !== undefined) select("v", +d.v, +d.n);
+  else if (d.t !== undefined) select("t", +d.t, +d.n);
+}
+$("vchips").onclick = $("tchips").onclick = e => pick(e.target.closest("button"));
+
+let down = null;
+$("view").onpointerdown = e => { down = [e.clientX, e.clientY]; dragged = false; };
+window.onpointerup = e => {
+  if (down && !dragged) pick(e.target.closest("#view [data-v], #view [data-t]"));
+  down = null;
+};
+window.onpointermove = e => {
+  if (!down) return;
+  const dx = e.clientX - down[0], dy = e.clientY - down[1];
+  if (!dragged && Math.hypot(dx, dy) < 4) return;
+  dragged = true;
+  yaw += dx * 0.008;
+  pitch = Math.max(-1.2, Math.min(1.2, pitch + dy * 0.008));
+  down = [e.clientX, e.clientY];
+  renderView();
+  renderReaderView();
+};
+
+/* BIN 十六进制：每行 12 字节 = 1 个顶点，或 2 个三角形 */
+function renderHex() {
+  const used = i => sel.kind === "v"
+    ? Math.floor(i / 12) === sel.i && i < 60
+    : (i >= 60 ? Math.floor((i - 60) / 6) === sel.i : TRI[sel.i].includes(Math.floor(i / 12)));
+  let out = "";
+  for (let r = 0; r < 8; r++) {
+    const o = r * 12, isPos = r < 5, size = isPos ? 4 : 2;
+    let groups = "";
+    for (let g = 0; g < 12; g += size) {
+      groups += `<span class="grp">` + Array.from({ length: size }, (_, k) =>
+        `<span class="b ${used(o + g + k) ? "hl" : ""}" data-b="${o + g + k}">${hx(bin[o + g + k])}</span>`).join("") + `</span>`;
+    }
+    const lab = isPos ? `v${r} xyz` : `t${(r - 5) * 2} t${(r - 5) * 2 + 1}`;
+    out += `<div class="row ${isPos ? "p" : "i"}"><span class="lab">${String(o).padStart(2, "0")}</span>${groups}<span class="val">${lab}</span></div>`;
+  }
+  $("hex").innerHTML = out;
+}
+$("hex").onclick = e => {
+  const el = e.target.closest("[data-b]");
+  if (!el) return;
+  const b = +el.dataset.b;
+  if (b < 60) select("v", Math.floor(b / 12));
+  else select("t", Math.floor((b - 60) / 6));
+};
+
+function renderDecode() {
+  const node = gltf.nodes[sel.inst], i = sel.i;
+  let out;
+  if (sel.kind === "v") {
+    const off = i * 12;
+    out = `顶点 v${i} → accessor[0] 第 ${i} 组 → 字节 ${off}–${off + 11}（起点 0 + ${i} × 12）<br>`;
+    ["x", "y", "z"].forEach((axis, k) => {
+      const part = bin.slice(off + k * 4, off + k * 4 + 4);
+      const raw = Array.from(part).reverse().map(hx).join("");
+      out += `<span style="color:var(--pos)">${hexStr(part)}</span> → 小端拼成 0x${raw} → float32 → ${axis} = ${fnum(POS[i][k])}<br>`;
+    });
+    out += `局部坐标 ${vec(POS[i])} + ${node.name} 的平移 ${vec(node.translation)} = 世界坐标 ${vec(POS[i].map((c, k) => Math.round((c + node.translation[k]) * 10) / 10))}`;
+  } else {
+    const off = 60 + i * 6;
+    out = `三角形 t${i} → accessor[1] 第 ${i * 3}–${i * 3 + 2} 个索引 → 字节 ${off}–${off + 5}<br>`;
+    TRI[i].forEach((v, k) => {
+      out += `<span style="color:var(--idx)">${hexStr(bin.slice(off + k * 2, off + k * 2 + 2))}</span> → uint16 → ${v}　→ 去取顶点 v${v}（字节 ${v * 12}–${v * 12 + 11}）= <span style="color:var(--pos)">${vec(POS[v])}</span><br>`;
+    });
+    out += `三个顶点按逆时针连成一个面。顶点只存一次，多个三角形靠索引复用（5 个顶点拼出 6 个面）。`;
+  }
+  $("decode").innerHTML = out;
+}
+
+/* ④ 引用链 */
+const BOXES = {
+  scene: [10, 70, "scene 0", "场景入口", "scenes.0", "整棵树的入口，列出根节点。"],
+  root: [155, 70, "node 0", "roofs", "nodes.0", "父节点，只负责分组；它的变换会传给子节点。"],
+  a: [300, 30, "node 1", "roof_A", "nodes.1", "摆放实例 A：引用 mesh 0，向左平移。"],
+  b: [300, 110, "node 2", "roof_B", "nodes.2", "摆放实例 B：同样引用 mesh 0，向右平移。"],
+  mesh: [445, 70, "mesh 0", "primitive", "meshes.0", "几何本体：POSITION 指向 accessor 0，indices 指向 accessor 1。"],
+  a0: [615, 30, "accessor 0", "VEC3 ×5", "accessors.0", "componentType 5126 = float32。VEC3 表示 3 个一组。"],
+  a1: [615, 110, "accessor 1", "ushort ×18", "accessors.1", "componentType 5123 = uint16。SCALAR 表示 1 个一组。"],
+  v0: [765, 30, "bufferView 0", "0 起 60B", "bufferViews.0", "从 buffer 第 0 字节起切 60 字节。target 34962 = 顶点数据。"],
+  v1: [765, 110, "bufferView 1", "60 起 36B", "bufferViews.1", "从第 60 字节起切 36 字节。target 34963 = 索引数据。"],
+  buf: [915, 70, "buffer 0", "BIN 96B", "buffers.0", "没有 uri 字段，就代表数据在本文件的 BIN chunk 里。"]
+};
+const EDGES = [["scene","root"],["root","a"],["root","b"],["a","mesh"],["b","mesh"],["mesh","a0"],["mesh","a1"],["a0","v0"],["a1","v1"],["v0","buf"],["v1","buf"]];
+
+function activeBoxes() {
+  if (focus) return [focus];
+  const ids = ["scene", "root", sel.inst === 1 ? "a" : "b", "mesh", "a0", "v0", "buf"];
+  if (sel.kind === "t") ids.push("a1", "v1");
+  return ids;
+}
+
+function renderLinks() {
+  const on = activeBoxes();
+  let out = EDGES.map(([f, t]) => {
+    const [x1, y1] = BOXES[f], [x2, y2] = BOXES[t], mid = (x1 + 115 + x2) / 2;
+    return `<path class="${on.includes(f) && on.includes(t) ? "hl" : ""}" d="M${x1 + 115} ${y1 + 22} C${mid} ${y1 + 22} ${mid} ${y2 + 22} ${x2} ${y2 + 22}"/>`;
+  }).join("");
+  out += `<text x="555" y="52" class="s">POSITION</text><text x="558" y="144" class="s">indices</text>`;
+  out += Object.entries(BOXES).map(([id, b]) =>
+    `<g data-id="${id}" class="${on.includes(id) ? "hl" : ""}"><rect x="${b[0]}" y="${b[1]}" width="115" height="44"/><text x="${b[0] + 10}" y="${b[1] + 18}">${b[2]}</text><text x="${b[0] + 10}" y="${b[1] + 35}" class="s">${b[3]}</text></g>`).join("");
+  $("chain").innerHTML = out;
+  $("chainInfo").innerHTML = focus ? `<code>${BOXES[focus][4].replace(/\.(\d+)/, "[$1]")}</code>　${BOXES[focus][5]}` : "当前高亮的是所选三角形 / 顶点走过的路径。";
+
+  const paths = on.map(id => BOXES[id][4]);
+  document.querySelectorAll("#json [data-p]").forEach(el => el.classList.toggle("hl", paths.includes(el.dataset.p)));
+}
+$("chain").onclick = e => {
+  const g = e.target.closest("[data-id]");
+  if (!g) return;
+  focus = g.dataset.id;
+  renderLinks();
+  const el = document.querySelector(`#json [data-p="${BOXES[focus][4]}"]`);
+  $("json").scrollTop += el.getBoundingClientRect().top - $("json").getBoundingClientRect().top - 40;
+};
+
+function fmt(v, path, depth) {
+  let s;
+  if (v === null || typeof v !== "object" || (depth >= 2 && JSON.stringify(v).length <= 90)) {
+    s = JSON.stringify(v).replace(/,/g, ", ").replace(/:/g, ": ");
+  } else {
+    const arr = Array.isArray(v), pad = "  ".repeat(depth + 1);
+    const items = Object.keys(v).map(k => pad + (arr ? "" : `"${k}": `) + fmt(v[k], path ? path + "." + k : k, depth + 1));
+    s = (arr ? "[" : "{") + "\n" + items.join(",\n") + "\n" + "  ".repeat(depth) + (arr ? "]" : "}");
+  }
+  return `<span data-p="${path}">${s}</span>`;
+}
+
+/* ⑤ 慢动作解析器：只根据 gltf（JSON）和 bin 读数据，不用 POS / TRI */
+const COMPONENT = { 5126: { size: 4, name: "float32", get: "getFloat32" }, 5123: { size: 2, name: "uint16", get: "getUint16" } };
+const WIDTH = { SCALAR: 1, VEC3: 3 };
+const PHASES = ["1 顺着下标找", "2 读顶点 → 描点", "3 读索引 → 连面", "4 按节点摆放"];
+let step = 0, timer = null;
+
+function readAccessor(n) {
+  const a = gltf.accessors[n], view = gltf.bufferViews[a.bufferView];
+  const { size, get } = COMPONENT[a.componentType], width = WIDTH[a.type];
+  const data = new DataView(bin.buffer);
+  return Array.from({ length: a.count }, (_, i) =>
+    Array.from({ length: width }, (_, k) => data[get](view.byteOffset + (i * width + k) * size, true)));
+}
+
+const addVec = (a, b) => a.map((c, k) => Math.round((c + b[k]) * 10) / 10);
+
+function readerSteps() {
+  const prim = gltf.meshes[0].primitives[0];
+  const pi = prim.attributes.POSITION, ii = prim.indices;
+  const pa = gltf.accessors[pi], ia = gltf.accessors[ii];
+  const pv = gltf.bufferViews[pa.bufferView], iv = gltf.bufferViews[ia.bufferView];
+  const verts = readAccessor(pi), idx = readAccessor(ii).flat();
+  const [, roofA, roofB] = gltf.nodes;
+  const steps = [];
+  const add = (phase, paths, text, extra) =>
+    steps.push({ phase, paths, text, nv: 0, nt: 0, inst: 0, calc: "这一步只查目录，还没有碰 BIN。", ...extra });
+
+  add(0, ["scene"], "<b>从入口开始。</b><code>\"scene\": 0</code> 的意思是：默认显示 <code>scenes[0]</code>。");
+  add(0, ["scenes.0.nodes"], "<code>scenes[0].nodes = [0]</code>：这个场景的根是 <code>nodes[0]</code>。");
+  add(0, ["nodes.0"], "<code>nodes[0]</code> 叫 roofs，没有 <code>mesh</code>，自己不画东西，只有两个孩子 <code>[1, 2]</code>。");
+  add(0, ["nodes.1"], "<code>nodes[1]</code>（roof_A）写着 <code>\"mesh\": 0</code>：这里要画 <code>meshes[0]</code>。<code>translation</code> 先记下，最后才用。");
+  add(0, ["meshes.0.primitives.0"], `<code>meshes[0]</code> 给出两张“取货单”：顶点坐标看 <code>accessors[${pi}]</code>，连接顺序看 <code>accessors[${ii}]</code>。`);
+
+  add(1, [`accessors.${pi}`], `<b>先取顶点。</b>说明书写着：共 <code>${pa.count}</code> 个，每个是 <code>${pa.type}</code>（3 个数），每个数是 <code>float32</code>。字节在 <code>bufferViews[${pa.bufferView}]</code>。`,
+    { calc: `每个顶点 = 3 × 4 = 12 字节<br>全部顶点 = ${pa.count} × 12 = ${pa.count * 12} 字节` });
+  add(1, [`bufferViews.${pa.bufferView}`, "buffers.0"], `<code>bufferViews[${pa.bufferView}]</code>：从 <code>buffers[0]</code>（就是 BIN）的第 <code>${pv.byteOffset}</code> 字节起，切 <code>${pv.byteLength}</code> 字节。`,
+    { bytes: [pv.byteOffset, pv.byteOffset + pv.byteLength], calc: `锁定 BIN 的第 ${pv.byteOffset}–${pv.byteOffset + pv.byteLength - 1} 字节，下面每次切 12 字节。` });
+  verts.forEach((v, i) => {
+    const off = pv.byteOffset + i * 12;
+    const calc = `起点 = ${pv.byteOffset} + ${i} × 12 = ${off}<br>` + ["x", "y", "z"].map((axis, k) =>
+      `<span style="color:var(--pos)">${hexStr(bin.slice(off + k * 4, off + k * 4 + 4))}</span> → float32 → ${axis} = ${fnum(v[k])}`).join("<br>");
+    add(1, [`accessors.${pi}`, `bufferViews.${pa.bufferView}`], `切下 12 字节，得到顶点 <b>v${i} = ${vec(v)}</b>，在空间里描一个点。${i === verts.length - 1 ? "<br>5 个点齐了，但现在只是散点，还不知道谁和谁相连。" : ""}`,
+      { nv: i + 1, vertex: i, bytes: [off, off + 12], calc });
+  });
+
+  const nv = verts.length;
+  add(2, [`accessors.${ii}`], `<b>再取连接顺序。</b>共 <code>${ia.count}</code> 个，每个是 <code>SCALAR</code>（1 个数），类型 <code>uint16</code>。这些数不是坐标，是<b>顶点编号</b>。`,
+    { nv, calc: `每个编号 2 字节，全部 = ${ia.count} × 2 = ${ia.count * 2} 字节` });
+  add(2, [`bufferViews.${ia.bufferView}`, "buffers.0"], `<code>bufferViews[${ia.bufferView}]</code>：从 BIN 第 <code>${iv.byteOffset}</code> 字节起，切 <code>${iv.byteLength}</code> 字节。`,
+    { nv, bytes: [iv.byteOffset, iv.byteOffset + iv.byteLength], calc: `没写 mode，默认画三角形：每 3 个编号一组。` });
+  for (let t = 0; t < ia.count / 3; t++) {
+    const off = iv.byteOffset + t * 6, tri = idx.slice(t * 3, t * 3 + 3);
+    const calc = `起点 = ${iv.byteOffset} + ${t} × 6 = ${off}<br>` + tri.map((v, k) =>
+      `<span style="color:var(--idx)">${hexStr(bin.slice(off + k * 2, off + k * 2 + 2))}</span> → uint16 → ${v} → 顶点 v${v} ${vec(verts[v])}`).join("<br>");
+    add(2, [`accessors.${ii}`, `bufferViews.${ia.bufferView}`], `读出 3 个编号 <b>[${tri.join(", ")}]</b>：把 ${tri.map(v => "v" + v).join("、")} 连成第 ${t + 1} 个三角形。${t >= 4 ? "（这是底面，从上方看被挡住了。）" : ""}`,
+      { nv, nt: t + 1, tri: t, bytes: [off, off + 6], calc });
+  }
+
+  const nt = ia.count / 3, apex = verts[4];
+  const place = node => `世界坐标 = 顶点坐标 + translation<br>例：塔尖 v4 ${vec(apex)} + ${vec(node.translation)} = ${vec(addVec(apex, node.translation))}<br>BIN 里的数字没有改。`;
+  add(3, ["nodes.1"], `<b>形状读完了，现在摆放。</b>回到 roof_A，把每个顶点加上它的 <code>translation</code>。`,
+    { nv, nt, inst: 1, calc: place(roofA) });
+  add(3, ["nodes.2"], `roof_B 也写着 <code>"mesh": 0</code>：同一份点和面，换个 <code>translation</code> 再画一次。<b>读取完成。</b>`,
+    { nv, nt, inst: 2, calc: place(roofB) });
+  return { steps, verts, idx };
+}
+
+function renderReaderView() {
+  const { steps, verts, idx } = readerSteps(), s = steps[step];
+  const width = s.inst ? 7 : 4.2, font = width * 0.031;
+  $("rview").setAttribute("viewBox", `${-width / 2} -2.3 ${width} 3.3`);
+  const O = project([0, 0, 0]);
+  let out = [["x", [1.6, 0, 0]], ["y", [0, 1.9, 0]], ["z", [0, 0, 1.6]]].map(([name, end]) => {
+    const p = project(end);
+    return `<line x1="${O[0]}" y1="${O[1]}" x2="${p[0]}" y2="${p[1]}" stroke="#4a505c" stroke-width="${font * 0.06}"/><text class="s" x="${p[0]}" y="${p[1]}" style="font-size:${font}px">${name}</text>`;
+  }).join("");
+
+  const nodes = s.inst ? gltf.nodes.slice(1, 1 + s.inst) : [{ translation: [0, 0, 0] }];
+  const drawn = nodes.map(node => ({ node, pts: verts.slice(0, s.nv).map(v => project(addVec(v, node.translation))) }));
+  drawn.sort((a, b) => (a.pts[4]?.[2] ?? 0) - (b.pts[4]?.[2] ?? 0));
+
+  for (const { node, pts } of drawn) {
+    const faces = Array.from({ length: s.nt }, (_, t) => {
+      const ids = idx.slice(t * 3, t * 3 + 3), [a, b, c] = ids.map(i => pts[i]);
+      const front = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) < 0;
+      const now = s.tri === t;
+      return { ids, front, now, order: now ? 2 : front ? 1 : 0 };
+    }).sort((a, b) => a.order - b.order);
+    for (const f of faces) {
+      const fill = f.now ? "rgba(251,191,36,.35)" : f.front ? "rgba(94,234,212,.14)" : "none";
+      const stroke = f.now ? "var(--idx)" : f.front ? "#aab0bc" : "#4a505c";
+      out += `<polygon points="${f.ids.map(i => pts[i][0] + "," + pts[i][1]).join(" ")}" fill="${fill}" stroke="${stroke}" stroke-width="${font * (f.now ? 0.14 : 0.07)}" ${f.front || f.now ? "" : `stroke-dasharray="${font * 0.3}"`}/>`;
+    }
+    pts.forEach((p, i) => {
+      const order = s.tri === undefined ? -1 : idx.slice(s.tri * 3, s.tri * 3 + 3).indexOf(i);
+      const now = s.vertex === i || order >= 0;
+      out += `<circle cx="${p[0]}" cy="${p[1]}" r="${font * (now ? 0.4 : 0.22)}" fill="${now ? "var(--pos)" : "var(--bg)"}" stroke="var(--pos)" stroke-width="${font * 0.09}"/>`;
+      if (s.inst) return;
+      const label = `v${i}` + (s.vertex === i ? " " + vec(verts[i]) : "") + (order >= 0 ? " " + "①②③"[order] : "");
+      out += `<text x="${p[0] + font * 0.5}" y="${p[1] - font * 0.4}" style="font-size:${font}px;fill:${order >= 0 ? "var(--idx)" : "var(--pos)"}">${label}</text>`;
+    });
+    if (s.inst) out += `<text x="${project(node.translation)[0]}" y="0.9" text-anchor="middle" class="s" style="font-size:${font}px">${node.name}</text>`;
+  }
+  if (!s.nv) out += `<text x="0" y="-2" text-anchor="middle" class="s" style="font-size:${font}px">还没读到任何顶点</text>`;
+  $("rview").innerHTML = out;
+}
+
+function fmtReader(v, path, depth) {
+  if (v === null || typeof v !== "object" || (Array.isArray(v) && v.every(x => typeof x !== "object"))) {
+    return JSON.stringify(v).replace(/,/g, ", ");
+  }
+  const arr = Array.isArray(v), inline = depth >= 2 && JSON.stringify(v).length <= 120;
+  const pad = inline ? "" : "  ".repeat(depth + 1);
+  const items = Object.keys(v).map(k => {
+    const p = path ? path + "." + k : k;
+    return pad + `<span data-p="${p}">${arr ? "" : `"${k}": `}${fmtReader(v[k], p, depth + 1)}</span>`;
+  });
+  const [open, close] = arr ? ["[", "]"] : ["{", "}"];
+  return inline ? `${open} ${items.join(", ")} ${close}` : `${open}\n${items.join(",\n")}\n${"  ".repeat(depth)}${close}`;
+}
+
+function renderReader() {
+  const { steps, verts, idx } = readerSteps(), s = steps[step];
+  $("rslide").max = steps.length - 1;
+  $("rslide").value = step;
+  $("rcount").textContent = `${step + 1} / ${steps.length}`;
+  $("rplay").textContent = timer ? "⏸ 暂停" : "▶ 播放";
+  $("rphases").innerHTML = PHASES.map((name, k) => `<button data-phase="${k}" class="${s.phase === k ? "on" : ""}">${name}</button>`).join("");
+  $("rtext").innerHTML = s.text;
+  $("rcalc").innerHTML = s.calc;
+
+  $("rjson").innerHTML = fmtReader(gltf, "", 0);
+  const marked = s.paths.map(p => $("rjson").querySelector(`[data-p="${p}"]`));
+  marked.forEach(el => el.classList.add("hl"));
+  $("rjson").scrollTop += marked[0].getBoundingClientRect().top - $("rjson").getBoundingClientRect().top - 60;
+
+  const split = gltf.bufferViews[1].byteOffset;
+  let hex = "";
+  for (let r = 0; r < 8; r++) {
+    const o = r * 12, isPos = o < split, size = isPos ? 4 : 2;
+    let groups = "";
+    for (let g = 0; g < 12; g += size) {
+      groups += `<span class="grp">` + Array.from({ length: size }, (_, k) => {
+        const i = o + g + k;
+        const read = isPos ? i < s.nv * 12 : i < split + s.nt * 6;
+        const now = s.bytes && i >= s.bytes[0] && i < s.bytes[1];
+        return `<span class="b ${read ? "read" : ""} ${now ? "hl" : ""}">${hx(bin[i])}</span>`;
+      }).join("") + `</span>`;
+    }
+    const label = isPos ? `v${r} xyz` : `t${(r - 5) * 2} t${(r - 5) * 2 + 1}`;
+    hex += `<div class="row ${isPos ? "p" : "i"}"><span class="lab">${String(o).padStart(2, "0")}</span>${groups}<span class="val">${label}</span></div>`;
+  }
+  $("rhex").innerHTML = hex;
+
+  const list = (title, count, known, now, label, value) => `<div><div class="dim">${title}</div>` +
+    Array.from({ length: count }, (_, i) =>
+      `<div class="${now === i ? "now" : ""}">${label}${i} ${i < known ? value(i) : '<span class="dim">?</span>'}</div>`).join("") + `</div>`;
+  $("rarrays").innerHTML =
+    list("顶点数组（坐标）", verts.length, s.nv, s.vertex, "v", i => vec(verts[i])) +
+    list("索引数组（谁连谁）", idx.length / 3, s.nt, s.tri, "t", i => `[${idx.slice(i * 3, i * 3 + 3).join(", ")}]`);
+
+  renderReaderView();
+}
+
+function stopReader() {
+  clearInterval(timer);
+  timer = null;
+}
+
+function goStep(n) {
+  step = Math.max(0, Math.min(readerSteps().steps.length - 1, n));
+  renderReader();
+}
+
+$("rfirst").onclick = () => { stopReader(); goStep(0); };
+$("rprev").onclick = () => { stopReader(); goStep(step - 1); };
+$("rnext").onclick = () => { stopReader(); goStep(step + 1); };
+$("rslide").oninput = () => { stopReader(); goStep(+$("rslide").value); };
+$("rphases").onclick = e => {
+  const el = e.target.closest("[data-phase]");
+  if (!el) return;
+  stopReader();
+  goStep(readerSteps().steps.findIndex(s => s.phase === +el.dataset.phase));
+};
+$("rplay").onclick = () => {
+  if (timer) { stopReader(); renderReader(); return; }
+  const last = readerSteps().steps.length - 1;
+  if (step === last) step = 0;
+  timer = setInterval(() => {
+    if (step + 1 >= last) stopReader();
+    goStep(step + 1);
+  }, 1800);
+  renderReader();
+};
+$("rview").onpointerdown = $("view").onpointerdown;
+
+function rebuild() {
+  gltf = makeGltf(trans);
+  glb = makeGlb(gltf, bin);
+  $("json").innerHTML = fmt(gltf, "", 0);
+  $("tinfo").textContent = `translation = [${trans.join(", ")}] · 文件 ${glb.bytes.length}B · BIN 96B`;
+  renderBar(); renderView(); renderDecode(); renderLinks(); renderReader();
+}
+$("tx").oninput = $("ty").oninput = () => {
+  trans = [+$("tx").value, +$("ty").value, 0];
+  rebuild();
+};
+
+$("dl").onclick = () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([glb.bytes], { type: "model/gltf-binary" }));
+  a.download = "roofs.glb";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+
+rebuild();
+renderHex();
+</script>
+</body>
+</html>

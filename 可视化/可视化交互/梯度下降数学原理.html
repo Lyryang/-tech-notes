@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>梯度下降数学原理</title>
+<style>
+  :root { color-scheme:dark; --bg:#0b0d10; --line:#2a3038; --dim:#8b949e; --fg:#e6e8eb; --acc:#7dd3fc; --warn:#fbbf24; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html { scroll-behavior:smooth; }
+  body { background:var(--bg); color:var(--fg); font:15px/1.8 system-ui,"Microsoft YaHei",sans-serif; }
+  main { max-width:900px; margin:0 auto; padding:56px 24px 96px; }
+  a { color:var(--acc); text-decoration:none; border-bottom:1px solid var(--line); }
+  h1 { font-size:28px; font-weight:300; letter-spacing:2px; }
+  h2 { font-size:19px; font-weight:400; margin-bottom:6px; }
+  h2 span { color:var(--acc); font:13px ui-monospace,Consolas,monospace; margin-right:12px; }
+  section { border-top:1px solid var(--line); margin-top:56px; padding-top:32px; }
+  p { margin:8px 0; }
+  .dim { color:var(--dim); }
+  canvas { display:block; width:100%; border:1px solid var(--line); background:#000; margin:10px 0; }
+  canvas.pick { cursor:crosshair; touch-action:none; }
+  label { display:grid; grid-template-columns:110px 1fr 48px; gap:10px; align-items:center; color:var(--dim); font-size:13px; }
+  label output { text-align:right; color:var(--fg); font-family:ui-monospace,Consolas,monospace; }
+  input[type=range] { -webkit-appearance:none; appearance:none; background:transparent; width:100%; height:20px; }
+  input[type=range]::-webkit-slider-runnable-track { height:1px; background:var(--dim); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:11px; height:11px; margin-top:-5px; border-radius:50%; border:1px solid var(--acc); background:var(--bg); }
+  button { background:none; color:var(--fg); border:1px solid var(--line); padding:5px 14px; cursor:pointer; font:13px system-ui,"Microsoft YaHei",sans-serif; }
+  button:hover { border-color:var(--dim); }
+  button.on { border-color:var(--acc); color:var(--acc); }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+  .mono, pre { font-family:ui-monospace,Consolas,monospace; font-size:13px; }
+  pre { border:1px solid var(--line); padding:14px 16px; overflow-x:auto; line-height:1.7; }
+  .formula { border-left:1px solid var(--acc); padding:4px 14px; margin:14px 0; }
+  table { border-collapse:collapse; width:100%; font-size:13px; margin:10px 0; }
+  th, td { text-align:left; padding:5px 10px; border-bottom:1px solid var(--line); }
+  th { color:var(--dim); font-weight:400; }
+  svg { width:100%; height:auto; display:block; margin:18px 0; }
+  svg rect { fill:none; stroke:#4b545f; }
+  svg text { fill:var(--fg); font-size:13px; text-anchor:middle; }
+  svg text.s { fill:var(--dim); font-size:11px; }
+  svg path { fill:none; stroke:var(--dim); }
+  svg a:hover rect { stroke:var(--acc); }
+  .duo { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; }
+  @media (max-width:640px) { .duo { grid-template-columns:minmax(0,1fr); } }
+</style>
+</head>
+<body>
+<main>
+
+<h1>梯度下降的数学原理</h1>
+<p class="dim">接 <a href="渲染处处可导.html">渲染过程“处处可导”</a> · 应用见 <a href="高斯泼溅原理.html">高斯泼溅原理</a></p>
+
+<section>
+  <h2><span>00</span>心智模型地图</h2>
+  <p><b>浓雾里下山</b>：看不见全局，只能摸脚下的坡度，朝最陡的下坡方向迈一步，再摸，再迈。</p>
+  <svg viewBox="0 0 860 190" role="img" aria-label="梯度下降循环">
+    <defs><marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L7 4L0 8"/></marker></defs>
+    <g marker-end="url(#arr)">
+      <path d="M180 65H238"/><path d="M400 65H458"/><path d="M620 65H678"/>
+      <path d="M765 95V140H95V97"/>
+    </g>
+    <a href="#s1"><rect x="10" y="35" width="170" height="60"/><text x="95" y="61">当前参数 θ</text><text class="s" x="95" y="80">站在哪里</text></a>
+    <a href="#s1"><rect x="240" y="35" width="160" height="60"/><text x="320" y="61">损失 L(θ)</text><text class="s" x="320" y="80">海拔多高</text></a>
+    <a href="#s2"><rect x="460" y="35" width="160" height="60"/><text x="540" y="61">梯度 ∇L</text><text class="s" x="540" y="80">最陡的上坡方向</text></a>
+    <a href="#s3"><rect x="680" y="35" width="170" height="60"/><text x="765" y="61">反方向走一步</text><text class="s" x="765" y="80">θ ← θ − η∇L</text></a>
+    <text class="s" x="430" y="162">重复，直到坡度几乎为 0</text>
+  </svg>
+  <table>
+    <tr><th>符号</th><th>读法</th><th>含义</th></tr>
+    <tr><td class="mono">θ</td><td>参数</td><td>要调的所有数（高斯的位置、形状、颜色…）</td></tr>
+    <tr><td class="mono">L(θ)</td><td>损失</td><td>这组参数有多差，一个数，越小越好</td></tr>
+    <tr><td class="mono">∇L</td><td>梯度</td><td>每个参数各自的斜率排成一列</td></tr>
+    <tr><td class="mono">η</td><td>学习率</td><td>步子迈多大</td></tr>
+  </table>
+</section>
+
+<section id="s1">
+  <h2><span>01</span>一维：看斜率，往反方向走</h2>
+  <div class="formula mono">w_新 = w − η · f′(w)</div>
+  <p>斜率为正（右边高）→ w 减小；斜率为负 → w 增大。越陡步子越大，接近谷底时自动变小。<b>点击曲线换起点</b>。</p>
+  <div class="bar" id="fn">
+    <button data-f="bowl" class="on">一个碗</button><button data-f="wells">两个坑</button>
+    <button id="step1">走一步</button><button id="run1">▶ 连续走</button><button id="reset1">重置</button>
+  </div>
+  <label>学习率 η<input type="range" id="eta" min="0.02" max="1.1" step="0.01" value="0.15"><output></output></label>
+  <canvas id="c1" class="pick" style="height:300px"></canvas>
+  <p class="mono" id="st1"></p>
+  <table class="mono">
+    <tr><th>第几步</th><th>w</th><th>f(w)</th><th>斜率 f′(w)</th><th>下一步 −η·f′</th></tr>
+    <tbody id="log"></tbody>
+  </table>
+  <p>“一个碗”是 f(w) = (w−1)²，f′ = 2(w−1)。代入更新公式得 <span class="mono">w_新 − 1 = (1−2η)(w − 1)</span>：每走一步，到谷底的距离乘一个固定倍数。</p>
+  <table>
+    <tr><th>η</th><th>倍数 1−2η</th><th>现象</th></tr>
+    <tr><td>0 ~ 0.5</td><td>0 ~ 1</td><td>单侧逼近；越小越慢</td></tr>
+    <tr><td>0.5</td><td>0</td><td>一步到底（只有这种简单的碗能做到）</td></tr>
+    <tr><td>0.5 ~ 1</td><td>−1 ~ 0</td><td>左右横跳，但越跳越近</td></tr>
+    <tr><td>&gt; 1</td><td>&lt; −1</td><td>越跳越远，发散</td></tr>
+  </table>
+  <p class="dim">切到“两个坑”，从右边出发只能走进右边的坑，即使左边更深。梯度只知道脚下，这叫<b>局部最小值</b>，所以初始值很重要。</p>
+</section>
+
+<section id="s2">
+  <h2><span>02</span>多维：偏导数拼成梯度</h2>
+  <p><b>偏导数</b>：只拧一个参数、其余不动时的斜率。把它们排在一起就是<b>梯度向量</b>。下图是等高线俯视图（同一圈上损失相同），<b>拖动黄点</b>。</p>
+  <canvas id="c2" class="pick" style="height:320px"></canvas>
+  <p class="mono" id="st2"></p>
+  <div class="formula mono">f(x, y) = ½(x² + 3y²)　　∂f/∂x = x　　∂f/∂y = 3y　　∇f = (x, 3y)</div>
+  <p class="dim">梯度总是<b>垂直于等高线</b>（虚线是该点的等高线切线）。注意负梯度一般<b>不直指</b>最低点：它只是眼下最陡的方向。</p>
+</section>
+
+<section id="s3">
+  <h2><span>03</span>为什么偏偏是负梯度：一阶泰勒展开</h2>
+  <p>只走很小一步 Δ 时，任何可导函数都近似是一个平面：</p>
+  <div class="formula mono">f(θ+Δ) − f(θ) ≈ ∇f · Δ = |∇f| · |Δ| · cos φ</div>
+  <p>φ 是步子和梯度的夹角。步长固定时，只有 cos φ 能选，<b>φ = 180° 时它等于 −1，下降最多</b>，也就是正对着梯度反方向。转动 φ 验证：</p>
+  <label>方向 φ°<input type="range" id="phi" min="0" max="360" value="60"><output></output></label>
+  <label>步长 |Δ|<input type="range" id="rad" min="0.05" max="2.5" step="0.05" value="0.4"><output></output></label>
+  <div class="duo">
+    <canvas id="c3" style="height:260px"></canvas>
+    <canvas id="c4" style="height:260px"></canvas>
+  </div>
+  <p class="mono" id="st3"></p>
+  <p>把 Δ = −η∇f 代进去，就得到梯度下降一定能降的理由：</p>
+  <div class="formula mono">f(θ − η∇f) ≈ f(θ) − η·‖∇f‖²　≤　f(θ)</div>
+  <p class="dim">关键词是“≈”。把步长拖大：实线（真实变化）和虚线（平面近似）分家，甚至“下坡方向”走出去反而变高。这就是学习率不能太大的根本原因。</p>
+</section>
+
+<section id="s4">
+  <h2><span>04</span>狭长山谷：学习率与优化器</h2>
+  <p>不同参数的敏感度常常差很多。这里 y 方向比 x 方向陡 25 倍：f = ½(x² + 25y²)。η 要迁就最陡的方向（SGD 超过 2/25 = 0.08 就发散），结果平缓方向走得很慢。</p>
+  <label>η (SGD/动量)<input type="range" id="lr" min="0.005" max="0.09" step="0.001" value="0.072"><output></output></label>
+  <label>η (Adam)<input type="range" id="adam" min="0.02" max="0.6" step="0.01" value="0.2"><output></output></label>
+  <label>步数<input type="range" id="steps" min="0" max="150" value="40"><output></output></label>
+  <div class="bar"><button id="play">▶ 播放</button></div>
+  <canvas id="c5" style="height:280px"></canvas>
+  <table class="mono">
+    <tr><th>优化器</th><th>更新规则（g = 当前梯度）</th><th>离最低点</th></tr>
+    <tr><td style="color:#7dd3fc">SGD</td><td>θ ← θ − η·g</td><td id="d0"></td></tr>
+    <tr><td style="color:#fbbf24">动量</td><td>v ← 0.9v + 0.1g；θ ← θ − η·v</td><td id="d1"></td></tr>
+    <tr><td style="color:#4ade80">Adam</td><td>m ← 0.9m + 0.1g；s ← 0.999s + 0.001g²<br>θ ← θ − η · m̂ / (√ŝ + ε)</td><td id="d2"></td></tr>
+  </table>
+  <ul style="padding-left:20px">
+    <li><b>动量</b>：沿用过去梯度的滑动平均。来回横跳的分量互相抵消，一直同向的分量保留下来。它有惯性，可能冲过头再绕回来。</li>
+    <li><b>Adam</b>：再除以各自梯度的典型大小，于是<b>每个参数的步长自动归一化</b>（m̂、ŝ 是对起步偏差的修正）。</li>
+  </ul>
+  <p class="dim">高斯的位置、颜色、透明度梯度量级差很远，所以 3DGS 用 Adam，且每类参数设不同学习率。它每次只用一张照片估计梯度，这就是“随机”梯度下降里随机的含义。</p>
+</section>
+
+<section id="s5">
+  <h2><span>05</span>上手：九个参数一起学</h2>
+  <p>用 3 个一维高斯拟合一条目标曲线，每个有位置 μ、宽度 σ、高度 a。规则和一维的碗<b>完全相同</b>，只是同时算 9 个斜率。这就是高斯泼溅训练的缩小版。</p>
+  <div class="bar">
+    <button id="run5">▶ 开始</button><button id="one5">走一步</button><button id="reset5">重置</button><button id="rand5">随机起点</button>
+  </div>
+  <canvas id="c6" style="height:240px"></canvas>
+  <canvas id="c7" style="height:80px"></canvas>
+  <p class="mono" id="st5"></p>
+  <table class="mono">
+    <tr><th>高斯</th><th>μ（∂L/∂μ）</th><th>σ（∂L/∂log σ）</th><th>a（∂L/∂a）</th></tr>
+    <tbody id="params"></tbody>
+  </table>
+  <p class="dim">白虚线是目标，蓝实线是当前总和，细线是三个高斯各自的形状。多点几次“随机起点”：有时会卡在“两个高斯挤一处、另一处没人管”的局部最小值，3DGS 的克隆 / 分裂就是用来救这种情况的。</p>
+
+  <p style="margin-top:24px">最小可运行代码（纯 Python）：</p>
+<pre>def f(w):    return (w - 3) ** 2
+def grad(w): return 2 * (w - 3)
+
+w, lr = 0.0, 0.1
+for step in range(50):
+    w -= lr * grad(w)      # 梯度下降的全部
+print(w)                   # ≈ 3</pre>
+  <table>
+    <tr><th>训练时看到</th><th>多半是</th><th>先试</th></tr>
+    <tr><td>损失暴涨或 NaN</td><td>学习率太大</td><td>η 除以 10</td></tr>
+    <tr><td>损失稳定但降得极慢</td><td>学习率太小，或梯度接近 0</td><td>η 乘以 3，检查初始值</td></tr>
+    <tr><td>很快走平，结果仍差</td><td>局部最小值 / 模型容量不够</td><td>换初始值，增加参数</td></tr>
+  </table>
+</section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ACC = '#7dd3fc', DIM = '#8b949e', FG = '#e6e8eb', WARN = '#fbbf24', GREEN = '#4ade80', AXIS = '#4b545f', GRID = '#242a32';
+
+function fit(cv) {
+  const dpr = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  const g = cv.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.font = '12px system-ui,"Microsoft YaHei",sans-serif';
+  return { g, w, h };
+}
+function line(g, pts, color, width = 1, dash = []) {
+  g.strokeStyle = color; g.lineWidth = width; g.setLineDash(dash);
+  g.beginPath();
+  pts.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p));
+  g.stroke(); g.setLineDash([]);
+}
+function arrow(g, a, b, color) {
+  const t = Math.atan2(b[1] - a[1], b[0] - a[0]);
+  line(g, [a, b], color, 1.5);
+  line(g, [[b[0] - 8 * Math.cos(t - .4), b[1] - 8 * Math.sin(t - .4)], b, [b[0] - 8 * Math.cos(t + .4), b[1] - 8 * Math.sin(t + .4)]], color, 1.5);
+}
+function dot(g, x, y, color, r = 4) { g.fillStyle = color; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+function bind(ids, fn) {
+  ids.forEach(id => {
+    const el = $(id), show = () => el.nextElementSibling.textContent = el.value;
+    el.addEventListener('input', () => { show(); fn(); });
+    show();
+  });
+}
+function drag(id, fn) {
+  const cv = $(id), at = e => { const r = cv.getBoundingClientRect(); fn(e.clientX - r.left - cv.clientLeft, e.clientY - r.top - cv.clientTop); };
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); at(e); });
+  cv.addEventListener('pointermove', e => { if (cv.hasPointerCapture(e.pointerId)) at(e); });
+}
+
+/* 01 一维 */
+const FN = {
+  bowl: { f: w => (w - 1) ** 2, d: w => 2 * (w - 1), x: [-4, 6], y: [-1, 16], start: -2.5 },
+  wells: { f: w => .08 * w ** 4 - .7 * w * w + .25 * w + 2, d: w => .32 * w ** 3 - 1.4 * w + .25, x: [-4, 4], y: [-1.5, 8], start: 3.6 },
+};
+let fn = 'bowl', path1 = [FN.bowl.start], timer1 = null, map1;
+function draw1() {
+  const F = FN[fn], { g, w, h } = fit($('c1'));
+  const px = x => (x - F.x[0]) / (F.x[1] - F.x[0]) * w, py = y => h - (y - F.y[0]) / (F.y[1] - F.y[0]) * h;
+  map1 = x => F.x[0] + x / w * (F.x[1] - F.x[0]);
+  line(g, [[0, py(0)], [w, py(0)]], AXIS);
+  line(g, Array.from({ length: 301 }, (_, i) => { const x = F.x[0] + i / 300 * (F.x[1] - F.x[0]); return [px(x), py(F.f(x))]; }), ACC, 1.5);
+  const pts = path1.map(x => [px(x), py(F.f(x))]);
+  line(g, pts, 'rgba(230,232,235,.45)', 1, [3, 3]);
+  pts.forEach(p => dot(g, ...p, DIM, 2.5));
+  const x = path1.at(-1), y = F.f(x), k = F.d(x), eta = +$('eta').value, next = x - eta * k;
+  const dx = (F.x[1] - F.x[0]) * .09;
+  line(g, [[px(x - dx), py(y - k * dx)], [px(x + dx), py(y + k * dx)]], WARN, 1.5);
+  if (Math.abs(next - x) > .02) arrow(g, [px(x), h - 16], [px(next), h - 16], GREEN);
+  dot(g, px(x), py(y), WARN, 5);
+  g.fillStyle = DIM; g.fillText('黄线 = 切线　绿箭头 = 下一步怎么挪', 10, 18);
+
+  const off = x < F.x[0] || x > F.x[1];
+  $('st1').textContent = off ? '已飞出画面：发散了，调小 η 后重置。'
+    : Math.abs(k) < 1e-3 ? '斜率≈0，停在谷底。' : `斜率 ${k.toFixed(3)} → w ${k > 0 ? '减小' : '增大'}`;
+  const num = v => Math.abs(v) > 1e4 ? v.toExponential(1) : v.toFixed(4);
+  $('log').innerHTML = path1.map((v, i) => [v, i]).slice(-5).map(([v, i]) =>
+    `<tr><td>${i}</td><td>${num(v)}</td><td>${num(F.f(v))}</td><td>${num(F.d(v))}</td><td>${num(-eta * F.d(v))}</td></tr>`).join('');
+}
+function stop1() { clearInterval(timer1); timer1 = null; $('run1').classList.remove('on'); }
+function step1() {
+  const x = path1.at(-1), k = FN[fn].d(x);
+  if (Math.abs(k) < 1e-3 || Math.abs(x) > 1e3 || path1.length > 200) return false;
+  path1.push(x - +$('eta').value * k);
+  draw1();
+  return true;
+}
+function reset1(x = FN[fn].start) { stop1(); path1 = [x]; draw1(); }
+$('step1').onclick = () => { stop1(); step1(); };
+$('run1').onclick = () => {
+  if (timer1) { stop1(); return; }
+  $('run1').classList.add('on');
+  timer1 = setInterval(() => { if (!step1()) stop1(); }, 350);
+};
+$('reset1').onclick = () => reset1();
+$('fn').addEventListener('click', e => {
+  const b = e.target.closest('[data-f]');
+  if (!b) return;
+  fn = b.dataset.f;
+  $('fn').querySelectorAll('[data-f]').forEach(x => x.classList.toggle('on', x === b));
+  reset1();
+});
+drag('c1', x => reset1(map1(x)));
+bind(['eta'], draw1);
+
+// 等高线俯视图：f = ½(x² + b·y²)，每一圈是一个椭圆
+function contour(cv, b, rx, ry, cx = 0) {
+  const { g, w, h } = fit(cv), s = Math.min(w / (2 * rx), h / (2 * ry));
+  const P = (x, y) => [w / 2 + (x - cx) * s, h / 2 - y * s];
+  g.strokeStyle = GRID; g.lineWidth = 1;
+  for (let k = .5; k < 14; k += .5) {
+    const c = .5 * k * k;
+    g.beginPath(); g.ellipse(...P(0, 0), Math.sqrt(2 * c) * s, Math.sqrt(2 * c / b) * s, 0, 0, 7); g.stroke();
+  }
+  dot(g, ...P(0, 0), FG, 2.5);
+  return { g, w, h, s, P, inv: (px, py) => [(px - w / 2) / s + cx, (h / 2 - py) / s] };
+}
+
+/* 02 梯度向量 */
+let pt = [3, 1.2], map2;
+function draw2() {
+  const { g, P, inv } = contour($('c2'), 3, 6, 3.2);
+  map2 = inv;
+  const [x, y] = pt, gx = x, gy = 3 * y, n = Math.hypot(gx, gy) || 1;
+  const k = .28, at = (dx, dy) => P(x + dx * k, y + dy * k);
+  line(g, [P(x - gy / n * 1.5, y + gx / n * 1.5), P(x + gy / n * 1.5, y - gx / n * 1.5)], DIM, 1, [3, 4]);
+  arrow(g, P(x, y), at(gx, 0), DIM);
+  arrow(g, P(x, y), at(0, gy), DIM);
+  arrow(g, P(x, y), at(gx, gy), ACC);
+  arrow(g, P(x, y), at(-gx, -gy), GREEN);
+  dot(g, ...P(x, y), WARN, 6);
+  g.fillStyle = ACC; g.fillText('∇f 上坡', ...at(gx * 1.08, gy * 1.08));
+  g.fillStyle = GREEN; g.fillText('−∇f 下坡', ...at(-gx * 1.08, -gy * 1.08));
+  g.fillStyle = DIM; g.fillText('灰箭头 = 两个偏导分量', 10, 18);
+  $('st2').textContent = `位置 (${x.toFixed(2)}, ${y.toFixed(2)})　∂f/∂x = ${gx.toFixed(2)}　∂f/∂y = ${gy.toFixed(2)}　|∇f| = ${Math.hypot(gx, gy).toFixed(2)}`;
+}
+drag('c2', (px, py) => { pt = map2(px, py); draw2(); });
+
+/* 03 方向与泰勒近似 */
+function draw3() {
+  const P0 = [2, 1], grad = [2, 3], G = Math.hypot(...grad), base = Math.atan2(grad[1], grad[0]);
+  const f = (x, y) => .5 * (x * x + 3 * y * y);
+  const phi = +$('phi').value * Math.PI / 180, r = +$('rad').value;
+  const real = a => f(P0[0] + r * Math.cos(base + a), P0[1] + r * Math.sin(base + a)) - f(...P0);
+  const approx = a => G * r * Math.cos(a);
+  {
+    const { g, P, s } = contour($('c3'), 3, 5, 3.8, 1);
+    const tip = a => P(P0[0] + r * Math.cos(base + a), P0[1] + r * Math.sin(base + a));
+    g.strokeStyle = AXIS; g.beginPath(); g.arc(...P(...P0), r * s, 0, 7); g.stroke();
+    arrow(g, P(...P0), P(P0[0] + grad[0] * .4, P0[1] + grad[1] * .4), ACC);
+    arrow(g, P(...P0), tip(phi), WARN);
+    dot(g, ...tip(Math.PI), GREEN);
+    dot(g, ...P(...P0), FG);
+    g.fillStyle = DIM; g.fillText('蓝=梯度 黄=你的步子 绿=负梯度', 10, 18);
+  }
+  const { g, w, h } = fit($('c4'));
+  const angles = Array.from({ length: 181 }, (_, i) => i / 180 * 2 * Math.PI);
+  const max = Math.max(...angles.map(a => Math.max(Math.abs(real(a)), Math.abs(approx(a))))) * 1.15;
+  const px = a => a / (2 * Math.PI) * (w - 24) + 12, py = v => h / 2 - v / max * (h / 2 - 22);
+  line(g, [[12, py(0)], [w - 12, py(0)]], AXIS);
+  line(g, [[px(Math.PI), 20], [px(Math.PI), h - 20]], GREEN, 1, [3, 4]);
+  line(g, angles.map(a => [px(a), py(approx(a))]), DIM, 1, [4, 4]);
+  line(g, angles.map(a => [px(a), py(real(a))]), ACC, 1.5);
+  dot(g, px(phi), py(real(phi)), WARN, 5);
+  g.fillStyle = DIM;
+  g.fillText('损失变化 Δf（0 线以下=下降）', 10, 16);
+  g.fillText('φ=0°', 12, h - 6);
+  g.fillText('180°', px(Math.PI) - 12, h - 6);
+  g.fillText('360°', w - 40, h - 6);
+  $('st3').textContent = `真实 Δf = ${real(phi).toFixed(3)}　近似 |∇f||Δ|cosφ = ${approx(phi).toFixed(3)}`;
+}
+bind(['phi', 'rad'], draw3);
+
+/* 04 优化器对比 */
+function optimize(kind, n) {
+  const p = [-4.2, 1.2], v = [0, 0], m = [0, 0], out = [[...p]];
+  const lr = +$(kind === 2 ? 'adam' : 'lr').value;
+  for (let t = 1; t <= n; t++) {
+    const grad = [p[0], 25 * p[1]];
+    grad.forEach((d, i) => {
+      if (kind === 0) p[i] -= lr * d;
+      else if (kind === 1) { v[i] = .9 * v[i] + .1 * d; p[i] -= lr * v[i]; }
+      else {
+        m[i] = .9 * m[i] + .1 * d; v[i] = .999 * v[i] + .001 * d * d;
+        p[i] -= lr * (m[i] / (1 - .9 ** t)) / (Math.sqrt(v[i] / (1 - .999 ** t)) + 1e-8);
+      }
+    });
+    out.push([...p]);
+  }
+  return out;
+}
+function draw4() {
+  const { g, P } = contour($('c5'), 25, 5.2, 1.9);
+  [ACC, WARN, GREEN].forEach((col, k) => {
+    const path = optimize(k, +$('steps').value), end = path.at(-1), dist = Math.hypot(...end);
+    line(g, path.map(p => P(...p)), col, 1.2);
+    dot(g, ...P(...end), col);
+    $('d' + k).textContent = dist > 1e3 ? '发散' : dist.toFixed(3);
+  });
+}
+let timer4 = null;
+function stop4() { clearInterval(timer4); timer4 = null; $('play').classList.remove('on'); }
+function setSteps(v) { $('steps').value = v; $('steps').nextElementSibling.textContent = v; draw4(); }
+$('play').onclick = () => {
+  if (timer4) { stop4(); return; }
+  $('play').classList.add('on');
+  setSteps(0);
+  timer4 = setInterval(() => {
+    const v = +$('steps').value;
+    if (v >= 150) stop4(); else setSteps(v + 1);
+  }, 60);
+};
+bind(['lr', 'adam', 'steps'], draw4);
+$('steps').addEventListener('input', stop4);
+
+/* 05 拟合：参数为 [μ, log σ, a] × 3 */
+const XS = Array.from({ length: 101 }, (_, i) => i);
+const bump = ([mu, ls, a], x) => a * Math.exp(-.5 * ((x - mu) / Math.exp(ls)) ** 2);
+const TARGET = XS.map(x => [[22, Math.log(7), .8], [52, Math.log(9), .5], [80, Math.log(5), 1]].reduce((s, p) => s + bump(p, x), 0));
+const LR5 = [.6, .03, .02];
+let model, iter, hist, timer5 = null;
+
+function gradient() {
+  const res = XS.map(x => model.reduce((s, p) => s + bump(p.p, x), 0) - TARGET[x]);
+  const loss = res.reduce((s, r) => s + r * r, 0) / XS.length;
+  const grads = model.map(({ p }) => {
+    const [mu, ls] = p, s = Math.exp(ls), g = [0, 0, 0];
+    XS.forEach((x, i) => {
+      const unit = Math.exp(-.5 * ((x - mu) / s) ** 2), y = p[2] * unit, k = 2 * res[i] / XS.length;
+      g[0] += k * y * (x - mu) / (s * s);
+      g[1] += k * y * ((x - mu) / s) ** 2;
+      g[2] += k * unit;
+    });
+    return g;
+  });
+  return { loss, grads };
+}
+function step5() {
+  const { grads } = gradient();
+  iter++;
+  model.forEach((q, n) => grads[n].forEach((d, i) => {
+    q.m[i] = .9 * q.m[i] + .1 * d;
+    q.v[i] = .999 * q.v[i] + .001 * d * d;
+    q.p[i] -= LR5[i] * (q.m[i] / (1 - .9 ** iter)) / (Math.sqrt(q.v[i] / (1 - .999 ** iter)) + 1e-8);
+  }));
+  model.forEach(({ p }) => { p[0] = clamp(p[0], 0, 100); p[1] = clamp(p[1], 0, Math.log(30)); });
+  hist.push(gradient().loss);
+}
+function draw5() {
+  const { loss, grads } = gradient();
+  const { g, w, h } = fit($('c6'));
+  const px = x => x / 100 * (w - 20) + 10, py = v => h - 20 - v / 1.3 * (h - 36);
+  line(g, [[10, py(0)], [w - 10, py(0)]], AXIS);
+  model.forEach(({ p }) => line(g, XS.map(x => [px(x), py(bump(p, x))]), 'rgba(125,211,252,.35)'));
+  line(g, XS.map(x => [px(x), py(TARGET[x])]), FG, 1, [4, 4]);
+  line(g, XS.map(x => [px(x), py(model.reduce((s, p) => s + bump(p.p, x), 0))]), ACC, 1.8);
+
+  const L = fit($('c7'));
+  const end = Math.max(200, iter);
+  line(L.g, hist.map((v, i) => [i / end * (L.w - 16) + 8, clamp(-Math.log10(v) / 5, 0, 1) * (L.h - 16) + 8]), WARN, 1.2);
+  L.g.fillStyle = DIM; L.g.fillText('损失（对数坐标），越低越像', L.w - 170, 16);
+
+  $('st5').textContent = `迭代 ${iter}　损失 ${loss.toFixed(6)}`;
+  $('params').innerHTML = model.map(({ p }, n) => {
+    const v = [p[0].toFixed(1), Math.exp(p[1]).toFixed(1), p[2].toFixed(2)];
+    return `<tr><td>#${n + 1}</td>${v.map((x, i) => `<td>${x} <span class="dim">(${grads[n][i].toExponential(1)})</span></td>`).join('')}</tr>`;
+  }).join('');
+}
+function stop5() { clearInterval(timer5); timer5 = null; $('run5').textContent = '▶ 开始'; $('run5').classList.remove('on'); }
+function reset5(starts = [[15, 8, .3], [45, 8, .3], [90, 8, .3]]) {
+  stop5();
+  model = starts.map(([mu, s, a]) => ({ p: [mu, Math.log(s), a], m: [0, 0, 0], v: [0, 0, 0] }));
+  iter = 0; hist = [gradient().loss];
+  draw5();
+}
+$('run5').onclick = () => {
+  if (timer5) { stop5(); return; }
+  if (iter >= 1500) return;
+  $('run5').textContent = '暂停'; $('run5').classList.add('on');
+  timer5 = setInterval(() => {
+    for (let i = 0; i < 3 && iter < 1500; i++) step5();
+    if (iter >= 1500) stop5();
+    draw5();
+  }, 30);
+};
+$('one5').onclick = () => { stop5(); step5(); draw5(); };
+$('reset5').onclick = () => reset5();
+$('rand5').onclick = () => reset5([0, 1, 2].map(() => [5 + Math.random() * 90, 3 + Math.random() * 10, .2 + Math.random() * .6]));
+
+const drawAll = () => { draw1(); draw2(); draw3(); draw4(); draw5(); };
+addEventListener('resize', drawAll);
+reset5();
+drawAll();
+</script>
+</body>
+</html>

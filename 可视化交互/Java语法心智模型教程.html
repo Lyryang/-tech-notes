@@ -1,0 +1,1867 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Java 语法心智模型 · 从一行代码看懂整个 Java</title>
+<style>
+:root{
+  --bg:#0f1214;--card:#171b1e;--panel2:#1d2226;--ink:#e8efe9;--muted:#8d9a93;--line:#2a3136;
+  --acc:#6fd1a1;--acc-soft:rgba(111,209,161,.12);
+  --type:#7aa7f0;--type-bg:rgba(122,167,240,.12);
+  --obj:#e6b86a;--obj-bg:rgba(230,184,106,.12);
+  --ref:#6fd1a1;--ref-bg:rgba(111,209,161,.12);
+  --fn:#c792ea;--fn-bg:rgba(199,146,234,.12);
+  --anno:#f08fb4;--anno-bg:rgba(240,143,180,.12);
+  --err:#f07a7a;--err-bg:rgba(240,122,122,.14);--ok:#6fd1a1;--ok-bg:rgba(111,209,161,.14);
+  --code-bg:#0c0f11;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.8;font-size:15.5px}
+code,pre,.mono{font-family:"JetBrains Mono","Cascadia Code",Consolas,"Courier New",monospace;font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
+.grid2>*,.grid3>*{min-width:0}
+a{color:var(--acc)}
+::selection{background:rgba(111,209,161,.3)}
+/* ---------- 导航 ---------- */
+nav#toc{position:fixed;left:0;top:0;bottom:0;width:236px;background:#0b0e10;border-right:1px solid var(--line);padding:22px 14px;overflow-y:auto;z-index:10}
+nav#toc .brand{font-weight:700;font-size:16px;margin:0 8px 14px}
+nav#toc .brand small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+nav#toc a{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:14px}
+nav#toc a:hover{background:var(--panel2)}
+nav#toc a.active{background:var(--acc-soft);color:var(--acc);font-weight:600}
+nav#toc a .dot{width:18px;height:18px;border-radius:50%;border:2px solid #3a4349;flex:none;display:grid;place-items:center;font-size:11px;color:#0f1214}
+nav#toc a.done .dot{background:var(--ok);border-color:var(--ok)}
+nav#toc .prog{margin:16px 8px 0;font-size:12px;color:var(--muted)}
+nav#toc .bar{height:6px;background:var(--panel2);border-radius:3px;overflow:hidden;margin-top:4px}
+nav#toc .bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .3s}
+main{margin-left:256px;max-width:1200px;padding:10px 28px 80px}
+@media (max-width:1050px){nav#toc{display:none}main{margin:0 auto}}
+/* ---------- 章节 ---------- */
+section{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:30px 38px;margin:26px 0}
+section>h2{margin:0 0 4px;font-size:26px;display:flex;align-items:center;gap:12px}
+section>h2 .no{font-size:13px;background:var(--acc-soft);color:var(--acc);border:1px solid var(--acc);border-radius:6px;padding:2px 8px;font-weight:600;font-family:Consolas,"JetBrains Mono",monospace}
+section .lead{color:var(--muted);margin:0 0 18px}
+h3{font-size:19px;margin:30px 0 10px;padding-left:10px;border-left:4px solid var(--acc);color:#d5e0d9}
+h4{margin:18px 0 6px;font-size:16px}
+.learned{margin-top:26px;display:flex;justify-content:flex-end}
+.learned label{cursor:pointer;user-select:none;background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:6px 14px;font-size:14px}
+.learned input{margin-right:6px}
+/* ---------- 通用组件 ---------- */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media (max-width:760px){.grid2,.grid3{grid-template-columns:1fr}section{padding:22px 18px}}
+.box{border-radius:12px;padding:14px 18px;border:1px solid var(--line);background:var(--panel2)}
+.box.type{background:var(--type-bg);border-color:rgba(122,167,240,.4)}
+.box.obj{background:var(--obj-bg);border-color:rgba(230,184,106,.4)}
+.box.ref{background:var(--ref-bg);border-color:rgba(111,209,161,.4)}
+.box.fn{background:var(--fn-bg);border-color:rgba(199,146,234,.4)}
+.box.anno{background:var(--anno-bg);border-color:rgba(240,143,180,.4)}
+.box.err{background:var(--err-bg);border-color:rgba(240,122,122,.4)}
+.box.ok{background:var(--ok-bg);border-color:rgba(111,209,161,.4)}
+.box h4{margin-top:0}
+.step-flow{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:12px 0}
+@media (max-width:760px){.step-flow{grid-template-columns:1fr 1fr}}
+.step-flow .box b{display:block;font-size:13px;color:var(--muted);font-weight:600}
+.pill{display:inline-block;border-radius:999px;padding:1px 10px;font-size:12.5px;font-weight:600;vertical-align:middle}
+.pill.type{background:var(--type-bg);color:var(--type)}
+.pill.obj{background:var(--obj-bg);color:var(--obj)}
+.pill.ref{background:var(--ref-bg);color:var(--ref)}
+.pill.fn{background:var(--fn-bg);color:var(--fn)}
+.pill.anno{background:var(--anno-bg);color:var(--anno)}
+.pill.pain{background:var(--err-bg);color:var(--err)}
+.pill.model{background:var(--ok-bg);color:var(--acc)}
+.pill.use{background:var(--type-bg);color:var(--type)}
+.metaphor{display:flex;gap:16px;align-items:flex-start;border-radius:14px;padding:16px 20px;background:linear-gradient(90deg,var(--acc-soft),transparent);border:1px solid rgba(111,209,161,.35);margin:14px 0}
+.metaphor .emo{font-size:40px;line-height:1}
+.metaphor b.t{display:block;font-size:17px;margin-bottom:2px}
+.pain-box{border-left:4px solid var(--obj);background:rgba(230,184,106,.08);border-radius:0 12px 12px 0;padding:12px 18px;margin:14px 0;color:#d9c9a5}
+.pain-box b{color:#f0d9a8}
+.key{border-left:4px solid var(--acc);background:linear-gradient(90deg,var(--acc-soft),transparent);border-radius:0 12px 12px 0;padding:12px 18px;margin:14px 0}
+.key>b:first-child{color:var(--acc)}
+.warn{border-left:4px solid var(--err);background:var(--err-bg);border-radius:0 12px 12px 0;padding:12px 18px;margin:14px 0}
+.defs{margin:14px 0;border:1px solid rgba(122,167,240,.4);border-radius:12px;overflow:hidden}
+.defs::before{content:"📖 定义";display:block;padding:4px 16px;background:var(--type-bg);color:var(--type);font-size:13px;font-weight:700}
+.defs>div{display:grid;grid-template-columns:160px minmax(0,1fr);gap:12px;padding:8px 16px;border-top:1px solid var(--line)}
+.defs dt{font-weight:700;color:var(--type)}
+.defs dd{margin:0}
+@media (max-width:760px){.defs>div{grid-template-columns:1fr;gap:0}}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14.5px}
+th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}
+th{background:var(--panel2);color:var(--muted)}
+td{background:#13171a}
+kbd,code.i{background:#232a2f;border:1px solid var(--line);color:#d7efe2;border-radius:5px;padding:0 5px;font-size:.92em;font-family:Consolas,monospace}
+button{font:inherit;cursor:pointer;color:var(--ink)}
+.btn{border:1px solid var(--line);background:var(--panel2);border-radius:9px;padding:6px 14px;font-size:14px;transition:.15s}
+.btn:hover{border-color:var(--acc);color:var(--acc)}
+.btn.primary{background:var(--acc);color:#0f1214;border-color:var(--acc)}
+.btn.primary:hover{filter:brightness(1.1);color:#0f1214}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn.off{background:var(--bg);color:#5d6a64;border-style:dashed}
+.btn.off:hover{border-color:var(--err);color:var(--err)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+select{font:inherit;padding:5px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--ink)}
+.demo{border:1.5px dashed #46525a;border-radius:14px;padding:16px 18px;margin:16px 0;background:var(--bg)}
+.demo>.title{font-weight:700;margin-bottom:6px;display:flex;gap:8px;align-items:center}
+.demo>.title::before{content:"🕹️"}
+.out{background:#0c0f11;border:1px solid var(--line);color:#aeb8b2;border-radius:10px;padding:10px 14px;font-family:Consolas,monospace;font-size:13.5px;min-height:44px;white-space:pre-wrap}
+.out .e{color:var(--err)}.out .o{color:var(--acc)}.out .m{color:#5d6a64}
+/* ---------- 代码块 ---------- */
+.code{background:var(--code-bg);border:1px solid var(--line);border-radius:12px;margin:12px 0;overflow:hidden}
+.code .ct{background:var(--panel2);color:var(--muted);font-size:12.5px;padding:6px 14px;border-bottom:1px solid var(--line)}
+.code pre{margin:0;padding:14px 16px;color:#dbe6df;font-size:13.8px;line-height:1.65;overflow-x:auto}
+.c-kw{color:#c792ea}.c-ty{color:#7aa7f0}.c-str{color:#a5e075}.c-cm{color:#6f7d77;font-style:italic}.c-an{color:#ffcb6b}.c-num{color:#f78c6c}
+/* ---------- tabs ---------- */
+.tabs .tb{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:-4px}
+.tabs .tb button{border:1px solid var(--line);background:var(--panel2);color:var(--muted);border-radius:9px 9px 0 0;padding:6px 14px;font-size:14px}
+.tabs .tb button.on{background:var(--code-bg);color:var(--acc);border-color:var(--line);border-bottom-color:var(--code-bg)}
+.tabs .tp{display:none}.tabs .tp.on{display:block}
+.tabs .tp .code{border-top-left-radius:0}
+/* ---------- hero ---------- */
+.hero{background:linear-gradient(135deg,#171b1e,#12261e);color:var(--ink)}
+.hero h1{margin:0;font-size:30px}
+.hero .sub{color:var(--muted);margin:6px 0 20px}
+.bigline{font-family:Consolas,monospace;font-size:clamp(18px,3vw,30px);background:#0c0f11;border:1px solid var(--line);border-radius:14px;padding:22px 20px;text-align:center;letter-spacing:.5px;user-select:none}
+.bigline .tok{cursor:pointer;padding:2px 3px;border-radius:6px;transition:.15s;border-bottom:3px solid transparent}
+.bigline .tok:hover,.bigline .tok.on{background:rgba(255,255,255,.1)}
+.bigline .t-type{color:#7aa7f0;border-color:#7aa7f0}
+.bigline .t-gen{color:#c792ea;border-color:#c792ea}
+.bigline .t-ref{color:#6fd1a1;border-color:#6fd1a1}
+.bigline .t-obj{color:#e6b86a;border-color:#e6b86a}
+.bigline .t-op{color:#c9d3cd;border-color:#56636a}
+.tokinfo{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-top:14px;min-height:96px}
+.tokinfo b{font-size:17px}
+.tokinfo .w{font-size:12px;border-radius:999px;padding:1px 10px;margin-left:8px;background:#2a3136}
+.hero .q3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:20px}
+.hero .q3 div{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14px}
+.hero .q3 b{color:var(--obj)}
+@media (max-width:760px){.hero .q3{grid-template-columns:1fr}}
+/* ---------- SVG 图 ---------- */
+svg text{font-family:"PingFang SC","Microsoft YaHei",sans-serif}
+svg text:not([fill]){fill:var(--ink)}
+.mapnode{cursor:pointer}
+.mapnode rect{transition:.15s}
+.mapnode:hover rect{filter:brightness(1.2);stroke-width:2.5}
+.heapwrap{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.heapcode{font-family:Consolas,monospace;font-size:14px;background:var(--code-bg);border:1px solid var(--line);color:#dbe6df;border-radius:10px;padding:10px 0}
+.heapcode div{padding:1px 16px;border-left:4px solid transparent}
+.heapcode div.cur{background:var(--acc-soft);border-left-color:var(--acc)}
+.heapcode div.past{color:#6f7d77}
+/* ---------- 集合 ---------- */
+.tree{font-size:14px}
+.tree ul{list-style:none;margin:0;padding-left:22px;border-left:2px dashed #46525a}
+.tree>ul{border:none;padding-left:0}
+.tree li{margin:6px 0;position:relative}
+.tree .i{background:var(--type-bg);color:var(--type);border:1px solid rgba(122,167,240,.4);border-radius:7px;padding:1px 9px;font-family:Consolas,monospace;font-weight:600}
+.tree .c{background:var(--obj-bg);color:var(--obj);border:1px solid rgba(230,184,106,.4);border-radius:7px;padding:1px 9px;font-family:Consolas,monospace;font-weight:600}
+.tree small{color:var(--muted);margin-left:6px}
+.cells{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0}
+.cells span{width:38px;height:38px;border-radius:6px;border:1.5px solid #3a4349;display:grid;place-items:center;font-family:Consolas;font-size:13px;background:var(--panel2);transition:.25s}
+.cells span.f{background:var(--obj-bg);border-color:var(--obj);color:var(--obj);font-weight:700}
+.cells span.new{animation:pop .4s}
+@keyframes pop{from{transform:scale(.4)}to{transform:scale(1)}}
+.chooser .q{font-weight:700;margin-bottom:8px}
+.chooser .path{font-size:13px;color:var(--muted);margin-bottom:6px}
+/* ---------- stream ---------- */
+.pipe{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px}
+@media (max-width:760px){.pipe{grid-template-columns:1fr 1fr}}
+.pipe .col{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px;min-height:180px;opacity:.35;transition:.3s}
+.pipe .col.show{opacity:1}
+.pipe .col h5{margin:0 0 6px;font-size:13px;font-family:Consolas;color:var(--fn)}
+.chip{display:block;background:#232a2f;border:1px solid var(--line);border-radius:7px;padding:2px 8px;margin:4px 0;font-family:Consolas;font-size:13px}
+.chip.x{text-decoration:line-through;color:#5d6a64;border-style:dashed}
+/* ---------- spring reader ---------- */
+.reader pre{margin:0;padding:16px;font-size:13.2px;line-height:1.75;color:#dbe6df;overflow-x:auto}
+.reader .tk{cursor:pointer;border-bottom:2px dotted rgba(255,255,255,.45);border-radius:3px}
+.reader .tk:hover,.reader .tk.on{background:rgba(111,209,161,.22)}
+.readinfo{position:sticky;top:10px}
+/* ---------- quiz ---------- */
+.qz{border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:14px 0;background:var(--panel2)}
+.qz .opts{display:grid;gap:6px;margin-top:8px}
+.qz .opts button{text-align:left;border:1px solid var(--line);background:var(--card);border-radius:9px;padding:7px 12px}
+.qz .opts button:hover{border-color:var(--acc)}
+.qz .opts button.right{background:var(--ok-bg);border-color:var(--ok);color:var(--acc)}
+.qz .opts button.wrong{background:var(--err-bg);border-color:var(--err);color:var(--err)}
+.qz .exp{display:none;margin-top:8px;font-size:14.5px;background:var(--bg);color:#c9d3cd;border-radius:9px;padding:8px 12px}
+.qz.answered .exp{display:block}
+/* ---------- SVG 内联颜色适配深色主题 ---------- */
+svg [fill="#fff"]{fill:#1d2226}
+svg [fill="#f8fafc"]{fill:#171b1e}
+svg [fill="#eaf1ff"]{fill:#18222f}svg [stroke="#b9cff8"]{stroke:#3b5f9a}
+svg [fill="#fff2e5"]{fill:#2a2218}svg [stroke="#f8cfa6"]{stroke:#7a5a2e}
+svg [fill="#e6f7ee"]{fill:#17261f}
+svg [fill="#f2edff"]{fill:#241e30}
+svg [fill="#fdebf3"]{fill:#2c1f27}
+svg [fill="#2f6fe4"]{fill:#7aa7f0}svg [stroke="#2f6fe4"]{stroke:#7aa7f0}
+svg [fill="#e2761b"]{fill:#e6b86a}svg [stroke="#e2761b"]{stroke:#e6b86a}
+svg [fill="#159a5b"]{fill:#6fd1a1}svg [stroke="#159a5b"]{stroke:#6fd1a1}
+svg [fill="#8b5cf6"]{fill:#c792ea}svg [stroke="#8b5cf6"]{stroke:#c792ea}
+svg [fill="#d63384"]{fill:#f08fb4}svg [stroke="#d63384"]{stroke:#f08fb4}
+svg [fill="#dc2626"]{fill:#f07a7a}svg [stroke="#dc2626"]{stroke:#f07a7a}
+svg [fill="#0f7a47"]{fill:#6fd1a1}
+svg [fill="#4b6cb7"]{fill:#9db8e8}
+svg [fill="#b4621c"]{fill:#d9b27a}
+svg [fill="#475569"]{fill:#8d9a93}svg [stroke="#475569"]{stroke:#8d9a93}
+svg [fill="#64748b"]{fill:#8d9a93}
+svg [fill="#94a3b8"]{fill:#6f7d77}svg [stroke="#94a3b8"]{stroke:#6f7d77}
+svg [stroke="#f3d3b3"]{stroke:#4a3d2a}
+svg text[fill="#fff"]{fill:#0f1214}
+svg text[fill="#dbe7ff"],svg text[fill="#ffe7d1"]{fill:#23292e}
+</style>
+</head>
+<body>
+
+<nav id="toc">
+  <div class="brand">☕ Java 心智模型<small>理解原理 · 懂得使用</small></div>
+  <a href="#hero"><span class="dot"></span>0 · 一行代码</a>
+  <a href="#map"><span class="dot"></span>1 · 总地图：两个世界</a>
+  <a href="#class"><span class="dot"></span>2 · 类与对象</a>
+  <a href="#interface"><span class="dot"></span>3 · 接口与多态</a>
+  <a href="#inherit"><span class="dot"></span>4 · 继承 / 抽象类 / 组合</a>
+  <a href="#generic"><span class="dot"></span>5 · 泛型与包装类</a>
+  <a href="#collection"><span class="dot"></span>6 · 集合</a>
+  <a href="#enum-record"><span class="dot"></span>7 · enum 与 record</a>
+  <a href="#lambda"><span class="dot"></span>8 · Lambda 与 Stream</a>
+  <a href="#annotation"><span class="dot"></span>9 · 注解</a>
+  <a href="#spring"><span class="dot"></span>10 · 实战：读 Spring Boot</a>
+  <a href="#quiz"><span class="dot"></span>11 · 自测</a>
+  <a href="#summary"><span class="dot"></span>12 · 一页总结</a>
+  <div class="prog">学习进度 <span id="progTxt">0/13</span><div class="bar"><i id="progBar"></i></div></div>
+</nav>
+
+<main>
+
+<!-- ================= 0 HERO ================= -->
+<section id="hero" class="hero">
+  <h1>从一行代码看懂整个 Java</h1>
+  <p class="sub">不背语法条文，只回答一个问题：<b>这个语法是为了解决什么麻烦而存在的？</b>想明白这一点，语法就成了“顺理成章”的东西。</p>
+
+  <div class="bigline" id="bigline">
+    <span class="tok t-type" data-k="List">List</span><span class="tok t-gen" data-k="gen">&lt;Integer&gt;</span>
+    <span class="tok t-ref" data-k="var">list</span>
+    <span class="tok t-op" data-k="eq">=</span>
+    <span class="tok t-obj" data-k="new">new</span>
+    <span class="tok t-obj" data-k="AL">ArrayList</span><span class="tok t-gen" data-k="dia">&lt;&gt;</span><span class="tok t-obj" data-k="par">()</span><span class="tok t-op" data-k="semi">;</span>
+  </div>
+  <div class="tokinfo" id="tokinfo">👆 点一下上面这行代码的<b>每个部分</b>。颜色就是本教程的“地图图例”：
+    <span style="color:#7aa7f0">蓝色 = 类型世界（编译期）</span>，
+    <span style="color:#e6b86a">橙色 = 对象世界（运行期）</span>，
+    <span style="color:#6fd1a1">绿色 = 连接两个世界的引用变量</span>，
+    <span style="color:#c792ea">紫色 = 泛型标签</span>。
+  </div>
+
+  <div class="q3">
+    <div><b>困惑 ①</b>：为什么左边是 <code>List</code>、右边是 <code>ArrayList</code>？<br>→ 左边是<b>合同</b>（我要用什么功能），右边是<b>干活的实物</b>（谁来实现）。见 §1 §3</div>
+    <div><b>困惑 ②</b>：为什么要有接口、抽象类、实现类、record、enum？<br>→ 它们都是“图纸”，只是<b>完成度和用途</b>不同。见 §2 §4 §7</div>
+    <div><b>困惑 ③</b>：代码里到处是 <code>&lt;&gt;</code> 和 <code>@</code>？<br>→ <code>&lt;&gt;</code> 是贴在容器上的<b>内容物标签</b>；<code>@</code> 是贴给编译器/框架看的<b>便利贴</b>。见 §5 §9</div>
+  </div>
+  <div class="learned"><label style="background:var(--acc-soft)"><input type="checkbox" data-sec="hero">我理解了</label></div>
+</section>
+
+<!-- ================= 1 MAP ================= -->
+<section id="map">
+  <h2><span class="no">1</span>总地图：两个世界 + 一个遥控器</h2>
+  <p class="lead">先建立大框架。之后所有语法，都只是这张图上某个格子的细节。（点击图中的方块可以跳到对应章节）</p>
+
+  <svg id="mapSvg" viewBox="0 0 1000 600" width="100%" style="max-width:1000px;display:block;margin:16px auto;background:#0c0f11;border:1px solid var(--line);border-radius:14px">
+    <defs>
+      <marker id="mapBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1,1 L9,5 L1,9" fill="none" stroke="#7aa7f0" stroke-width="1.5"/></marker>
+      <marker id="mapGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1,1 L9,5 L1,9" fill="none" stroke="#6fd1a1" stroke-width="1.5"/></marker>
+      <marker id="mapOrange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1,1 L9,5 L1,9" fill="none" stroke="#e6b86a" stroke-width="1.5"/></marker>
+      <marker id="mapPink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1,1 L9,5 L1,9" fill="none" stroke="#f08fb4" stroke-width="1.5"/></marker>
+      <marker id="mapImpl" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" orient="auto"><path d="M1,1 L11,6 L1,11 z" fill="#0c0f11" stroke="#7aa7f0" stroke-width="1.2"/></marker>
+    </defs>
+
+    <!-- 一行代码：三段正好对应下面三列 -->
+    <g style="font-family:Consolas,monospace" font-size="22">
+      <text x="170" y="40" text-anchor="middle" fill="#7aa7f0" style="font-family:Consolas,monospace">List&lt;Integer&gt;</text>
+      <text x="500" y="40" text-anchor="middle" fill="#6fd1a1" style="font-family:Consolas,monospace">list</text>
+      <text x="830" y="40" text-anchor="middle" fill="#e6b86a" style="font-family:Consolas,monospace">= new ArrayList&lt;&gt;();</text>
+    </g>
+    <path d="M60,56 H280" stroke="#7aa7f0"/><path d="M420,56 H580" stroke="#6fd1a1"/><path d="M720,56 H940" stroke="#e6b86a"/>
+    <text x="170" y="82" text-anchor="middle" font-size="13" fill="#7aa7f0">类型 · 写在源码里</text>
+    <text x="500" y="82" text-anchor="middle" font-size="13" fill="#6fd1a1">变量 · 遥控器</text>
+    <text x="830" y="82" text-anchor="middle" font-size="13" fill="#e6b86a">对象 · 运行时才造出来</text>
+
+    <g class="mapnode" data-go="#interface"><rect x="60" y="120" width="220" height="70" rx="8" fill="transparent" stroke="#7aa7f0" stroke-width="1.2"/><text x="170" y="150" text-anchor="middle" font-size="15">interface List</text><text x="170" y="173" text-anchor="middle" font-size="12" fill="#8d9a93">合同：能做什么</text></g>
+    <g class="mapnode" data-go="#class"><rect x="60" y="290" width="220" height="70" rx="8" fill="transparent" stroke="#7aa7f0" stroke-width="1.2"/><text x="170" y="320" text-anchor="middle" font-size="15">class ArrayList</text><text x="170" y="343" text-anchor="middle" font-size="12" fill="#8d9a93">图纸：具体怎么做</text></g>
+    <path d="M170,290 V192" stroke="#7aa7f0" stroke-dasharray="5 4" marker-end="url(#mapImpl)"/>
+    <text x="182" y="245" font-size="12" fill="#8d9a93">implements 签合同</text>
+
+    <g class="mapnode" data-go="#class"><rect x="420" y="120" width="160" height="70" rx="35" fill="transparent" stroke="#6fd1a1" stroke-width="1.2"/><text x="500" y="150" text-anchor="middle" font-size="15">list</text><text x="500" y="173" text-anchor="middle" font-size="12" fill="#8d9a93">里面只存一个引用</text></g>
+
+    <g class="mapnode" data-go="#class"><rect x="720" y="120" width="220" height="240" rx="8" fill="transparent" stroke="#e6b86a" stroke-width="1.2"/><text x="830" y="150" text-anchor="middle" font-size="15">ArrayList 对象</text><text x="830" y="173" text-anchor="middle" font-size="12" fill="#8d9a93">住在堆里，有自己的数据</text><path d="M740,205 H920" stroke="#2a3136"/><text x="830" y="242" text-anchor="middle" font-size="13" fill="#e6b86a">size = 0</text><text x="830" y="270" text-anchor="middle" font-size="13" fill="#e6b86a">elementData → 数组</text><path d="M740,305 H920" stroke="#2a3136"/><text x="830" y="335" text-anchor="middle" font-size="12" fill="#8d9a93">实际类型：ArrayList</text></g>
+    <text x="830" y="383" text-anchor="middle" font-size="12" fill="#6f7d77">没有任何途径可达 → 可被 GC 回收</text>
+
+    <path d="M282,155 H418" stroke="#7aa7f0" marker-end="url(#mapBlue)"/>
+    <text x="350" y="145" text-anchor="middle" font-size="12" fill="#7aa7f0">声明类型</text>
+    <path d="M582,155 H718" stroke="#6fd1a1" marker-end="url(#mapGreen)"/>
+    <text x="650" y="145" text-anchor="middle" font-size="12" fill="#6fd1a1">指向</text>
+    <path d="M282,325 H718" stroke="#e6b86a" stroke-dasharray="7 5" marker-end="url(#mapOrange)"/>
+    <text x="500" y="346" text-anchor="middle" font-size="12" fill="#e6b86a">new：按图纸造实物</text>
+
+    <!-- 两条规则 -->
+    <text x="500" y="228" text-anchor="middle" font-size="14">调用 list.add(1) 要过两关</text>
+    <text x="500" y="258" text-anchor="middle" font-size="13" fill="#7aa7f0">① 编译期看声明类型：List 有 add 吗？</text>
+    <text x="500" y="284" text-anchor="middle" font-size="13" fill="#e6b86a">② 运行期看实际对象：执行 ArrayList 的 add</text>
+
+    <!-- 其余语法 -->
+    <path d="M30,405 H970" stroke="#2a3136"/>
+    <text x="245" y="430" text-anchor="middle" font-size="13" fill="#7aa7f0">其余写在“类型”这边的语法</text>
+    <text x="755" y="430" text-anchor="middle" font-size="13" fill="#e6b86a">跑起来后，它们都是“对象”</text>
+    <g class="mapnode" data-go="#inherit"><rect x="40" y="445" width="130" height="50" rx="8" fill="transparent" stroke="#3b5f9a"/><text x="105" y="466" text-anchor="middle" font-size="13">abstract class</text><text x="105" y="484" text-anchor="middle" font-size="11" fill="#8d9a93">半成品图纸</text></g>
+    <g class="mapnode" data-go="#enum-record"><rect x="180" y="445" width="130" height="50" rx="8" fill="transparent" stroke="#3b5f9a"/><text x="245" y="466" text-anchor="middle" font-size="13">enum / record</text><text x="245" y="484" text-anchor="middle" font-size="11" fill="#8d9a93">专用简化图纸</text></g>
+    <g class="mapnode" data-go="#generic"><rect x="320" y="445" width="130" height="50" rx="8" fill="transparent" stroke="#c792ea"/><text x="385" y="466" text-anchor="middle" font-size="13">泛型 &lt;T&gt;</text><text x="385" y="484" text-anchor="middle" font-size="11" fill="#8d9a93">类型的“填空”</text></g>
+    <g class="mapnode" data-go="#lambda"><rect x="40" y="505" width="130" height="50" rx="8" fill="transparent" stroke="#c792ea"/><text x="105" y="526" text-anchor="middle" font-size="13">函数式接口</text><text x="105" y="544" text-anchor="middle" font-size="11" fill="#8d9a93">“一个动作”的合同</text></g>
+    <g class="mapnode" data-go="#annotation"><rect x="320" y="505" width="130" height="50" rx="8" fill="transparent" stroke="#f08fb4"/><text x="385" y="526" text-anchor="middle" font-size="13">@注解</text><text x="385" y="544" text-anchor="middle" font-size="11" fill="#8d9a93">给工具看的标记</text></g>
+    <g class="mapnode" data-go="#collection"><rect x="550" y="445" width="130" height="50" rx="8" fill="transparent" stroke="#e6b86a"/><text x="615" y="466" text-anchor="middle" font-size="13">集合对象</text><text x="615" y="484" text-anchor="middle" font-size="11" fill="#8d9a93">List / Map …</text></g>
+    <g class="mapnode" data-go="#lambda"><rect x="690" y="445" width="130" height="50" rx="8" fill="transparent" stroke="#e6b86a"/><text x="755" y="466" text-anchor="middle" font-size="13">Lambda 对象</text><text x="755" y="484" text-anchor="middle" font-size="11" fill="#8d9a93">一段行为</text></g>
+    <g class="mapnode" data-go="#lambda"><rect x="830" y="445" width="130" height="50" rx="8" fill="transparent" stroke="#e6b86a"/><text x="895" y="466" text-anchor="middle" font-size="13">Stream 对象</text><text x="895" y="484" text-anchor="middle" font-size="11" fill="#8d9a93">数据流水线</text></g>
+    <g class="mapnode" data-go="#spring"><rect x="550" y="505" width="130" height="50" rx="8" fill="transparent" stroke="#e6b86a"/><text x="615" y="526" text-anchor="middle" font-size="13">Spring Bean</text><text x="615" y="544" text-anchor="middle" font-size="11" fill="#8d9a93">框架管理的对象</text></g>
+    <path d="M452,530 H548" stroke="#f08fb4" stroke-dasharray="4 4" marker-end="url(#mapPink)"/>
+    <text x="500" y="520" text-anchor="middle" font-size="11" fill="#f08fb4">Spring 读取</text>
+
+    <text x="500" y="583" text-anchor="middle" font-size="12" fill="#6f7d77">例外：int、boolean 等 8 种基本类型，变量里直接存值，没有“遥控器”</text>
+  </svg>
+
+  <dl class="defs">
+    <div><dt>类型</dt><dd>规定一个值是什么、能对它做哪些操作。编译器根据类型检查赋值和方法调用是否合法。</dd></div>
+    <div><dt>编译期</dt><dd><code class="i">javac</code> 把 <code class="i">.java</code> 源代码翻译成 <code class="i">.class</code> 字节码的阶段，语法错误和类型错误在这时报出。</dd></div>
+    <div><dt>运行期</dt><dd>JVM 执行字节码的阶段。对象在这时创建，方法在这时真正执行。</dd></div>
+    <div><dt>堆与栈</dt><dd>堆是存放对象的内存区域；栈保存每次方法调用的局部变量（基本类型的值，或对象的引用）。</dd></div>
+  </dl>
+
+  <h3>Java 设计者的三条核心思路</h3>
+  <div class="grid3">
+    <div class="box type"><h4>① 先签合同，再干活</h4>每个变量都必须先声明类型。类型就是合同，编译器是<b>质检员</b>：按钮不在合同上，代码直接编译不过。<br><small>→ 把错误从“运行时爆炸”提前到“写代码时标红”。</small></div>
+    <div class="box ref"><h4>② 依赖合同，不依赖具体的人</h4>代码只认<b>接口</b>，不认具体实现类。实现可以随时替换，调用方一行都不用改。<br><small>→ 这就是 <code class="i">List l = new ArrayList()</code> 和 Spring 的 Service/ServiceImpl 的由来。</small></div>
+    <div class="box obj"><h4>③ 一切都是对象</h4>数据是对象，集合是对象，连“一段行为”（排序规则、过滤条件）也要装进对象里传递。<br><small>→ 所以才有匿名内部类、Lambda、函数式接口。</small></div>
+  </div>
+
+  <div class="key"><b>心智负担是怎么降低的？</b>看到 <code class="i">List&lt;Order&gt; orders</code>，你只需要知道“这是个能 add/get/遍历的 Order 列表”，<b>不用关心</b>它底层是数组还是链表、是谁 new 的。类型把“我需要知道的”压缩成了一个词。</div>
+
+  <h3>和你思维导图的对应关系</h3>
+  <table>
+    <tr><th>思维导图里的分支</th><th>在这张地图上的位置</th><th>本教程章节</th></tr>
+    <tr><td>① 声明类型 · 编译期决定能调用什么</td><td>左边整个蓝色“类型世界”，以及遥控器上的按钮</td><td>§3 §4 §5</td></tr>
+    <tr><td>② 变量 · 存放对象的引用</td><td>中间的绿色遥控器</td><td>§2</td></tr>
+    <tr><td>③ = 赋值 · 类型转换</td><td>遥控器能不能“对准”某个对象（向上/向下转型）</td><td>§3</td></tr>
+    <tr><td>④ new 实际类型 · 对象怎么造</td><td>从图纸到实物的橙色虚线</td><td>§2 §8</td></tr>
+    <tr><td>⑤ 使用对象 · 运行期决定执行什么</td><td>按下按钮后，由实物决定怎么执行（多态）</td><td>§3</td></tr>
+    <tr><td>⑥ 类的内部 · 成员定义</td><td>图纸上画了什么：字段、方法、构造器、static</td><td>§2</td></tr>
+  </table>
+  <div class="learned"><label><input type="checkbox" data-sec="map">我理解了</label></div>
+</section>
+
+<!-- ================= 2 CLASS ================= -->
+<section id="class">
+  <h2><span class="no">2</span>类与对象：图纸、实物、遥控器</h2>
+  <p class="lead">对应思维导图 ②④⑥。这是整个 Java 的地基：<b>变量里装的不是对象，而是“指向对象的遥控器”</b>。</p>
+
+  <div class="pain-box"><b>没有类的时候有多痛？</b>要描述 3 个学生，你得写 <code class="i">name1, age1, name2, age2, name3…</code>，数据散落一地；“学生考试”这个动作写在别处，谁都能随手改别人的分数。<br>类的思路：<b>把“一类东西的数据 + 它能做的动作”打包成一张图纸</b>，然后按图纸批量生产。</div>
+
+  <dl class="defs">
+    <div><dt>类 class</dt><dd>用 <code class="i">class</code> 声明的一种类型，定义了这类对象拥有哪些数据（字段）和行为（方法）。</dd></div>
+    <div><dt>对象（实例）</dt><dd>运行期按某个类创建出来的实体（通常用 <code class="i">new</code>），存放在堆中，有自己的一份实例字段值。</dd></div>
+    <div><dt>引用变量</dt><dd>类型为引用类型（类、接口、数组等）的变量，它的值是某个对象的引用，或者 <code class="i">null</code>（不指向任何对象）。</dd></div>
+    <div><dt>垃圾回收 GC</dt><dd>JVM 自动回收“不可达”对象所占内存的机制。不可达指程序中已经没有任何途径能访问到它。</dd></div>
+  </dl>
+
+  <div class="metaphor"><div class="emo">📐→📺→🎮</div><div><b class="t">图纸 → 电视机 → 遥控器</b>
+    <b>类 class</b> = 电视机的设计图纸（只有一份，写在代码里）。<br>
+    <b>对象 object</b> = 按图纸在工厂（堆内存）里造出来的一台台电视，每台有自己的频道、音量（字段值）。<br>
+    <b>引用变量</b> = 遥控器。<code class="i">Student s1</code> 只是买了个遥控器；<code class="i">= new Student()</code> 才是造了一台电视并让遥控器对准它。<br>
+    多个遥控器可以对准<b>同一台</b>电视；没有遥控器对准的电视，会被清洁工（GC）搬走。</div></div>
+
+  <div class="demo">
+    <div class="title">内存模拟器：一步步看遥控器和电视机</div>
+    <div class="grid2" style="grid-template-columns:330px 1fr">
+      <div>
+        <div class="heapcode" id="heapCode"></div>
+        <div class="row"><button class="btn" id="heapPrev">◀ 上一步</button><button class="btn primary" id="heapNext">下一步 ▶</button><button class="btn" id="heapReset">重来</button></div>
+      </div>
+      <div>
+        <div class="heapwrap"><svg id="heapSvg" viewBox="0 0 640 330" width="100%"></svg></div>
+      </div>
+    </div>
+    <div class="box" id="heapNote" style="margin-top:10px"></div>
+  </div>
+
+  <h3>图纸上画了什么？（类的内部，对应导图 ⑥）</h3>
+  <dl class="defs">
+    <div><dt>字段</dt><dd>声明在类里、方法外的变量。实例字段每个对象各有一份。</dd></div>
+    <div><dt>方法</dt><dd>声明在类或接口中、可以被调用的一段代码，由返回类型、方法名、参数列表和方法体组成。</dd></div>
+    <div><dt>方法签名</dt><dd>方法名 + 参数类型列表。返回类型<b>不属于</b>签名。</dd></div>
+    <div><dt>构造器</dt><dd>与类同名、没有返回类型的特殊成员，<code class="i">new</code> 时调用，用来初始化对象。一个构造器都不写时，编译器会补一个无参构造器。</dd></div>
+    <div><dt>this</dt><dd>在实例方法或构造器中，指向“当前这个对象”的引用。</dd></div>
+    <div><dt>static</dt><dd>表示成员属于类本身，而不属于某个对象。static 方法里没有 <code class="i">this</code>。</dd></div>
+  </dl>
+  <script type="text/x-java" data-title="Student.java —— 一张完整的图纸">
+public class Student {
+    // ① static 字段：印在图纸上，所有对象共享一份（Student.count）
+    private static int count = 0;
+
+    // ② 实例字段：每台“电视”各有一份。private = 藏在外壳里面
+    private String name;
+    private int age;
+
+    // ③ 构造器：出厂设置。与类同名、没有返回值，new 的时候自动调用
+    public Student(String name, int age) {
+        this.name = name;       // this = “我这台对象自己”
+        this.age = age;
+        count++;
+    }
+
+    // ④ 实例方法：面板上的按钮，操作的是“这台对象”的数据
+    public void setName(String name) {
+        if (name == null || name.isBlank()) {   // 封装的意义：在入口处把关
+            throw new IllegalArgumentException("姓名不能为空");
+        }
+        this.name = name;
+    }
+    public String getName() { return name; }
+
+    // ⑤ static 方法：属于图纸本身，不需要任何对象就能调用
+    public static int getCount() { return count; }
+}
+  </script>
+
+  <dl class="defs">
+    <div><dt>封装</dt><dd>把数据和操作数据的方法放在同一个类里，并限制外部直接访问内部状态，只能通过公开的方法交互。</dd></div>
+    <div><dt>访问修饰符</dt><dd>控制类和成员在哪里可见的关键字：<code class="i">public</code>（任何地方）、<code class="i">protected</code>（同包及子类）、不写（仅同包）、<code class="i">private</code>（仅本类内部）。</dd></div>
+  </dl>
+
+  <div class="grid2">
+    <div class="box"><h4>🔒 封装 = 外壳 + 面板按钮</h4>
+      <code class="i">private</code> 字段是电视内部的电路，外人碰不到；<code class="i">public</code> 方法是面板上的按钮。<br>
+      好处：所有修改都必须走按钮（setter），你就能在按钮里<b>校验、记录日志、触发联动</b>。<br>
+      访问修饰符从松到紧：<code class="i">public</code> &gt; <code class="i">protected</code>（同包 + 子类可见）&gt; 默认（同包可见）&gt; <code class="i">private</code>（仅本类）。
+    </div>
+    <div class="box"><h4>🖨️ static = 印在图纸上，而不是装在每台电视里</h4>
+      <code class="i">Student.count</code> 只有一份，所有对象共享；<code class="i">Math.max()</code>、<code class="i">Collections.sort()</code>、<code class="i">List.of()</code> 都是 static 方法——它们是“工具”，不需要先造对象。<br>
+      判断方法：<b>这个数据/动作是属于“某一个对象”的，还是属于“这一类东西”的？</b>
+    </div>
+  </div>
+
+  <h3>方法重载：同一个名字，不同的参数</h3>
+  <dl class="defs">
+    <div><dt>重载 overload</dt><dd>同一个类中（包括继承来的方法），多个方法<b>名字相同、参数列表不同</b>（个数、类型或顺序）。调用哪一个，在<b>编译期</b>根据实参的声明类型决定。只有返回类型不同不算重载，会编译报错。</dd></div>
+  </dl>
+  <script type="text/x-java" data-title="重载：编译器看实参的声明类型来挑方法">
+public class Printer {
+    void print(String s) { System.out.println("字符串版"); }
+    void print(Object o) { System.out.println("对象版"); }
+    void print(int n)    { System.out.println("整数版"); }
+}
+
+Printer p = new Printer();
+p.print("hi");           // 字符串版
+p.print(1);              // 整数版
+Object x = "hi";
+p.print(x);              // 对象版！x 的声明类型是 Object，编译期就选定了
+  </script>
+
+  <h3>两个最常见的误区</h3>
+  <div class="grid2">
+    <div class="warn"><b>误区 1：<code class="i">Student s;</code> 就有学生了</b><br>只是买了遥控器，没有电视。此时 <code class="i">s</code> 是 <code class="i">null</code>，按任何按钮都会 <b>NullPointerException</b>（对着空气按遥控器）。</div>
+    <div class="warn"><b>误区 2：用 <code class="i">==</code> 比较两个对象的内容</b><br><code class="i">==</code> 比较的是“两个遥控器是否对准<b>同一台</b>电视”；比较内容要用 <code class="i">equals()</code>。字符串比较永远用 <code class="i">a.equals(b)</code>。</div>
+  </div>
+  <div class="learned"><label><input type="checkbox" data-sec="class">我理解了</label></div>
+</section>
+
+<!-- ================= 3 INTERFACE ================= -->
+<section id="interface">
+  <h2><span class="no">3</span>接口与多态：合同、遥控器按钮、真正干活的人</h2>
+  <p class="lead">对应思维导图 ①③⑤。这一章解开 <code class="i">List&lt;Integer&gt; list = new ArrayList&lt;&gt;()</code> 的谜底。</p>
+
+  <div class="pain-box"><b>没有接口时的痛：</b>你的订单代码里写死了 <code class="i">AlipayPayer payer = new AlipayPayer()</code>，到处调用它的方法。某天要加微信支付，你得把所有用到 <code class="i">AlipayPayer</code> 的地方全改一遍——因为代码<b>依赖的是“具体某个人”</b>。</div>
+
+  <dl class="defs">
+    <div><dt>接口 interface</dt><dd>用 <code class="i">interface</code> 声明的一种引用类型，主要声明一组抽象方法，描述实现者必须具备的能力。它还可以包含常量以及 default / static / private 方法；没有实例字段和构造器，不能直接 <code class="i">new</code>。</dd></div>
+    <div><dt>实现类</dt><dd>用 <code class="i">implements</code> 声明实现某个接口的类。如果它不是抽象类，就必须实现接口中所有的抽象方法。</dd></div>
+    <div><dt>抽象方法</dt><dd>只有声明、没有方法体的方法，由子类或实现类提供实现。</dd></div>
+  </dl>
+
+  <div class="metaphor"><div class="emo">📜🔌</div><div><b class="t">接口 = 岗位说明书 / 插座标准</b>
+    公司招聘不会写“我们要张三”，而是写岗位说明书：“会收款、会退款”。任何人只要<b>签了这份说明书（implements）</b>并做到这些事，就能上岗。<br>
+    插座也一样：墙上的插座只规定“两孔/三孔、220V”，不关心插上来的是电视还是冰箱。<br>
+    <b>接口只规定“能做什么”（方法签名），不规定“怎么做”（方法体）。</b>所以接口不能 new——说明书本身不会干活。</div></div>
+
+  <div class="grid2">
+    <div><script type="text/x-java" data-title="合同：只有方法签名">
+public interface Payer {
+    boolean pay(long cents);    // 默认就是 public abstract
+    boolean refund(long cents);
+}
+    </script></div>
+    <div><script type="text/x-java" data-title="签合同的具体员工（实现类）">
+public class AlipayPayer implements Payer {
+    @Override
+    public boolean pay(long cents) { /* 调支付宝 SDK */ return true; }
+    @Override
+    public boolean refund(long cents) { /* ... */ return true; }
+}
+    </script></div>
+  </div>
+
+  <div class="grid2">
+    <div><script type="text/x-java" data-title="订单代码：只认 Payer（接口），不认具体实现">
+public class OrderService {
+    private final Payer payer;          // 左边：只写接口类型
+
+    public OrderService(Payer payer) {  // 谁来干活，由外面传进来
+        this.payer = payer;
+    }
+
+    public void checkout(long cents) {
+        if (payer.pay(cents)) {         // 只调用合同里的方法
+            System.out.println("支付成功");
+        }
+    }
+}
+    </script></div>
+    <div><script type="text/x-java" data-title="加微信支付：新增一个类 + 换一个传入的对象">
+public class WechatPayer implements Payer {   // 新增文件
+    @Override
+    public boolean pay(long cents) { /* 调微信 SDK */ return true; }
+    @Override
+    public boolean refund(long cents) { /* ... */ return true; }
+}
+
+// 使用处（比如 main）：
+new OrderService(new AlipayPayer()).checkout(100);
+new OrderService(new WechatPayer()).checkout(100);
+// OrderService 一行都没改——它从头到尾只认 Payer
+    </script></div>
+  </div>
+  <p><b>“一行都不用改”指的就是 <code class="i">OrderService</code>：</b>它只依赖 <code class="i">Payer</code> 这份合同，没有出现 <code class="i">AlipayPayer</code> 或 <code class="i">WechatPayer</code>。新增支付方式 = 新增一个实现类，再在创建对象的地方换一个即可；订单逻辑本身保持不变。</p>
+
+  <h3>核心规则：编译看左边，运行看右边</h3>
+  <dl class="defs">
+    <div><dt>声明类型 / 实际类型</dt><dd>声明类型是变量声明时写的类型，编译器据此检查能调用什么。实际类型是变量当前所指对象的类，运行期据此决定执行哪份实现。</dd></div>
+    <div><dt>重写 override</dt><dd>子类或实现类为继承来的实例方法提供自己的实现：方法名和参数列表相同，返回类型相同或是其子类型，访问权限不能更严。<code class="i">private</code>、<code class="i">static</code>、<code class="i">final</code> 方法不能被重写。</dd></div>
+    <div><dt>多态</dt><dd>（运行时多态）同一声明类型的引用指向不同类的对象时，调用同一个实例方法，会执行各对象实际类型的实现。前提：继承或接口实现 + 方法重写 + 父类型引用指向子类型对象。字段和 static 方法没有多态。</dd></div>
+  </dl>
+  <div class="grid2">
+    <div class="box type"><h4>左边（声明类型）= 遥控器上印了哪些按钮</h4>编译器<b>只看左边</b>。左边的类型里没有的方法，哪怕右边的对象其实有，也按不了——编译直接报错。</div>
+    <div class="box obj"><h4>右边（实际类型）= 真正接收信号、干活的机器</h4>运行时按下按钮后，<b>由右边的对象决定具体怎么执行</b>。同一个 <code class="i">add()</code>，ArrayList 和 LinkedList 做法完全不同。这就叫<b>多态</b>。</div>
+  </div>
+
+  <div class="demo">
+    <div class="title">遥控器实验室：换左边、换右边，看看哪些按钮能按</div>
+    <div class="row">
+      <span>声明类型（左）</span>
+      <select id="rcDecl">
+        <option value="Object">Object</option>
+        <option value="Collection">Collection&lt;Integer&gt;</option>
+        <option value="List" selected>List&lt;Integer&gt;</option>
+        <option value="Set">Set&lt;Integer&gt;</option>
+        <option value="ArrayList">ArrayList&lt;Integer&gt;</option>
+      </select>
+      <span>实际类型（右）</span>
+      <select id="rcAct">
+        <option value="ArrayList" selected>ArrayList</option>
+        <option value="LinkedList">LinkedList</option>
+        <option value="HashSet">HashSet</option>
+      </select>
+    </div>
+    <div class="code"><pre id="rcLine"></pre></div>
+    <div id="rcBtns" class="row"></div>
+    <div class="out" id="rcOut"><span class="m">// 点击上面的按钮。灰色虚线按钮 = 这个遥控器上没有的按钮</span></div>
+    <p style="font-size:14px;color:var(--muted);margin:8px 0 0">试试：① 左边选 List，右边在 ArrayList / LinkedList 之间切换，按 <code class="i">get(0)</code>，看“谁在干活”变了；② 左边选 ArrayList、右边选 LinkedList；③ 左边选 Object，看按钮几乎全灰了。</p>
+  </div>
+
+  <h3>所以，为什么要写 <code class="i">List&lt;Integer&gt; list = new ArrayList&lt;&gt;()</code>？</h3>
+  <div class="grid2">
+    <div class="box ok"><h4>✅ 写法的含义</h4>“我只打算用<b>列表合同</b>上的功能（add / get / size / 遍历），至于具体是谁来实现，我现在选 ArrayList，但我的代码不依赖这个选择。”<br>将来想换成 <code class="i">LinkedList</code> 或 <code class="i">CopyOnWriteArrayList</code>，<b>只改右边这一处</b>。</div>
+    <div class="box"><h4>🤔 说句实话</h4>对于方法内部的局部变量，写 <code class="i">ArrayList&lt;Integer&gt; list</code> 或 <code class="i">var list = new ArrayList&lt;Integer&gt;()</code> 也完全没问题，差别不大。<br><b>真正重要的地方</b>是：<b>方法参数、返回值、字段</b>。写成 <code class="i">List</code>，调用方传任何 List 都行；写成 <code class="i">ArrayList</code>，就把别人绑死了。</div>
+  </div>
+  <script type="text/x-java" data-title="接口真正发挥威力的地方：方法签名">
+// ✅ 好：参数和返回值用接口，谁都能用
+public List<Order> findPaid(List<Order> orders) { ... }
+
+// ❌ 差：调用方手里如果是 LinkedList 或 List.of(...) 就传不进来
+public ArrayList<Order> findPaid(ArrayList<Order> orders) { ... }
+  </script>
+
+  <h3>“=” 赋值时的类型转换（导图 ③）</h3>
+  <dl class="defs">
+    <div><dt>向上转型</dt><dd>把子类型的引用当作父类型（或接口类型）使用。自动完成，总是安全的。</dd></div>
+    <div><dt>向下转型</dt><dd>把父类型的引用转回子类型，必须写 <code class="i">(子类型)</code>。对象的实际类型不匹配时，运行期抛 <code class="i">ClassCastException</code>。</dd></div>
+  </dl>
+  <script type="text/x-java" data-title="向上转型自动，向下转型要先确认">
+Animal a = new Dog();          // 向上转型：Dog 一定是 Animal，自动完成，安全
+a.speak();                     // ✅ Animal 合同里有 speak，运行时执行 Dog 的版本
+a.fetch();                     // ❌ 编译错误：Animal 遥控器上没有 fetch 按钮
+
+if (a instanceof Dog d) {      // 先确认“它真的是狗吗？”（Java 16+ 写法，顺便转成 d）
+    d.fetch();                 // ✅ 换成 Dog 遥控器，按钮就多了
+}
+Cat c = (Cat) a;               // 💥 编译能过，运行时 ClassCastException：狗不能当猫用
+  </script>
+
+  <h3>接口的其他语法点</h3>
+  <script type="text/x-java" data-title="接口里还能写什么">
+public interface Shape {
+    double PI = 3.14159;                 // 字段：默认 public static final，是常量
+
+    double area();                       // 抽象方法：实现类必须写
+
+    default String describe() {          // default 方法（Java 8+）：给个默认实现，
+        return "面积是 " + area();        // 以后给接口加新方法时，老的实现类不会全部报错
+    }
+
+    static Shape unitSquare() {          // static 方法：属于接口本身的工具方法
+        return () -> 1.0;                // （只有一个抽象方法的接口可以用 Lambda，见 §8）
+    }
+}
+  </script>
+  <div class="learned"><label><input type="checkbox" data-sec="interface">我理解了</label></div>
+</section>
+
+<!-- ================= 4 INHERIT ================= -->
+<section id="inherit">
+  <h2><span class="no">4</span>继承、抽象类与组合：“是一种” vs “有一个”</h2>
+  <p class="lead">回答你的疑问：<b>“直接组合不用继承不好吗？”</b>——你的直觉是对的，现代 Java 开发大多数时候就是<b>优先组合</b>。但先弄清继承和抽象类各自解决什么问题。</p>
+
+  <div class="grid3">
+    <div class="box type"><h4>class 普通类</h4><b>完整图纸</b>。每个步骤都画好了，可以直接 new。</div>
+    <div class="box type" style="border-style:dashed"><h4>abstract class 抽象类</h4><b>半成品图纸</b>。通用流程已经画好，通常留几个“空白步骤”（抽象方法）让子类填。只要声明为 <code class="i">abstract</code> 就<b>不能 new</b>，即使一个空白都没有。</div>
+    <div class="box type" style="border-style:solid"><h4>interface 接口</h4><b>纯合同</b>。一个步骤都不画，只列出“必须会做的事”。</div>
+  </div>
+
+  <h3>继承 extends：子类“是一种”父类</h3>
+  <dl class="defs">
+    <div><dt>继承 extends</dt><dd>在已有类（父类）的基础上定义新类（子类）。子类继承父类中可访问的字段和方法，可以新增成员或重写方法，子类对象可以当作父类类型使用。构造器不会被继承；父类的 <code class="i">private</code> 成员子类代码不能直接访问。一个类只能有一个直接父类，不写 <code class="i">extends</code> 时默认继承 <code class="i">Object</code>。</dd></div>
+    <div><dt>super</dt><dd>子类中用来访问父类部分的关键字：<code class="i">super(...)</code> 调用父类构造器，<code class="i">super.方法()</code> 调用父类版本的方法。</dd></div>
+  </dl>
+
+  <div class="metaphor"><div class="emo">🧬</div><div><b class="t">继承 = 在父类图纸上扩建</b>
+  子类图纸不是把父类图纸抄一遍，而是写明“以它为基础”，再画出新增和改动的部分。<br>
+  <code class="i">class Dog extends Animal</code>：狗<b>是一种</b>动物。狗对象包含动物的那部分数据和行为，可以<b>重写（@Override）</b>其中的方法，也可以新增方法。<br>
+  继承同时给了你两样东西：<b>① 代码复用</b>（不用重写 eat）<b>② 类型关系</b>（Dog 可以赋值给 Animal 变量，即多态）。</div></div>
+
+  <h3>抽象类的典型用途：模板方法</h3>
+  <dl class="defs">
+    <div><dt>抽象类 abstract</dt><dd>用 <code class="i">abstract</code> 声明、不能直接实例化的类。可以有字段、构造器、已实现的方法和抽象方法；非抽象子类必须实现所有抽象方法。</dd></div>
+    <div><dt>final</dt><dd>“不可再改”：修饰类则不能被继承，修饰方法则不能被重写，修饰变量则只能赋值一次。</dd></div>
+    <div><dt>模板方法</dt><dd>一种设计模式：父类在一个方法里固定步骤顺序，把其中某些步骤交给子类实现。</dd></div>
+  </dl>
+  <script type="text/x-java" data-title="父类定流程，子类填空白">
+public abstract class Animal {
+    protected String name;
+    public Animal(String name) { this.name = name; }
+
+    // 固定流程：所有动物的一天都是这样（final：子类不许改流程）
+    public final void dailyRoutine() {
+        wakeUp();
+        speak();          // ← 空白步骤，每种动物不一样
+        eat();
+    }
+    private void wakeUp() { System.out.println(name + " 醒了"); }
+    public void eat()     { System.out.println(name + " 吃东西"); }
+
+    public abstract void speak();   // 抽象方法：只有声明，没有方法体
+}
+
+public class Dog extends Animal {
+    public Dog(String name) { super(name); }   // super(...)：先把父类那部分初始化
+    @Override public void speak() { System.out.println("汪汪！"); }
+    public void fetch() { System.out.println(name + " 去捡球"); }
+}
+public class Cat extends Animal {
+    public Cat(String name) { super(name); }
+    @Override public void speak() { System.out.println("喵~"); }
+    @Override public void eat()   { System.out.println(name + " 挑剔地吃了两口"); }  // 重写父类已有方法
+}
+  </script>
+
+  <div class="demo">
+    <div class="title">多态实验：同一行代码，不同的对象，不同的行为</div>
+    <div class="row"><code class="i">Animal a = new</code>
+      <select id="pmAct"><option>Dog</option><option>Cat</option></select><code class="i">("小白");</code></div>
+    <div class="row">
+      <button class="btn" data-pm="speak">a.speak()</button>
+      <button class="btn" data-pm="eat">a.eat()</button>
+      <button class="btn" data-pm="dailyRoutine">a.dailyRoutine()</button>
+      <button class="btn off" data-pm="fetch">a.fetch()</button>
+      <button class="btn" data-pm="cast">if (a instanceof Dog d) d.fetch()</button>
+      <button class="btn" data-pm="new">new Animal("x")</button>
+    </div>
+    <div class="out" id="pmOut"><span class="m">// 选择实际类型，然后点击按钮</span></div>
+  </div>
+
+  <h3>别混淆：重写 vs 重载</h3>
+  <table>
+    <tr><th></th><th>重写 override</th><th>重载 overload（§2）</th></tr>
+    <tr><td>发生在哪</td><td>父类与子类（或接口与实现类）之间</td><td>同一个类里（含继承来的方法）</td></tr>
+    <tr><td>参数列表</td><td>必须相同</td><td>必须不同</td></tr>
+    <tr><td>何时决定执行谁</td><td>运行期，看对象的实际类型</td><td>编译期，看实参的声明类型</td></tr>
+  </table>
+
+  <h3>问题来了：继承的坑在哪？</h3>
+  <div class="pain-box"><b>场景：</b>你写了 <code class="i">class Duck { fly(); quack(); swim(); }</code>，然后有了绿头鸭、橡皮鸭（不会飞）、诱饵木鸭（不会飞也不会叫）、火箭动力机器鸭（会飞，但飞法完全不同）……<br>
+  用继承：橡皮鸭继承了 <code class="i">fly()</code> 却不会飞，只能重写成空方法或抛异常；能力的组合越多，子类就越多，父类一改，所有子类都受影响。<b>继承是“一次性全盘接收”，而且关系在编译期就写死了。</b></div>
+
+  <dl class="defs">
+    <div><dt>组合</dt><dd>一个类把另一个类型的对象作为自己的字段，通过调用它来完成功能（has-a 关系）。把调用转交给这个字段的做法叫<b>委托</b>。</dd></div>
+  </dl>
+
+  <div class="tabs">
+    <div class="tb"><button class="on">❌ 继承：能力被打包绑死</button><button>✅ 组合：能力像零件一样装配</button></div>
+    <div class="tp on"><script type="text/x-java">
+class Duck {
+    void fly()   { System.out.println("扑腾翅膀飞"); }
+    void quack() { System.out.println("嘎嘎"); }
+}
+class RubberDuck extends Duck {
+    @Override void fly() { /* 不会飞……只能留空？抛异常？ */ }
+    @Override void quack() { System.out.println("吱吱"); }
+}
+class DecoyDuck extends Duck {
+    @Override void fly() { }      // 又一个空实现
+    @Override void quack() { }    // 又一个空实现
+}
+// 新需求：“会游泳但不会叫的鸭子”“会叫但用火箭飞的鸭子”…… 子类数量爆炸
+    </script></div>
+    <div class="tp"><script type="text/x-java">
+// 1. 把“会变化的能力”抽成接口（合同）
+interface FlyBehavior { void fly(); }
+class Wings  implements FlyBehavior { public void fly() { System.out.println("扑腾翅膀飞"); } }
+class Rocket implements FlyBehavior { public void fly() { System.out.println("🚀 火箭推进"); } }
+class NoFly  implements FlyBehavior { public void fly() { } }
+
+// 2. 鸭子“有一个”飞行能力（has-a），而不是“是一种”会飞的东西
+class Duck {
+    private final FlyBehavior flyBehavior;          // 依赖的是接口！
+    Duck(FlyBehavior flyBehavior) { this.flyBehavior = flyBehavior; }
+    void performFly() { flyBehavior.fly(); }        // 委托给零件去做
+}
+
+// 3. 像拼乐高一样装配
+Duck mallard = new Duck(new Wings());
+Duck rubber  = new Duck(new NoFly());
+Duck robot   = new Duck(new Rocket());
+    </script></div>
+  </div>
+
+  <div class="key"><b>你在 Spring Boot 里天天看到的，就是“接口 + 组合”：</b><code class="i">UserController</code> <b>有一个</b> <code class="i">UserService</code>，<code class="i">UserServiceImpl</code> <b>有一个</b> <code class="i">UserMapper</code>。没有谁继承谁，全是字段（has-a）+ 接口类型。Spring 负责把零件 new 好装进去（§9）。</div>
+
+  <h3>那继承什么时候用？</h3>
+  <table>
+    <tr><th>用继承 / 抽象类</th><th>用接口 + 组合（默认选择）</th></tr>
+    <tr><td>真正的“是一种”关系，且很稳定（Dog 是 Animal）<br>父类有<b>大量共同代码和状态</b>要复用，并想固定流程（模板方法）<br>框架<b>明确设计成让你继承</b>的类，如 <code class="i">extends ServiceImpl&lt;M,T&gt;</code>（MyBatis-Plus）、<code class="i">extends RuntimeException</code></td>
+        <td>描述“能做什么”的能力（可比较、可支付、可飞）<br>行为需要在运行时切换、组合<br>只是想复用别人的一段功能——<b>把它当字段装进来</b>就行<br>绝大多数业务代码</td></tr>
+  </table>
+
+  <h3>三者对比速查</h3>
+  <table>
+    <tr><th></th><th>普通类</th><th>抽象类</th><th>接口</th></tr>
+    <tr><td>能 new 吗</td><td>✅</td><td>❌</td><td>❌</td></tr>
+    <tr><td>能有实例字段（状态）</td><td>✅</td><td>✅</td><td>❌ 只能有常量</td></tr>
+    <tr><td>能写方法实现</td><td>✅ 全部</td><td>✅ 部分</td><td>只有 default / static / private 方法</td></tr>
+    <tr><td>一个类能用几个</td><td colspan="2">extends 只能 <b>1 个</b></td><td>implements 可以 <b>多个</b></td></tr>
+    <tr><td>表达的关系</td><td colspan="2">is-a：是一种</td><td>can-do：能做某事</td></tr>
+  </table>
+  <div class="box"><b>为什么只能单继承、却能多实现？</b>如果 C 同时继承 A 和 B，而 A、B 都实现了 <code class="i">hello()</code>，C 该用谁的？（菱形问题）。接口原本只有合同、没有实现，签多少份合同都不冲突；Java 8 加了 default 方法后，如果两个接口的 default 方法撞名，编译器会强制你在实现类里自己重写，冲突就消失了。</div>
+  <div class="learned"><label><input type="checkbox" data-sec="inherit">我理解了</label></div>
+</section>
+
+<!-- ================= 5 GENERIC ================= -->
+<section id="generic">
+  <h2><span class="no">5</span>泛型与包装类：给容器贴“内容物标签”</h2>
+  <p class="lead">对应导图“泛型 · 把类型当参数传”。看懂 <code class="i">&lt;&gt;</code>，Spring 代码就去掉了一半的天书感。</p>
+
+  <div class="pain-box"><b>没有泛型时的痛（Java 5 以前）：</b>一个 List 要能装任何东西，只能把元素都当成 <code class="i">Object</code>。于是：① 你可以往“成绩单”里混进一个字符串，编译器发现不了；② 取出来时要强制转换 <code class="i">(Integer) list.get(0)</code>；③ 转错了，<b>运行时</b>才爆 <code class="i">ClassCastException</code>。</div>
+
+  <dl class="defs">
+    <div><dt>泛型</dt><dd>定义类、接口或方法时，用类型参数代替具体类型，使用时再指定。编译器据此做类型检查。</dd></div>
+    <div><dt>类型参数 / 类型实参</dt><dd><code class="i">class Box&lt;T&gt;</code> 中的 <code class="i">T</code> 是类型参数（占位符）；<code class="i">Box&lt;String&gt;</code> 中填入的 <code class="i">String</code> 是类型实参，只能是引用类型。</dd></div>
+  </dl>
+
+  <div class="metaphor"><div class="emo">🏷️📦</div><div><b class="t">泛型 = 图纸上的“填空” + 容器上的“内容物标签”</b>
+  写类的人：<code class="i">class Box&lt;T&gt;</code> = “这是一个装 ___ 的盒子”，T 是留给使用者的<b>空格</b>。<br>
+  用类的人：<code class="i">Box&lt;Apple&gt;</code> = 填上空格，给盒子贴上“只装苹果”的标签。<br>
+  从此编译器（质检员）会帮你看着：往里放橘子 → 编译报错；拿出来的一定是苹果 → 不用强转。<b>泛型的全部意义：把类型错误从运行期提前到编译期。</b></div></div>
+
+  <div class="demo">
+    <div class="title">标签实验：有标签 vs 没标签</div>
+    <div class="row"><label><input type="radio" name="gmode" value="gen" checked> 有泛型：<code class="i">List&lt;Integer&gt; nums = new ArrayList&lt;&gt;();</code></label></div>
+    <div class="row"><label><input type="radio" name="gmode" value="raw"> 没泛型（老代码）：<code class="i">List nums = new ArrayList();</code></label></div>
+    <div class="row">
+      <button class="btn" data-g="42">nums.add(42)</button>
+      <button class="btn" data-g="7">nums.add(7)</button>
+      <button class="btn" data-g="hello">nums.add("hello")</button>
+      <button class="btn" data-g="3.14">nums.add(3.14)</button>
+      <button class="btn primary" data-g="sum">求和：遍历取出并相加</button>
+      <button class="btn" data-g="clear">清空</button>
+    </div>
+    <div class="row">盒子里：<span id="gBox" class="mono"></span></div>
+    <div class="out" id="gOut"><span class="m">// 往盒子里放东西试试</span></div>
+  </div>
+
+  <h3>三种泛型写法</h3>
+  <script type="text/x-java" data-title="泛型类 / 泛型接口 / 泛型方法">
+// 泛型类：T 是图纸上的空格
+public class Box<T> {
+    private T item;
+    public void put(T item) { this.item = item; }
+    public T get() { return item; }
+}
+Box<String> b = new Box<>();     // 填空：T = String
+b.put("hi");
+String s = b.get();              // 不用强转
+
+// 泛型接口：JDK 里的 List 就是这么定义的
+public interface List<E> { boolean add(E e); E get(int index); /* ... */ }
+
+// 泛型方法：<T> 写在返回值前面，表示“这个方法自带一个空格”
+public static <T> T first(List<T> list) { return list.get(0); }
+Integer n = first(List.of(3, 1, 2));    // 编译器自动推断 T = Integer
+  </script>
+
+  <h3>读懂复杂的泛型签名：从外往里拆</h3>
+  <table>
+    <tr><th>代码</th><th>翻译成人话</th></tr>
+    <tr><td><code class="i">List&lt;UserVO&gt;</code></td><td>一列 UserVO</td></tr>
+    <tr><td><code class="i">Map&lt;String, Integer&gt;</code></td><td>一张表：键是 String，值是 Integer（如 单词 → 出现次数）</td></tr>
+    <tr><td><code class="i">Map&lt;Long, List&lt;Order&gt;&gt;</code></td><td>一张表：键是用户 id，值是“这个用户的一列订单”</td></tr>
+    <tr><td><code class="i">Result&lt;PageInfo&lt;UserVO&gt;&gt;</code></td><td>统一返回结果，里面装着分页信息，分页里装着一列 UserVO</td></tr>
+    <tr><td><code class="i">Optional&lt;User&gt;</code></td><td>一个“可能装着 User、也可能是空”的盒子</td></tr>
+    <tr><td><code class="i">Function&lt;String, Integer&gt;</code></td><td>一个动作：输入 String，输出 Integer（§8）</td></tr>
+  </table>
+
+  <h3>为什么是 <code class="i">List&lt;Integer&gt;</code> 而不是 <code class="i">List&lt;int&gt;</code>？包装类</h3>
+  <dl class="defs">
+    <div><dt>基本类型</dt><dd>Java 内置的 8 种类型，变量直接保存值本身，不是对象，不能为 <code class="i">null</code>。</dd></div>
+    <div><dt>引用类型</dt><dd>类、接口、数组、enum、record 等类型，变量保存的是对象的引用。</dd></div>
+    <div><dt>包装类</dt><dd>与每个基本类型一一对应的类（如 <code class="i">int</code> ↔ <code class="i">Integer</code>），把基本类型的值封装成对象。</dd></div>
+    <div><dt>装箱 / 拆箱</dt><dd>基本类型转成包装类叫装箱，反过来叫拆箱；编译器会在需要时自动插入转换。</dd></div>
+  </dl>
+  <div class="grid2">
+    <div class="box"><h4>基本类型 int = 裸值</h4>8 种基本类型（<code class="i">byte short int long float double char boolean</code>）<b>不是对象</b>，值直接放在变量里，没有遥控器、没有方法，速度快。</div>
+    <div class="box obj"><h4>包装类 Integer = 装进盒子的 int</h4>泛型的空格只能填<b>引用类型</b>（遥控器能对准的东西）。所以每种基本类型都配了个包装类：<code class="i">Integer Long Double Boolean Character…</code></div>
+  </div>
+  <script type="text/x-java" data-title="自动装箱 / 拆箱：编译器帮你自动装盒、拆盒">
+List<Integer> nums = new ArrayList<>();
+nums.add(5);                 // 自动装箱：5 → Integer.valueOf(5)
+int x = nums.get(0);         // 自动拆箱：Integer → int
+
+// ⚠️ 坑 1：Integer 是对象，== 比较的是“是不是同一个盒子”
+Integer a = 1000, b = 1000;
+System.out.println(a == b);       // false！（-128~127 有缓存，碰巧会是 true，更迷惑）
+System.out.println(a.equals(b));  // true —— 比较对象内容永远用 equals
+
+// ⚠️ 坑 2：盒子可能是空的
+Integer maybe = null;
+int y = maybe;               // 💥 NullPointerException：拆一个空盒子
+  </script>
+
+  <h3>进阶：通配符与类型擦除（先混个眼熟）</h3>
+  <dl class="defs">
+    <div><dt>通配符 ?</dt><dd>表示“某个未知的类型实参”。<code class="i">? extends T</code> 限定为 T 或其子类型，<code class="i">? super T</code> 限定为 T 或其父类型。</dd></div>
+    <div><dt>类型擦除</dt><dd>编译器做完检查后，把类型参数替换成它的上界（默认 <code class="i">Object</code>），并在需要处插入强转；运行期的对象不记录类型实参。</dd></div>
+  </dl>
+  <div class="grid2">
+    <div class="box"><h4><code class="i">? extends T</code>：只读</h4><code class="i">List&lt;? extends Number&gt;</code> = “装着某种 Number 的列表”（可能是 Integer 列表，也可能是 Double 列表）。能<b>取</b>出 Number 来读，但不能往里放（不知道具体是哪种）。<br><code class="i">? super T</code> 正好相反：可以往里<b>放</b> T。口诀：<b>取用 extends，存放 super</b>。</div>
+    <div class="box"><h4>类型擦除</h4>泛型标签<b>只存在于编译期</b>。编译器检查完后就把标签撕掉了，运行时 <code class="i">List&lt;String&gt;</code> 和 <code class="i">List&lt;Integer&gt;</code> 都只是 <code class="i">List</code>。所以不能 <code class="i">new T()</code>，也不能 <code class="i">instanceof List&lt;String&gt;</code>。这正好印证了地图：泛型属于<b>类型世界</b>。</div>
+  </div>
+  <div class="learned"><label><input type="checkbox" data-sec="generic">我理解了</label></div>
+</section>
+
+<!-- ================= 6 COLLECTION ================= -->
+<section id="collection">
+  <h2><span class="no">6</span>集合：一套“合同 + 实现”的容器家族</h2>
+  <p class="lead">集合框架是“接口 + 实现类”思想最完美的教材。看懂它，你就看懂了 Java 的设计套路。</p>
+
+  <h3>先理清：数组、集合、List 到底什么关系？</h3>
+  <dl class="defs">
+    <div><dt>数组</dt><dd>长度固定、元素类型相同、按下标访问的对象。</dd></div>
+    <div><dt>集合框架</dt><dd><code class="i">java.util</code> 中用来存放和操作一组对象的接口、实现类和工具方法。</dd></div>
+  </dl>
+  <table>
+    <tr><th></th><th>数组 <code class="i">int[]</code></th><th>集合（如 <code class="i">ArrayList</code>）</th></tr>
+    <tr><td>是什么</td><td><b>语言内建</b>的最原始结构：一排固定数量的格子</td><td>JDK 用普通 Java 类写出来的<b>“智能容器”库</b></td></tr>
+    <tr><td>长度</td><td>new 的时候定死，不能变</td><td>自动增长</td></tr>
+    <tr><td>能力</td><td>只有 <code class="i">arr[i]</code> 和 <code class="i">length</code></td><td>add / remove / contains / sort / stream …</td></tr>
+    <tr><td>能装什么</td><td>基本类型和对象都行</td><td>只能装对象（所以要包装类）</td></tr>
+    <tr><td>常见场景</td><td>底层、算法、<code class="i">main(String[] args)</code></td><td><b>业务代码里几乎全用集合</b></td></tr>
+  </table>
+  <div class="metaphor"><div class="emo">🧩</div><div><b class="t">实现类的名字 = 底层结构 + 接口名</b>
+  这是记住集合家族最好用的钩子：<br>
+  <code class="i">Array</code>+<code class="i">List</code> = 用<b>数组</b>实现的列表　<code class="i">Linked</code>+<code class="i">List</code> = 用<b>链表</b>实现的列表<br>
+  <code class="i">Hash</code>+<code class="i">Set</code> = 用<b>哈希表</b>实现的集合　<code class="i">Tree</code>+<code class="i">Map</code> = 用<b>红黑树</b>实现的映射表<br>
+  <b>后半截（接口）告诉你“能怎么用”，前半截告诉你“底层怎么存、性能特点是什么”。</b>所以 <code class="i">List</code> 不是“放在集合里的东西”，而是集合家族中“排队型容器”的<b>合同</b>；<code class="i">ArrayList</code> 是用数组来履行这份合同的具体类。</div></div>
+
+  <h3>家族树</h3>
+  <dl class="defs">
+    <div><dt>Iterable</dt><dd>能提供迭代器（逐个取出元素的对象）的类型，实现它就能用增强 for 遍历。</dd></div>
+    <div><dt>Collection</dt><dd>单列集合的根接口，表示一组元素。</dd></div>
+    <div><dt>List</dt><dd>元素有先后顺序、允许重复、可按下标访问的集合。</dd></div>
+    <div><dt>Set</dt><dd>不包含重复元素的集合。是否重复一般按 <code class="i">equals</code> 判断，<code class="i">TreeSet</code> 按比较结果判断。</dd></div>
+    <div><dt>Queue / Deque</dt><dd>按特定顺序进出元素的队列；Deque 两端都能进出，也可当栈用。</dd></div>
+    <div><dt>Map</dt><dd>保存“键 → 值”映射的结构，键不重复，每个键最多对应一个值。</dd></div>
+    <div><dt>equals / hashCode 约定</dt><dd><code class="i">equals</code> 相等的两个对象，<code class="i">hashCode</code> 必须相等；反过来不要求。哈希类集合依赖这条约定。</dd></div>
+  </dl>
+  <div class="grid2">
+    <div class="tree box">
+      <ul>
+        <li><span class="i">Iterable&lt;T&gt;</span><small>能被 for-each 遍历</small>
+        <ul><li><span class="i">Collection&lt;E&gt;</span><small>单列：一个个元素</small>
+          <ul>
+            <li><span class="i">List&lt;E&gt;</span><small>有序、可重复、有下标</small>
+              <ul><li><span class="c">ArrayList</span><small>⭐ 默认首选</small></li><li><span class="c">LinkedList</span><small>链表</small></li></ul></li>
+            <li><span class="i">Set&lt;E&gt;</span><small>不可重复</small>
+              <ul><li><span class="c">HashSet</span><small>⭐ 无序最快</small></li><li><span class="c">LinkedHashSet</span><small>保持插入顺序</small></li><li><span class="c">TreeSet</span><small>自动排序</small></li></ul></li>
+            <li><span class="i">Queue / Deque&lt;E&gt;</span><small>排队 / 栈</small>
+              <ul><li><span class="c">ArrayDeque</span></li><li><span class="c">PriorityQueue</span><small>优先级</small></li></ul></li>
+          </ul></li></ul></li>
+      </ul>
+    </div>
+    <div class="tree box">
+      <ul>
+        <li><span class="i">Map&lt;K, V&gt;</span><small>双列：键 → 值，键唯一</small>
+          <ul><li><span class="c">HashMap</span><small>⭐ 默认首选</small></li><li><span class="c">LinkedHashMap</span><small>保持插入顺序</small></li><li><span class="c">TreeMap</span><small>按键排序</small></li><li><span class="c">ConcurrentHashMap</span><small>多线程安全</small></li></ul></li>
+      </ul>
+      <p style="font-size:14px;margin-top:14px"><span class="pill type">蓝色</span> 接口 = 合同，写在<b>左边</b><br><span class="pill obj">橙色</span> 实现类 = 实物，写在 <b>new 后面</b></p>
+      <p style="font-size:14px">Map 不继承 Collection：它存的是“一对一对”的，合同完全不同。</p>
+      <p style="font-size:14px"><code class="i">Collections</code>（带 s）是装满 static 工具方法的工具类，<code class="i">Collection</code> 是接口，别搞混。</p>
+    </div>
+  </div>
+
+  <div class="demo">
+    <div class="title">ArrayList 透视：数组 + 自动扩容 = ArrayList</div>
+    <p style="margin:0 0 6px;font-size:14px">ArrayList 内部就是一个普通数组 <code class="i">elementData</code>。数组满了怎么办？<b>新建一个 1.5 倍大的数组，把旧元素复制过去</b>。这就是“集合长度可变”的真相。</p>
+    <div class="row"><button class="btn primary" id="alAdd">list.add(x)</button><button class="btn" id="alAdd5">连加 5 个</button><button class="btn" id="alReset">new ArrayList&lt;&gt;()</button>
+      <span class="mono" id="alStat"></span></div>
+    <div class="cells" id="alCells"></div>
+    <div class="out" id="alOut"><span class="m">// new ArrayList&lt;&gt;() 时内部是一个长度为 0 的空数组，第一次 add 才分配 10 个格子</span></div>
+  </div>
+
+  <div class="demo chooser">
+    <div class="title">选型助手：我该用哪个集合？</div>
+    <div class="path" id="chPath"></div>
+    <div id="chBody"></div>
+  </div>
+
+  <h3>常用操作速查</h3>
+  <div class="tabs">
+    <div class="tb"><button class="on">List</button><button>Set</button><button>Map</button><button>遍历 & 工具</button></div>
+    <div class="tp on"><script type="text/x-java">
+List<String> names = new ArrayList<>();
+names.add("Tom");                 // 末尾追加
+names.add(0, "Amy");              // 插到下标 0
+String first = names.get(0);      // 按下标取
+names.set(1, "Tommy");            // 按下标改
+names.remove("Amy");              // 按元素删
+int n = names.size();             // 元素个数（数组是 .length，字符串是 .length()）
+boolean has = names.contains("Tom");
+names.sort(Comparator.naturalOrder());
+
+List<Integer> fixed = List.of(1, 2, 3);   // Java 9+：快速创建【不可修改】的列表，add 会抛异常
+List<Integer> copy  = new ArrayList<>(fixed);  // 想要可修改的，就拷进一个 ArrayList
+    </script></div>
+    <div class="tp"><script type="text/x-java">
+Set<Long> ids = new HashSet<>();
+ids.add(1L);
+ids.add(1L);                      // 重复的直接被忽略，返回 false
+ids.contains(1L);                 // 哈希定位，O(1)，比 List.contains 快得多
+ids.size();                       // 1
+
+// 常见用法：列表去重
+List<Long> unique = new ArrayList<>(new LinkedHashSet<>(idList));
+
+// ⚠️ 自定义类放进 HashSet / 作为 HashMap 的键，必须正确重写 equals 和 hashCode
+//    （record 和 Lombok @Data 会自动生成）
+    </script></div>
+    <div class="tp"><script type="text/x-java">
+Map<String, Integer> stock = new HashMap<>();
+stock.put("apple", 10);                    // 放入；键已存在则覆盖
+Integer n = stock.get("apple");            // 10；键不存在返回 null
+int m = stock.getOrDefault("pear", 0);     // 不存在时给默认值，避免 null
+stock.containsKey("apple");
+stock.remove("apple");
+stock.merge("apple", 1, Integer::sum);     // 计数神器：没有就放 1，有就 +1
+
+// 分组：键 → 一列东西
+Map<Long, List<Order>> byUser = new HashMap<>();
+byUser.computeIfAbsent(order.getUserId(), k -> new ArrayList<>()).add(order);
+
+// 遍历键值对
+for (Map.Entry<String, Integer> e : stock.entrySet()) {
+    System.out.println(e.getKey() + " = " + e.getValue());
+}
+stock.forEach((k, v) -> System.out.println(k + " = " + v));
+    </script></div>
+    <div class="tp"><script type="text/x-java">
+// 三种遍历
+for (int i = 0; i < list.size(); i++) { list.get(i); }   // 需要下标时
+for (String s : list) { }                                // ⭐ 最常用：增强 for
+list.forEach(s -> System.out.println(s));                // Lambda 版
+
+// ⚠️ 遍历时删除元素：不要在增强 for 里 list.remove(...)，会抛 ConcurrentModificationException
+list.removeIf(s -> s.isEmpty());                         // ✅ 用 removeIf
+
+// 数组 ↔ 集合
+List<String> l = Arrays.asList(arr);        // 固定长度的视图，不能 add/remove
+List<String> l2 = new ArrayList<>(List.of(arr));
+String[] back = list.toArray(new String[0]);
+
+// Collections 工具类
+Collections.sort(list);
+Collections.reverse(list);
+Collections.emptyList();
+    </script></div>
+  </div>
+  <div class="learned"><label><input type="checkbox" data-sec="collection">我理解了</label></div>
+</section>
+
+<!-- ================= 7 ENUM RECORD ================= -->
+<section id="enum-record">
+  <h2><span class="no">7</span>enum 与 record：两种“专用简化图纸”</h2>
+  <p class="lead">它们都是 class 的变体，编译器替你写好了大量样板代码。</p>
+
+  <dl class="defs">
+    <div><dt>枚举 enum</dt><dd>一种特殊的类，它的实例就是声明里列出的那几个常量，数量固定，外部不能创建新实例。</dd></div>
+    <div><dt>记录类 record</dt><dd>Java 16 起的一种特殊类，用来承载数据：声明组件后，编译器生成 <code class="i">private final</code> 字段、全参构造器、访问方法、<code class="i">equals / hashCode / toString</code>。它不能继承其他类。注意是<b>浅不可变</b>：字段不能重新赋值，但字段指向的对象（如 List）内容仍可能被修改。</dd></div>
+  </dl>
+
+  <div class="grid2">
+    <div>
+      <h3 style="margin-top:6px">enum：固定的选项清单</h3>
+      <div class="pain-box"><b>痛点：</b>用 <code class="i">int status</code> 表示订单状态（0 待支付、1 已支付…），别人传个 <code class="i">99</code> 编译器也不拦你，代码里到处是看不懂的魔法数字。</div>
+      <div class="metaphor"><div class="emo">🔘</div><div><b class="t">enum = 下拉框里的固定选项</b>选项在类加载时就<b>全部造好</b>，数量固定，外人不能再 new。每个选项都是这个类的一个对象，所以也能有字段和方法。</div></div>
+    </div>
+    <div>
+      <h3 style="margin-top:6px">record：不可变的数据小票</h3>
+      <div class="pain-box"><b>痛点：</b>一个只用来装数据的类（DTO），要写字段、构造器、getter、equals、hashCode、toString，几十行全是体力活。</div>
+      <div class="metaphor"><div class="emo">🧾</div><div><b class="t">record = 一张打印好就不能改的小票（Java 16+）</b>你只声明“有哪些数据”，剩下的全部由编译器生成。字段全是 <code class="i">private final</code>，创建后不能修改。</div></div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div><script type="text/x-java" data-title="enum：带字段和方法的选项">
+public enum OrderStatus {
+    UNPAID(0, "待支付"),
+    PAID(1, "已支付"),
+    SHIPPED(2, "已发货");
+
+    private final int code;
+    private final String desc;
+    OrderStatus(int code, String desc) {    // 构造器只能是 private
+        this.code = code; this.desc = desc;
+    }
+    public String getDesc() { return desc; }
+}
+
+OrderStatus s = OrderStatus.PAID;
+s.getDesc();                // "已支付"
+s.name();                   // "PAID"
+OrderStatus.valueOf("PAID");
+OrderStatus.values();       // 所有选项
+switch (s) {                // 和 switch 是绝配
+    case PAID -> ship();
+    default -> {}
+}
+    </script></div>
+    <div><script type="text/x-java" data-title="record：一行顶 40 行">
+public record UserDTO(Long id, String name) { }
+
+// 编译器自动生成：
+//  private final Long id; private final String name;
+//  全参构造器 UserDTO(Long id, String name)
+//  访问方法 id()、name()     ← 注意：不是 getId()
+//  equals()、hashCode()、toString()
+
+UserDTO u = new UserDTO(1L, "张三");
+u.name();                         // "张三"
+System.out.println(u);            // UserDTO[id=1, name=张三]
+u.equals(new UserDTO(1L, "张三")); // true：按内容比较
+
+// 可以加校验（紧凑构造器）和普通方法
+public record Point(int x, int y) {
+    public Point {
+        if (x < 0) throw new IllegalArgumentException();
+    }
+    public double dist() { return Math.sqrt(x * x + y * y); }
+}
+    </script></div>
+  </div>
+
+  <table>
+    <tr><th></th><th>普通 class</th><th>record</th><th>Lombok <code class="i">@Data</code> class</th></tr>
+    <tr><td>字段可修改</td><td>✅</td><td>❌ 全部 final</td><td>✅ 有 setter</td></tr>
+    <tr><td>样板代码</td><td>自己写</td><td>编译器生成</td><td>Lombok 生成（§9）</td></tr>
+    <tr><td>能继承别的类</td><td>✅</td><td>❌（能实现接口）</td><td>✅</td></tr>
+    <tr><td>适合</td><td>有行为、有状态变化的业务对象</td><td>DTO/VO、方法返回多个值、Map 的键</td><td>数据库实体类（框架需要 setter 和无参构造）</td></tr>
+  </table>
+  <div class="learned"><label><input type="checkbox" data-sec="enum-record">我理解了</label></div>
+</section>
+
+<!-- ================= 8 LAMBDA ================= -->
+<section id="lambda">
+  <h2><span class="no">8</span>Lambda 与 Stream：把“一段行为”装进对象</h2>
+  <p class="lead">对应导图 ④ 里的“匿名内部类”“Lambda”。Spring 代码里那些 <code class="i">-&gt;</code> 和 <code class="i">::</code> 都在这里。</p>
+
+  <div class="pain-box"><b>痛点：</b>Java 的规矩是“一切皆对象”，方法不能脱离对象单独存在。那如果我想把“<b>按年龄排序</b>”这个<b>规则</b>传给 <code class="i">sort()</code> 呢？只能把规则装进一个对象里传过去——于是要写接口、写实现类、再 new……为了一行比较逻辑，写了七八行仪式代码。</div>
+
+  <dl class="defs">
+    <div><dt>函数式接口</dt><dd>只有一个抽象方法的接口（default、static 方法不计，与 <code class="i">Object</code> 公共方法同名同参的也不计）。</dd></div>
+    <div><dt>Lambda 表达式</dt><dd>用 <code class="i">参数 -&gt; 方法体</code> 直接写出函数式接口那个抽象方法的实现，结果是一个实现了该接口的对象。它用到的外部局部变量必须是 final 或赋值后不再改变的。</dd></div>
+  </dl>
+
+  <div class="metaphor"><div class="emo">📝</div><div><b class="t">函数式接口 = 只有一个空白格的表格；Lambda = 当场填写这个空白格</b>
+  <code class="i">Comparator&lt;User&gt;</code> 这张表只有一个空：<code class="i">int compare(User a, User b)</code>。既然只有一个空，编译器完全知道你要填的是哪个方法、参数是什么类型、该返回什么——所以你<b>只需要写“参数 -&gt; 做什么”</b>，其余的全能推断出来。<br>
+  Lambda 不是什么新魔法，它<b>仍然是一个对象</b>（实现了那个接口的对象），只是写法极简。</div></div>
+
+  <h3>同一件事的四个进化阶段</h3>
+  <dl class="defs">
+    <div><dt>匿名内部类</dt><dd>没有名字的类：在一个 <code class="i">new</code> 表达式里同时声明类（实现某接口或继承某类）并创建它的对象。</dd></div>
+    <div><dt>方法引用 ::</dt><dd>当 Lambda 只是调用一个现成的方法或构造器时的简写，如 <code class="i">User::getAge</code>。</dd></div>
+  </dl>
+  <div class="tabs">
+    <div class="tb"><button class="on">① 实现类</button><button>② 匿名内部类</button><button>③ Lambda</button><button>④ 方法引用</button></div>
+    <div class="tp on"><script type="text/x-java" data-title="最原始：专门写一个类，只为了一个比较规则">
+class AgeComparator implements Comparator<User> {
+    @Override
+    public int compare(User a, User b) {
+        return Integer.compare(a.getAge(), b.getAge());
+    }
+}
+users.sort(new AgeComparator());
+    </script></div>
+    <div class="tp"><script type="text/x-java" data-title="省掉类名：当场定义 + 当场 new（只用一次的实现类）">
+users.sort(new Comparator<User>() {
+    @Override
+    public int compare(User a, User b) {
+        return Integer.compare(a.getAge(), b.getAge());
+    }
+});
+    </script></div>
+    <div class="tp"><script type="text/x-java" data-title="只留下真正有信息量的部分：参数 -> 做什么">
+users.sort((a, b) -> Integer.compare(a.getAge(), b.getAge()));
+
+// 编译器推理过程：
+// sort 需要一个 Comparator<User> → 它唯一的抽象方法是 int compare(User, User)
+// → 所以 a、b 是 User，箭头右边的表达式结果就是返回值
+    </script></div>
+    <div class="tp"><script type="text/x-java" data-title="如果要做的事就是“调用一个现成方法”，连参数都省了">
+users.sort(Comparator.comparing(User::getAge));     // “按 User 的 getAge 比较”
+
+// 方法引用 :: 的四种形式
+Function<User, Integer> f1 = User::getAge;          // 调用参数自己的方法：u -> u.getAge()
+Consumer<String>        f2 = System.out::println;   // 调用某个对象的方法：s -> System.out.println(s)
+Function<String, Integer> f3 = Integer::parseInt;   // 调用静态方法：s -> Integer.parseInt(s)
+Supplier<List<String>>  f4 = ArrayList::new;        // 调用构造器：() -> new ArrayList<>()
+    </script></div>
+  </div>
+
+  <h3>Lambda 语法速读</h3>
+  <table>
+    <tr><th>写法</th><th>含义</th></tr>
+    <tr><td><code class="i">() -&gt; System.out.println("hi")</code></td><td>没有参数</td></tr>
+    <tr><td><code class="i">u -&gt; u.getAge() &gt; 18</code></td><td>一个参数可省括号；右边是单个表达式，就是返回值</td></tr>
+    <tr><td><code class="i">(a, b) -&gt; a + b</code></td><td>多个参数要括号，类型可省略</td></tr>
+    <tr><td><code class="i">(a, b) -&gt; { int s = a + b; return s; }</code></td><td>多条语句用 <code class="i">{}</code>，要写 return</td></tr>
+  </table>
+
+  <h3>JDK 自带的常用“表格”（函数式接口）</h3>
+  <table>
+    <tr><th>接口</th><th>形状</th><th>口诀</th><th>典型出现位置</th></tr>
+    <tr><td><code class="i">Runnable</code></td><td><code class="i">() -&gt; void</code></td><td>干活</td><td><code class="i">new Thread(() -&gt; ...)</code></td></tr>
+    <tr><td><code class="i">Supplier&lt;T&gt;</code></td><td><code class="i">() -&gt; T</code></td><td>生产者：凭空给一个</td><td><code class="i">orElseGet(() -&gt; ...)</code></td></tr>
+    <tr><td><code class="i">Consumer&lt;T&gt;</code></td><td><code class="i">T -&gt; void</code></td><td>消费者：拿走用掉</td><td><code class="i">forEach(x -&gt; ...)</code></td></tr>
+    <tr><td><code class="i">Function&lt;T, R&gt;</code></td><td><code class="i">T -&gt; R</code></td><td>转换器</td><td><code class="i">map(x -&gt; ...)</code></td></tr>
+    <tr><td><code class="i">Predicate&lt;T&gt;</code></td><td><code class="i">T -&gt; boolean</code></td><td>判断器</td><td><code class="i">filter(x -&gt; ...)</code>、<code class="i">removeIf</code></td></tr>
+    <tr><td><code class="i">Comparator&lt;T&gt;</code></td><td><code class="i">(T, T) -&gt; int</code></td><td>比较器</td><td><code class="i">sort(...)</code>、<code class="i">sorted(...)</code></td></tr>
+  </table>
+  <p>自己定义时可以加 <code class="i">@FunctionalInterface</code>，让编译器帮你检查“确实只有一个抽象方法”。</p>
+
+  <h3>Stream：数据流水线</h3>
+  <dl class="defs">
+    <div><dt>Stream</dt><dd>对一个数据源（如集合）的元素做一连串处理的对象。它本身不存储数据，只能消费一次。</dd></div>
+    <div><dt>中间操作</dt><dd><code class="i">filter / map / sorted</code> 等返回新 Stream 的操作，只登记步骤，不立即执行。</dd></div>
+    <div><dt>终结操作</dt><dd><code class="i">toList / collect / count / forEach</code> 等触发整条流水线执行、得出结果或产生效果的操作。</dd></div>
+    <div><dt>Optional</dt><dd>一个容器对象，要么包含一个非 <code class="i">null</code> 的值，要么为空。</dd></div>
+  </dl>
+  <div class="metaphor"><div class="emo">🏭</div><div><b class="t">Stream = 一条传送带，每个工位装着一个 Lambda</b>
+  <code class="i">.stream()</code> 把数据放上传送带 → 中间工位 <code class="i">filter</code>（筛）、<code class="i">map</code>（变）、<code class="i">sorted</code>（排）… → 最后的终结工位 <code class="i">toList / collect / count</code> 把成品装箱。<br>
+  for 循环描述的是“<b>怎么做</b>”（下标、临时变量、if），Stream 描述的是“<b>要什么</b>”（筛出成年人，变成名字，排个序）。</div></div>
+
+  <div class="demo">
+    <div class="title">流水线演示</div>
+    <script type="text/x-java">
+List<String> result = names.stream()
+        .filter(s -> s.length() > 3)     // 筛：只要长度 > 3 的
+        .map(String::toUpperCase)        // 变：转大写
+        .sorted()                        // 排：字母顺序
+        .toList();                       // 装箱：收集成 List（Java 16+）
+    </script>
+    <div class="row"><button class="btn primary" id="stNext">下一工位 ▶</button><button class="btn" id="stReset">重来</button></div>
+    <div class="pipe" id="pipe"></div>
+  </div>
+
+  <script type="text/x-java" data-title="业务代码里最常见的 Stream 写法">
+// 取出所有 id
+List<Long> ids = users.stream().map(User::getId).toList();
+
+// 转成 Map：id → User
+Map<Long, User> byId = users.stream()
+        .collect(Collectors.toMap(User::getId, u -> u));
+
+// 分组：部门 → 该部门的人
+Map<String, List<User>> byDept = users.stream()
+        .collect(Collectors.groupingBy(User::getDept));
+
+// 求和 / 判断 / 找第一个
+int total = orders.stream().mapToInt(Order::getAmount).sum();
+boolean anyVip = users.stream().anyMatch(User::isVip);
+Optional<User> firstAdult = users.stream().filter(u -> u.getAge() >= 18).findFirst();
+  </script>
+  <div class="grid2">
+    <div class="box"><h4>⚠️ 两个性质</h4><b>惰性：</b>只写中间操作、不写终结操作，流水线根本不会启动。<br><b>一次性：</b>一个 stream 走完终结操作就报废了，要再用就重新 <code class="i">.stream()</code>。<br>Stream <b>不会修改</b>原集合，它产出新结果。</div>
+    <div class="box"><h4>📦 Optional：可能为空的盒子</h4><code class="i">findFirst()</code>、JPA 的 <code class="i">findById()</code> 都返回 <code class="i">Optional&lt;T&gt;</code>，强迫你面对“可能没有”：<br><code class="i">opt.orElse(默认值)</code><br><code class="i">opt.orElseThrow(() -&gt; new BizException("用户不存在"))</code><br><code class="i">opt.ifPresent(u -&gt; ...)</code></div>
+  </div>
+  <div class="learned"><label><input type="checkbox" data-sec="lambda">我理解了</label></div>
+</section>
+
+<!-- ================= 9 ANNOTATION ================= -->
+<section id="annotation">
+  <h2><span class="no">9</span>注解：贴给“别人”看的便利贴</h2>
+  <p class="lead">Spring Boot 代码里 <code class="i">@</code> 满天飞。理解注解的关键只有一句话：<b>注解自己什么都不做，谁读它，谁干活。</b></p>
+
+  <div class="pain-box"><b>痛点：</b>有些信息不是程序逻辑，而是给<b>工具</b>看的：“这个方法是重写父类的吗？”“这个类要交给 Spring 管理吗？”“这个方法处理哪个 URL？”。早年这些信息写在一大堆 XML 配置文件里，代码和配置两头跑，改一个类名要改两处。<br>注解的思路：<b>把这些“说明信息”直接贴在代码旁边。</b></div>
+
+  <dl class="defs">
+    <div><dt>注解 annotation</dt><dd>用 <code class="i">@</code> 附加在类、方法、字段、参数等代码元素上的元数据（描述代码的数据）。它本身不执行任何逻辑，要由编译器、注解处理器或运行期代码读取后才起作用。</dd></div>
+  </dl>
+
+  <div class="metaphor"><div class="emo">🗒️</div><div><b class="t">注解 = 贴在类、方法、字段、参数上的便利贴（元数据）</b>
+  便利贴不会自己动。<code class="i">@Service</code> 只是在类上写了“我是个服务”，真正去 new 这个类的，是启动时<b>扫描</b>到这张便利贴的 Spring。去掉 Spring，这张便利贴就毫无作用。</div></div>
+
+  <h3>谁会读这些便利贴？三类读者</h3>
+  <dl class="defs">
+    <div><dt>注解处理器</dt><dd>在编译阶段读取注解的程序，可以据此检查代码或生成代码。</dd></div>
+    <div><dt>反射</dt><dd>程序在运行期查看类的信息（字段、方法、注解），并动态创建对象、调用方法的机制。</dd></div>
+  </dl>
+  <div class="grid3">
+    <div class="box anno"><h4>① 编译器（写代码时）</h4><code class="i">@Override</code>：“请检查我真的重写了父类方法”，拼错方法名就报错。<br><code class="i">@FunctionalInterface</code>：“请检查只有一个抽象方法”。<br><code class="i">@Deprecated</code>：“用了就给警告”。</div>
+    <div class="box anno"><h4>② 注解处理器（编译时生成代码）</h4><b>Lombok</b>：看到 <code class="i">@Data</code>，就在编译时往 class 文件里<b>补写</b> getter/setter/toString…<br>源代码里看不到，但编译后的类里真实存在。</div>
+    <div class="box anno"><h4>③ 框架（程序运行时，通过反射）</h4><b>Spring</b>：启动时扫描所有类，读到 <code class="i">@Service</code> 就 new 一个放进容器；读到 <code class="i">@GetMapping("/x")</code> 就把这个 URL 交给该方法处理。<br>Jackson、MyBatis 等也是这样工作。</div>
+  </div>
+
+  <h3>Lombok：便利贴变成了真代码</h3>
+  <div class="tabs">
+    <div class="tb"><button class="on">你写的</button><button>编译器实际看到的（约等于）</button></div>
+    <div class="tp on"><script type="text/x-java">
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class User {
+    private Long id;
+    private String name;
+    private Integer age;
+}
+    </script></div>
+    <div class="tp"><script type="text/x-java">
+public class User {
+    private Long id;
+    private String name;
+    private Integer age;
+
+    public User() { }                                         // @NoArgsConstructor
+    public User(Long id, String name, Integer age) { ... }    // @AllArgsConstructor
+
+    public Long getId() { return id; }                        // ↓ 以下全部来自 @Data
+    public void setId(Long id) { this.id = id; }
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
+    public Integer getAge() { return age; }
+    public void setAge(Integer age) { this.age = age; }
+    @Override public boolean equals(Object o) { ... }
+    @Override public int hashCode() { ... }
+    @Override public String toString() { return "User(id=" + id + ", name=" + name + ", age=" + age + ")"; }
+}
+    </script></div>
+  </div>
+
+  <h3>Spring 容器：一个读便利贴的大管家</h3>
+  <p>这是把前面所有概念串起来的地方：<b>接口（§3）+ 组合（§4）+ 注解（§9）</b>。</p>
+  <dl class="defs">
+    <div><dt>Bean</dt><dd>由 Spring 容器创建、装配和管理的对象。</dd></div>
+    <div><dt>控制反转 IoC</dt><dd>对象的创建和依赖关系由框架（容器）控制，而不是由业务代码自己控制。</dd></div>
+    <div><dt>依赖注入 DI</dt><dd>实现 IoC 的方式：对象需要的依赖由外部传入（构造器、setter 或字段），而不是自己 <code class="i">new</code>。</dd></div>
+  </dl>
+  <div class="step-flow">
+    <div class="box"><b>STEP 1 · 扫描</b>启动时，Spring 扫描你项目包下所有类，找贴了 <code class="i">@Component / @Service / @Controller / @Mapper</code> 等便利贴的类。</div>
+    <div class="box"><b>STEP 2 · 替你 new</b>把这些类 new 出来，放进容器（一个大 Map）。这些对象叫 <b>Bean</b>，默认每种只造一个（单例）。</div>
+    <div class="box"><b>STEP 3 · 自动装配</b>发现 <code class="i">UserController</code> 的构造器需要一个 <code class="i">UserService</code>（接口！），就去容器里找<b>签了这份合同的 Bean</b> → 找到 <code class="i">UserServiceImpl</code> → 塞进去。这就是<b>依赖注入</b>。</div>
+    <div class="box"><b>STEP 4 · 接请求</b>HTTP 请求 <code class="i">GET /api/users</code> 进来，Spring 根据 <code class="i">@GetMapping</code> 找到方法，把参数转好，调用，再把返回值转成 JSON。</div>
+  </div>
+  <div class="key">所以你在 Spring 项目里<b>几乎看不到 <code class="i">new XxxService()</code></b>：new 这件事交给了管家，你只需声明“我需要一个 XxxService（合同）”。这叫<b>控制反转（IoC）</b>——“谁来造对象”的控制权，从你手上反转给了框架。</div>
+
+  <h3>注解本身长什么样？</h3>
+  <dl class="defs">
+    <div><dt>元注解</dt><dd>用来修饰注解的注解。<code class="i">@Target</code> 规定能贴在哪里，<code class="i">@Retention</code> 规定保留到源码、class 文件还是运行期。</dd></div>
+  </dl>
+  <script type="text/x-java" data-title="注解是一种特殊的接口，@interface 定义">
+@Target(ElementType.METHOD)              // 便利贴能贴在哪：方法上
+@Retention(RetentionPolicy.RUNTIME)      // 便利贴保留到什么时候：运行时（框架才能通过反射读到）
+public @interface LogTime {
+    String value() default "";           // 便利贴上可以写的“栏位”
+}
+
+@LogTime("查询用户")                       // 使用：只有一个 value 栏位时可以省略 value=
+public List<User> list() { ... }
+// 然后需要有代码（比如 Spring AOP 切面）去读取 @LogTime 并真正计时——否则它什么也不做
+  </script>
+
+  <h3>Spring Boot 常见注解速查</h3>
+  <table>
+    <tr><th>类别</th><th>注解</th><th>谁读 / 做了什么</th></tr>
+    <tr><td>编译器</td><td><code class="i">@Override</code> <code class="i">@FunctionalInterface</code></td><td>编译器检查</td></tr>
+    <tr><td>Lombok</td><td><code class="i">@Data</code> <code class="i">@Getter/@Setter</code> <code class="i">@Builder</code> <code class="i">@Slf4j</code><br><code class="i">@RequiredArgsConstructor</code></td><td>编译时生成代码；最后一个生成“为所有 final 字段赋值”的构造器 → 配合 Spring 构造器注入</td></tr>
+    <tr><td>声明 Bean</td><td><code class="i">@Component</code> <code class="i">@Service</code> <code class="i">@Repository</code> <code class="i">@Controller</code> <code class="i">@RestController</code> <code class="i">@Configuration</code> + <code class="i">@Bean</code></td><td>Spring：把这个类 new 出来放进容器。几个名字作用基本相同，主要是给人看的分层标记</td></tr>
+    <tr><td>注入</td><td><code class="i">@Autowired</code> <code class="i">@Resource</code> <code class="i">@Value("${x}")</code></td><td>Spring：从容器取 Bean / 从配置文件取值塞进来（推荐用构造器注入）</td></tr>
+    <tr><td>Web</td><td><code class="i">@RequestMapping</code> <code class="i">@GetMapping</code> <code class="i">@PostMapping</code><br><code class="i">@PathVariable</code> <code class="i">@RequestParam</code> <code class="i">@RequestBody</code></td><td>Spring MVC：URL 映射到方法；把路径/查询参数/JSON 请求体转成方法参数</td></tr>
+    <tr><td>其他</td><td><code class="i">@Transactional</code> <code class="i">@Valid</code> <code class="i">@NotBlank</code> <code class="i">@TableName</code> <code class="i">@SpringBootApplication</code></td><td>事务；参数校验；表名映射；启动类（开启扫描和自动配置）</td></tr>
+  </table>
+  <div class="learned"><label><input type="checkbox" data-sec="annotation">我理解了</label></div>
+</section>
+
+<!-- ================= 10 SPRING ================= -->
+<section id="spring">
+  <h2><span class="no">10</span>实战：用心智模型读懂一段 Spring Boot 代码</h2>
+  <p class="lead">点击代码里带下划线的部分，右侧会告诉你：它属于地图上的哪个世界、用了哪一章的模型。</p>
+  <div class="grid2" style="grid-template-columns:1.6fr 1fr">
+    <div class="code reader"><div class="ct">UserController.java / UserService.java / UserServiceImpl.java / UserVO.java</div><pre id="reader"><span class="tk" data-k="rc">@RestController</span>
+<span class="tk" data-k="rm">@RequestMapping("/api/users")</span>
+<span class="tk" data-k="rac">@RequiredArgsConstructor</span>
+public class UserController {
+
+    <span class="tk" data-k="field">private final UserService userService;</span>
+
+    <span class="tk" data-k="gm">@GetMapping("/adults")</span>
+    public <span class="tk" data-k="result">Result&lt;List&lt;UserVO&gt;&gt;</span> listAdults(
+            <span class="tk" data-k="rp">@RequestParam(defaultValue = "18") Integer minAge</span>) {
+        <span class="tk" data-k="listUser">List&lt;User&gt; users = userService.listAll();</span>
+        List&lt;UserVO&gt; vos = users<span class="tk" data-k="stream">.stream()</span>
+                <span class="tk" data-k="filter">.filter(u -&gt; u.getAge() &gt;= minAge)</span>
+                <span class="tk" data-k="map">.map(u -&gt; new UserVO(u.getId(), u.getName()))</span>
+                <span class="tk" data-k="toList">.toList()</span>;
+        return <span class="tk" data-k="static">Result.success(vos)</span>;
+    }
+
+    <span class="tk" data-k="pm">@PostMapping</span>
+    public Result&lt;Void&gt; create(
+            <span class="tk" data-k="rb">@RequestBody @Valid UserDTO dto</span>) {
+        userService.create(dto);
+        return Result.success(null);
+    }
+}
+
+<span class="tk" data-k="iface">public interface UserService</span> {
+    List&lt;User&gt; listAll();
+    void create(UserDTO dto);
+}
+
+<span class="tk" data-k="svc">@Service</span>
+@RequiredArgsConstructor
+public class UserServiceImpl <span class="tk" data-k="impl">implements UserService</span> {
+
+    <span class="tk" data-k="mapper">private final UserMapper userMapper;</span>
+
+    <span class="tk" data-k="ov">@Override</span>
+    public List&lt;User&gt; listAll() {
+        return userMapper.selectList(null);
+    }
+
+    <span class="tk" data-k="tx">@Transactional</span>
+    @Override
+    public void create(UserDTO dto) {
+        <span class="tk" data-k="newUser">User user = new User();</span>
+        user.setName(dto.name());
+        userMapper.insert(user);
+    }
+}
+
+<span class="tk" data-k="record">public record UserVO(Long id, String name) {}</span></pre></div>
+    <div><div class="box readinfo" id="readInfo"><h4>👈 点击左侧代码</h4>建议按顺序读：先看类上的注解 → 再看字段（它依赖谁）→ 再看方法签名（左边类型）→ 最后看方法体。</div></div>
+  </div>
+
+  <h3>读任何 Java 代码的三步法</h3>
+  <div class="grid3">
+    <div class="box type"><h4>① 看左边的类型</h4>变量、参数、返回值是什么类型？→ 知道它<b>能干什么</b>（合同上有哪些按钮）。泛型从外往里拆。</div>
+    <div class="box obj"><h4>② 找真正干活的是谁</h4>是 <code class="i">new</code> 出来的？还是 Spring 注入的（找 <code class="i">implements</code> 这个接口的类）？→ 知道<b>具体怎么干</b>。IDEA 里 Ctrl+Alt+B 直接跳到实现类。</div>
+    <div class="box anno"><h4>③ 看 @ 便利贴</h4>问自己：<b>这张便利贴是给谁看的？它会让框架额外做什么？</b>→ 知道代码之外<b>还发生了什么</b>。</div>
+  </div>
+  <div class="learned"><label><input type="checkbox" data-sec="spring">我理解了</label></div>
+</section>
+
+<!-- ================= 11 QUIZ ================= -->
+<section id="quiz">
+  <h2><span class="no">11</span>自测：用心智模型推理，而不是背</h2>
+  <p class="lead">每道题先想想“遥控器、实物、合同、便利贴”分别是谁，再作答。</p>
+  <div id="quizBox"></div>
+  <div class="row"><b>得分：</b><span id="quizScore">0 / 0</span></div>
+  <div class="learned"><label><input type="checkbox" data-sec="quiz">我理解了</label></div>
+</section>
+
+<!-- ================= 12 SUMMARY ================= -->
+<section id="summary">
+  <h2><span class="no">12</span>一页总结：每个语法都在消除一种痛</h2>
+  <p class="lead">复习时只看这张表。说不出“它解决了什么痛”的那一行，就回到对应章节。</p>
+  <table>
+    <tr><th>语法</th><th>没有它时的痛</th><th>心智模型</th><th>一句话用法</th></tr>
+    <tr><td><b>class / 对象</b></td><td>数据散落、行为和数据分离</td><td>📐 图纸 → 📺 实物</td><td>一类东西写一个类，按需 new</td></tr>
+    <tr><td><b>引用变量</b></td><td>—</td><td>🎮 遥控器，可多个指向同一个对象</td><td>== 比遥控器，equals 比内容</td></tr>
+    <tr><td><b>private + getter/setter</b></td><td>谁都能乱改数据</td><td>机器外壳 + 面板按钮</td><td>字段 private，入口处校验</td></tr>
+    <tr><td><b>static</b></td><td>工具方法也要先造对象</td><td>印在图纸上的，全体共享</td><td>工具方法、常量、计数器</td></tr>
+    <tr><td><b>interface</b></td><td>代码绑死在某个具体实现上</td><td>📜 岗位说明书 / 🔌 插座标准</td><td>参数、返回值、字段用接口类型</td></tr>
+    <tr><td><b>多态</b></td><td>到处 if-else 判断类型</td><td>编译看左（按钮），运行看右（谁干活）</td><td><code class="i">Payer p = 选出来的实现; p.pay()</code></td></tr>
+    <tr><td><b>extends / abstract</b></td><td>多个类有大量重复代码和相同流程</td><td>🧬 在父类图纸上扩建 / 半成品图纸</td><td>真正 is-a、模板方法、框架要求时用</td></tr>
+    <tr><td><b>组合</b></td><td>继承把能力打包绑死、子类爆炸</td><td>🧩 拼乐高：has-a</td><td><b>默认选择</b>：把依赖作为字段</td></tr>
+    <tr><td><b>泛型 &lt;T&gt;</b></td><td>容器里混进错误类型，取出要强转，运行时爆炸</td><td>🏷️ 容器的内容物标签</td><td><code class="i">List&lt;User&gt;</code>，从外往里读</td></tr>
+    <tr><td><b>包装类</b></td><td>基本类型进不了泛型</td><td>装进盒子的 int</td><td>用 equals 比较，小心 null 拆箱</td></tr>
+    <tr><td><b>集合</b></td><td>数组长度固定、功能简陋</td><td>接口 + 实现：名字 = 底层结构 + 合同</td><td>ArrayList / HashMap / HashSet 打天下</td></tr>
+    <tr><td><b>enum</b></td><td>魔法数字，非法值拦不住</td><td>🔘 下拉框的固定选项</td><td>状态、类型、枚举常量</td></tr>
+    <tr><td><b>record</b></td><td>数据类的样板代码几十行</td><td>🧾 不可变的数据小票</td><td>DTO/VO、返回多个值</td></tr>
+    <tr><td><b>Lambda / 方法引用</b></td><td>传一段规则要写一整个类</td><td>📝 当场填写唯一的空白格</td><td><code class="i">x -&gt; ...</code>、<code class="i">User::getAge</code></td></tr>
+    <tr><td><b>Stream</b></td><td>for + if + 临时变量，意图被淹没</td><td>🏭 传送带上的工位</td><td>filter → map → toList / collect</td></tr>
+    <tr><td><b>注解</b></td><td>配置信息写在远处的 XML 里</td><td>🗒️ 便利贴，谁读谁干活</td><td>问：这张是给编译器、Lombok 还是 Spring 看的？</td></tr>
+    <tr><td><b>Spring IoC/DI</b></td><td>对象之间互相 new，层层耦合</td><td>🤵 大管家：读便利贴、造对象、装配</td><td>构造器声明依赖（接口类型），不自己 new</td></tr>
+  </table>
+
+  <h3>术语表：所有定义汇总</h3>
+  <table>
+    <thead><tr><th style="width:170px">术语</th><th>定义</th><th style="width:60px">章节</th></tr></thead>
+    <tbody id="glossary"></tbody>
+  </table>
+
+  <h3>回到最开始的那行代码</h3>
+  <div class="code"><pre style="font-size:16px"><span class="c-ty">List</span>&lt;<span class="c-ty">Integer</span>&gt; list = <span class="c-kw">new</span> <span class="c-ty">ArrayList</span>&lt;&gt;();</pre></div>
+  <p>现在你应该能把它读成一句完整的话：</p>
+  <div class="key" style="font-size:16px">“我要一个<b>遥控器</b> <code class="i">list</code>，它的按钮面板按<b>列表合同（List 接口）</b>来印，并贴上<b>只装 Integer 的标签（泛型）</b>；然后在堆里按 <b>ArrayList 这张图纸（用可扩容数组实现列表合同）</b>造一个实物，让遥控器对准它。以后我只按列表合同上的按钮，至于底层怎么干，交给实物自己（多态）。”</div>
+
+  <h3>下一步练习建议</h3>
+  <ol>
+    <li>打开你的 Spring Boot 项目，挑一个 Controller，用“三步法”逐行讲给自己听；遇到卡住的地方，定位它属于地图上的哪一格。</li>
+    <li>把旧笔记里每个章节标题旁边，补一句“它解决了什么痛”。补不出来的，就是还没真正理解的。</li>
+    <li>动手：写一个 <code class="i">interface Payer</code> + 两个实现类，在 <code class="i">main</code> 里用 <code class="i">Map&lt;String, Payer&gt;</code> 按名称选择支付方式——一次性练到接口、多态、泛型、集合。</li>
+    <li>把一段 for 循环 + if 的代码改写成 Stream，再改回来，体会“怎么做”和“要什么”的区别。</li>
+  </ol>
+  <div class="learned"><label><input type="checkbox" data-sec="summary">我理解了</label></div>
+</section>
+
+</main>
+
+<script>
+(function () {
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+/* ================= 代码高亮 ================= */
+const KW = new Set('public private protected class interface enum record extends implements new return void int long double float boolean char byte short static final abstract this super null true false if else for while do switch case default break continue import package var try catch finally throw throws instanceof'.split(' '));
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function hl(src) {
+  const re = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\\n])*")|(@[A-Za-z]\w*)|(\b\d+(?:\.\d+)?[LlFfDd]?\b)|([A-Za-z_$][\w$]*)/g;
+  let out = '', last = 0, m;
+  while ((m = re.exec(src))) {
+    out += esc(src.slice(last, m.index));
+    const t = m[0];
+    if (m[1]) out += '<span class="c-cm">' + esc(t) + '</span>';
+    else if (m[2]) out += '<span class="c-str">' + esc(t) + '</span>';
+    else if (m[3]) out += '<span class="c-an">' + t + '</span>';
+    else if (m[4]) out += '<span class="c-num">' + t + '</span>';
+    else if (KW.has(t)) out += '<span class="c-kw">' + t + '</span>';
+    else if (/^[A-Z]/.test(t)) out += '<span class="c-ty">' + t + '</span>';
+    else out += t;
+    last = re.lastIndex;
+  }
+  return out + esc(src.slice(last));
+}
+function dedent(s) {
+  s = s.replace(/^\s*\n/, '').replace(/\s+$/, '');
+  const lines = s.split('\n');
+  const ind = Math.min(...lines.filter(l => l.trim()).map(l => l.match(/^ */)[0].length));
+  return lines.map(l => l.slice(ind)).join('\n');
+}
+$$('script[type="text/x-java"]').forEach(sc => {
+  const div = document.createElement('div');
+  div.className = 'code';
+  const t = sc.dataset.title;
+  div.innerHTML = (t ? '<div class="ct">' + esc(t) + '</div>' : '') + '<pre>' + hl(dedent(sc.textContent)) + '</pre>';
+  sc.replaceWith(div);
+});
+
+/* ================= 术语表 ================= */
+$('#glossary').innerHTML = $$('section .defs>div').map(row => {
+  const sec = row.closest('section');
+  return '<tr><td><b>' + $('dt', row).innerHTML + '</b></td><td>' + $('dd', row).innerHTML + '</td><td><a href="#' + sec.id + '">§' + $('h2 .no', sec).textContent + '</a></td></tr>';
+}).join('');
+
+/* ================= Tabs ================= */
+$$('.tabs').forEach(tb => {
+  const btns = $$(':scope>.tb>button', tb), ps = $$(':scope>.tp', tb);
+  btns.forEach((b, i) => b.addEventListener('click', () => {
+    btns.forEach(x => x.classList.remove('on')); ps.forEach(x => x.classList.remove('on'));
+    b.classList.add('on'); ps[i].classList.add('on');
+  }));
+});
+
+/* ================= Hero 逐词拆解 ================= */
+const TOK = {
+  List: { w: '类型世界 · 声明类型', t: 'List —— 合同（接口）', d: '“我要一个能当<b>列表</b>用的东西。”List 是一个<b>接口</b>，规定了“有序、可重复、可按下标访问”，以及 add / get / size / remove 等方法。<br>它决定了遥控器 <code>list</code> 上<b>印了哪些按钮</b>：编译器只允许你调用 List 合同里有的方法。' },
+  gen: { w: '类型世界 · 泛型', t: '&lt;Integer&gt; —— 内容物标签', d: '给容器贴上“<b>只装 Integer</b>”的标签。编译器据此检查：add("abc") 会直接报错；get 出来的一定是 Integer，不需要强转。<br>只能填<b>引用类型</b>，所以写 Integer（包装类）而不是 int。' },
+  var: { w: '连接两个世界 · 引用变量', t: 'list —— 遥控器', d: 'list <b>本身不是集合</b>！它只是一个遥控器，里面存着堆中那个集合对象的<b>地址</b>（引用）。<br>多个变量可以指向同一个对象；把 list 赋值给别的变量，复制的只是遥控器，不是集合。' },
+  eq: { w: '赋值', t: '= —— 让遥控器对准实物', d: '把右边造出来的对象的地址，交给左边的变量。<br>编译器会检查：<b>右边的实物有没有签左边的合同？</b>ArrayList implements List，所以可以（向上转型，自动完成）。如果写 <code>List&lt;Integer&gt; list = new HashSet&lt;&gt;()</code> 就编译不过。' },
+  new: { w: '对象世界 · 运行期动作', t: 'new —— 按图纸造实物', d: '程序<b>运行到这一行时</b>：① 在堆内存里按 ArrayList 图纸分配一块空间；② 调用构造器初始化；③ 返回这个对象的地址。<br>只有<b>具体类</b>能 new，接口和抽象类不行——合同本身不会干活。' },
+  AL: { w: '对象世界 · 实际类型', t: 'ArrayList —— 真正干活的实现类', d: '名字拆开读：<b>Array</b>（底层用数组）+ <b>List</b>（履行列表合同）。<br>它内部就是一个会<b>自动扩容</b>的数组。运行时你按下 list.add() 按钮，真正执行的是 ArrayList 的 add 代码——这就是“运行看右边”。' },
+  dia: { w: '语法糖', t: '&lt;&gt; —— 钻石运算符（Java 7+）', d: '右边的泛型参数编译器能从左边推断出来（Integer），所以不用再写一遍 <code>new ArrayList&lt;Integer&gt;()</code>。' },
+  par: { w: '对象世界', t: '() —— 调用构造器', d: '调用 ArrayList 的无参构造器。也可以传参数，比如 <code>new ArrayList&lt;&gt;(100)</code> 预先分配 100 个格子，或 <code>new ArrayList&lt;&gt;(otherList)</code> 拷贝另一个集合。' },
+  semi: { w: '整句翻译', t: '连起来读', d: '“声明一个<b>只装 Integer 的列表遥控器</b> list；在堆上<b>按 ArrayList 图纸造一个实物</b>；让 list 对准它。以后我只用<b>列表合同</b>上的按钮操作它，至于底层怎么实现，由实物自己决定。”' }
+};
+$$('#bigline .tok').forEach(el => el.addEventListener('click', () => {
+  $$('#bigline .tok').forEach(x => x.classList.remove('on')); el.classList.add('on');
+  const k = TOK[el.dataset.k];
+  $('#tokinfo').innerHTML = '<b>' + k.t + '</b><span class="w">' + k.w + '</span><div style="margin-top:6px">' + k.d + '</div>';
+}));
+
+/* ================= 地图跳转 ================= */
+$$('.mapnode[data-go]').forEach(g => g.addEventListener('click', () => $(g.dataset.go).scrollIntoView({ behavior: 'smooth' })));
+
+/* ================= 内存模拟器 ================= */
+const heapLines = [
+  'Student s1 = new Student("张三", 18);',
+  'Student s2 = new Student("李四", 19);',
+  'Student s3 = s1;',
+  's3.setName("张三丰");',
+  'System.out.println(s1.getName());',
+  's2 = null;',
+  'Student s4 = null;',
+  's4.getName();'
+];
+const A = (name) => ({ id: 'A', addr: '0x1A', name, age: 18 });
+const B = { id: 'B', addr: '0x2B', name: '李四', age: 19 };
+const heapStates = [
+  { vars: [], objs: [], count: 0, note: '程序开始。左边<b>栈</b>放变量（遥控器），中间<b>堆</b>放对象（实物），右边<b>图纸区</b>放类信息和 static 变量。点“下一步”。' },
+  { vars: [['s1', 'A']], objs: [A('张三')], count: 1, note: '<b>new</b> 在堆里按 Student 图纸造了一个对象（地址 0x1A），构造器设置 name/age 并让 count+1；然后 <b>=</b> 把<b>地址</b>交给遥控器 s1。s1 里存的是地址，不是对象本身。' },
+  { vars: [['s1', 'A'], ['s2', 'B']], objs: [A('张三'), B], count: 2, note: '又 new 了一次 → 堆里出现第二台“电视”。两个对象各有自己的 name/age，但 <b>static count 只有一份</b>，印在图纸上，现在是 2。' },
+  { vars: [['s1', 'A'], ['s2', 'B'], ['s3', 'A']], objs: [A('张三'), B], count: 2, note: '<b>没有 new！</b>只是又买了一个遥控器 s3，复制了 s1 里的地址。现在两个遥控器对准<b>同一台</b>电视，堆里仍然只有 2 个对象。' },
+  { vars: [['s1', 'A'], ['s2', 'B'], ['s3', 'A']], objs: [A('张三丰'), B], count: 2, note: '通过 s3 按下 setName 按钮——改的是 0x1A 这台电视<b>本身</b>。' },
+  { vars: [['s1', 'A'], ['s2', 'B'], ['s3', 'A']], objs: [A('张三丰'), B], count: 2, note: '控制台输出：<b>张三丰</b>。通过 s1 去看，名字也变了，因为 s1 和 s3 指向同一个对象。<br>（这也是为什么方法参数传对象时，方法里修改对象会影响外面：传进去的是遥控器的复制品，对准的还是同一台电视。）' },
+  { vars: [['s1', 'A'], ['s2', null], ['s3', 'A']], objs: [A('张三丰'), B], count: 2, note: '<b>s2 = null</b>：遥控器 s2 不再对准任何东西。0x2B 对象没有任何遥控器指向了，成了垃圾，GC 会在某个时刻自动回收它。Java 不需要你手动释放内存。' },
+  { vars: [['s1', 'A'], ['s2', null], ['s3', 'A'], ['s4', null]], objs: [A('张三丰'), B], count: 2, note: '声明了遥控器 s4，值是 null——它没有对准任何电视。' },
+  { vars: [['s1', 'A'], ['s2', null], ['s3', 'A'], ['s4', null]], objs: [A('张三丰'), B], count: 2, err: true, note: '💥 <b style="color:#f07a7a">NullPointerException</b>：对着空气按遥控器。这是 Java 最常见的运行时异常——看到它，就去找“哪个变量是 null 却被调用了方法”。' }
+];
+let hStep = 0;
+function renderHeap() {
+  const st = heapStates[hStep];
+  $('#heapCode').innerHTML = heapLines.map((l, i) =>
+    '<div class="' + (i === hStep - 1 ? 'cur' : i < hStep - 1 ? 'past' : '') + '">' + hl(l) + '</div>').join('');
+  const objPos = { A: 55, B: 190 };
+  const referenced = new Set(st.vars.map(v => v[1]).filter(Boolean));
+  let s = '<defs><marker id="hah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#159a5b"/></marker></defs>';
+  s += '<rect x="8" y="8" width="190" height="314" rx="12" fill="#e6f7ee"/><text x="103" y="30" text-anchor="middle" font-size="13" font-weight="700" fill="#0f7a47">栈 · 变量（遥控器）</text>';
+  s += '<rect x="230" y="8" width="230" height="314" rx="12" fill="#fff2e5"/><text x="345" y="30" text-anchor="middle" font-size="13" font-weight="700" fill="#e2761b">堆 · 对象（实物）</text>';
+  s += '<rect x="480" y="8" width="152" height="314" rx="12" fill="#eaf1ff"/><text x="556" y="30" text-anchor="middle" font-size="13" font-weight="700" fill="#2f6fe4">图纸区（类 + static）</text>';
+  s += '<rect x="492" y="50" width="128" height="120" rx="10" fill="#fff" stroke="#2f6fe4"/><text x="556" y="72" text-anchor="middle" font-size="13" font-weight="700">Student.class</text>'
+     + '<text x="502" y="98" font-size="12.5" fill="#2f6fe4">static count = ' + st.count + '</text>'
+     + '<text x="502" y="122" font-size="11.5" fill="#64748b">方法：setName()</text><text x="502" y="140" font-size="11.5" fill="#64748b">　　　getName()</text><text x="502" y="158" font-size="11.5" fill="#64748b">构造器 Student(…)</text>';
+  st.objs.forEach(o => {
+    const y = objPos[o.id], dead = !referenced.has(o.id);
+    s += '<g opacity="' + (dead ? .38 : 1) + '"><rect x="250" y="' + y + '" width="190" height="100" rx="10" fill="#fff" stroke="#e2761b" stroke-width="1.6"/>'
+       + '<text x="262" y="' + (y + 22) + '" font-size="13" font-weight="700">Student @' + o.addr + '</text>'
+       + '<line x1="250" x2="440" y1="' + (y + 32) + '" y2="' + (y + 32) + '" stroke="#f3d3b3"/>'
+       + '<text x="262" y="' + (y + 55) + '" font-size="12.5">name = "' + o.name + '"</text>'
+       + '<text x="262" y="' + (y + 78) + '" font-size="12.5">age = ' + o.age + '</text></g>';
+    if (dead) s += '<text x="345" y="' + (y + 118) + '" text-anchor="middle" font-size="12" fill="#94a3b8">🗑️ 无人指向 → 等待 GC 回收</text>';
+  });
+  st.vars.forEach((v, i) => {
+    const y = 48 + i * 56;
+    const isErr = st.err && v[0] === 's4';
+    s += '<rect x="22" y="' + y + '" width="162" height="40" rx="8" fill="#fff" stroke="' + (isErr ? '#dc2626' : '#159a5b') + '" stroke-width="' + (isErr ? 2.5 : 1.5) + '"/>'
+       + '<text x="32" y="' + (y + 25) + '" font-size="13"><tspan fill="#2f6fe4">Student</tspan> <tspan font-weight="700">' + v[0] + '</tspan></text>'
+       + '<text x="176" y="' + (y + 25) + '" text-anchor="end" font-size="11.5" fill="' + (v[1] ? '#159a5b' : '#94a3b8') + '">' + (v[1] ? (v[1] === 'A' ? '0x1A' : '0x2B') : 'null') + '</text>';
+    if (v[1]) {
+      const oy = objPos[v[1]] + 50, sy = y + 20;
+      s += '<path d="M184,' + sy + ' C215,' + sy + ' 215,' + oy + ' 248,' + oy + '" stroke="#159a5b" stroke-width="2" fill="none" marker-end="url(#hah)"/>';
+    }
+  });
+  $('#heapSvg').innerHTML = s;
+  $('#heapNote').innerHTML = st.note;
+  $('#heapPrev').disabled = hStep === 0;
+  $('#heapNext').disabled = hStep === heapStates.length - 1;
+}
+$('#heapNext').onclick = () => { if (hStep < heapStates.length - 1) { hStep++; renderHeap(); } };
+$('#heapPrev').onclick = () => { if (hStep > 0) { hStep--; renderHeap(); } };
+$('#heapReset').onclick = () => { hStep = 0; renderHeap(); };
+renderHeap();
+
+/* ================= 遥控器实验室 ================= */
+const PARENT = { Object: null, Collection: 'Object', List: 'Collection', Set: 'Collection', ArrayList: 'List', LinkedList: 'List', HashSet: 'Set' };
+const isA = (a, b) => { for (let x = a; x; x = PARENT[x]) if (x === b) return true; return false; };
+const METHODS = [
+  ['toString()', 'Object'], ['add(5)', 'Collection'], ['size()', 'Collection'], ['contains(5)', 'Collection'],
+  ['get(0)', 'List'], ['set(0, 9)', 'List'], ['ensureCapacity(100)', 'ArrayList'], ['push(5)', 'LinkedList']
+];
+const IMPL = {
+  'toString()': { ArrayList: '遍历内部数组，拼成 "[1, 2, 3]"', LinkedList: '从头节点顺着链表拼成 "[1, 2, 3]"', HashSet: '遍历哈希桶拼成字符串（顺序不保证）' },
+  'add(5)': { ArrayList: '把 5 放进内部数组的下一个空格；数组满了先扩容 1.5 倍', LinkedList: '新建一个节点，挂到链表尾部', HashSet: '算出 5 的 hashCode 定位到桶；已存在就忽略并返回 false' },
+  'size()': { ArrayList: '直接返回内部的 size 字段', LinkedList: '直接返回内部的 size 字段', HashSet: '返回内部 HashMap 的 size' },
+  'contains(5)': { ArrayList: '从下标 0 开始逐个 equals 比较 —— O(n)', LinkedList: '从头节点顺着链逐个比较 —— O(n)', HashSet: '按哈希值直接定位 —— 约 O(1)，非常快' },
+  'get(0)': { ArrayList: '直接访问 elementData[0] —— O(1)，瞬间完成', LinkedList: '从头（或尾）一个节点一个节点数过去 —— O(n)' },
+  'set(0, 9)': { ArrayList: 'elementData[0] = 9', LinkedList: '先数到第 0 个节点，再改它的值' },
+  'ensureCapacity(100)': { ArrayList: '提前把内部数组扩到至少 100 格，避免多次扩容' },
+  'push(5)': { LinkedList: '在链表头部插入 5（来自 Deque 接口）' }
+};
+const declStr = d => d === 'Object' ? 'Object' : d + '<Integer>';
+function renderRC() {
+  const d = $('#rcDecl').value, a = $('#rcAct').value, ok = isA(a, d);
+  $('#rcLine').innerHTML = hl(declStr(d) + ' list = new ' + a + (d === 'Object' ? '<Integer>' : '<>') + '();') + (ok ? '   <span class="c-cm">// ✔ ' + a + ' 是一种 ' + d + '</span>' : '   <span style="color:#f07a7a">// ✘ 编译错误</span>');
+  $('#rcBtns').innerHTML = METHODS.map(([sig, owner]) =>
+    '<button class="btn mono ' + (ok && isA(d, owner) ? '' : 'off') + '" data-sig="' + sig + '" data-owner="' + owner + '"' + (ok ? '' : ' disabled') + '>list.' + sig + '</button>').join('');
+  $('#rcOut').innerHTML = ok ? '<span class="m">// 点击按钮试试。灰色虚线按钮 = ' + esc(declStr(d)) + ' 这个遥控器上没有的按钮</span>'
+    : '<span class="e">[编译错误] 不兼容的类型：' + esc(a + '<Integer>') + ' 无法转换为 ' + esc(declStr(d)) + '\n</span><span class="m">' + a + ' 没有签 ' + d + ' 这份合同（' + a + ' 的“祖先链”：' + chain(a) + '）。遥控器根本对不准这个实物。</span>';
+  $$('#rcBtns button').forEach(b => b.addEventListener('click', () => clickRC(b.dataset.sig, b.dataset.owner)));
+}
+const chain = a => { const r = []; for (let x = a; x; x = PARENT[x]) r.push(x); return r.join(' → '); };
+function clickRC(sig, owner) {
+  const d = $('#rcDecl').value, a = $('#rcAct').value;
+  let s = '<span class="m">&gt; list.' + esc(sig) + '</span>\n';
+  if (isA(d, owner)) {
+    s += '<span class="o">[编译期 ✔]</span> ' + esc(declStr(d)) + ' 的合同里有这个按钮（定义在 ' + owner + '）\n';
+    s += '<span class="o">[运行期 ▶]</span> 实际对象是 <b>' + a + '</b>，执行它自己的实现：' + IMPL[sig][a];
+  } else {
+    s += '<span class="e">[编译错误] 在 ' + esc(declStr(d)) + ' 中找不到方法 ' + esc(sig) + '</span>\n';
+    s += '<span class="m">' + (isA(a, owner) ? '实物 ' + a + ' 其实有这个方法——但你手里这个遥控器上没有这个按钮。编译器只看左边！' : a + ' 本身也没有这个方法。') + '</span>';
+  }
+  $('#rcOut').innerHTML = s;
+}
+$('#rcDecl').onchange = renderRC; $('#rcAct').onchange = renderRC;
+renderRC();
+
+/* ================= 多态实验 ================= */
+$$('[data-pm]').forEach(b => b.addEventListener('click', () => {
+  const act = $('#pmAct').value, k = b.dataset.pm, dog = act === 'Dog';
+  const speak = dog ? '汪汪！' : '喵~';
+  const eat = dog ? '小白 吃东西　　<span class="m">// Dog 没重写 eat，用的是继承来的 Animal.eat()</span>' : '小白 挑剔地吃了两口　　<span class="m">// Cat 重写了 eat()</span>';
+  let s = '<span class="m">&gt; ' + esc(b.textContent) + '　　（a 实际是 ' + act + '）</span>\n';
+  if (k === 'speak') s += speak + '　　<span class="m">// 抽象方法，由 ' + act + ' 实现</span>';
+  else if (k === 'eat') s += eat;
+  else if (k === 'dailyRoutine') s += '小白 醒了\n' + speak + '\n' + eat + '\n<span class="m">// 流程是父类定的（模板方法），空白步骤由子类填</span>';
+  else if (k === 'fetch') s += '<span class="e">[编译错误] 在 Animal 中找不到方法 fetch()</span>\n<span class="m">// 编译看左边：Animal 遥控器上没有 fetch 按钮' + (dog ? '，哪怕实物确实是 Dog' : '') + '</span>';
+  else if (k === 'cast') s += dog ? 'a instanceof Dog → true，转成 Dog 遥控器 d\n小白 去捡球' : 'a instanceof Dog → false，if 里的代码不执行\n<span class="m">// 安全！如果直接 (Dog) a 强转，会抛 ClassCastException</span>';
+  else if (k === 'new') s += '<span class="e">[编译错误] Animal 是抽象的; 无法实例化</span>\n<span class="m">// Animal 声明为 abstract，不能直接 new</span>';
+  $('#pmOut').innerHTML = s;
+}));
+
+/* ================= 泛型实验 ================= */
+let gItems = [];
+const gMode = () => $('input[name=gmode]:checked').value;
+function renderG() {
+  $('#gBox').innerHTML = gItems.length ? gItems.map(v => '<span class="chip" style="display:inline-block;margin:0 4px 0 0">' + (typeof v === 'string' ? '"' + v + '"' : v) + '</span>').join('') : '<span style="color:#6f7d77">（空）</span>';
+}
+$$('input[name=gmode]').forEach(r => r.addEventListener('change', () => {
+  gItems = []; renderG();
+  $('#gOut').innerHTML = gMode() === 'gen' ? '<span class="m">// 盒子贴上了 &lt;Integer&gt; 标签，编译器帮你看门</span>' : '<span class="m">// 没有标签：盒子里所有东西都被当成 Object，编译器管不了</span>';
+}));
+$$('[data-g]').forEach(b => b.addEventListener('click', () => {
+  const k = b.dataset.g, gen = gMode() === 'gen';
+  let s = '<span class="m">&gt; ' + esc(b.textContent) + '</span>\n';
+  if (k === 'clear') { gItems = []; s += '已清空'; }
+  else if (k === 'sum') {
+    if (gen) {
+      s += '<span class="m">for (Integer n : nums) sum += n;   // 取出来就是 Integer，无需强转</span>\n';
+      s += '<span class="o">sum = ' + gItems.reduce((a, b) => a + b, 0) + '</span>';
+    } else {
+      s += '<span class="m">for (Object o : nums) sum += (Integer) o;   // 取出来是 Object，必须强转</span>\n';
+      const bad = gItems.find(v => !Number.isInteger(v));
+      if (bad !== undefined) s += '<span class="e">💥 运行时异常 ClassCastException: class java.lang.' + (typeof bad === 'string' ? 'String' : 'Double') + ' cannot be cast to class java.lang.Integer</span>\n<span class="m">// 错误在 add 时就埋下了，却直到运行、取出时才爆炸——这正是泛型要解决的痛</span>';
+      else s += '<span class="o">sum = ' + gItems.reduce((a, b) => a + b, 0) + '</span>';
+    }
+  } else {
+    const v = k === 'hello' ? 'hello' : Number(k);
+    if (gen && !Number.isInteger(v)) {
+      s += '<span class="e">[编译错误] 不兼容的类型：' + (typeof v === 'string' ? 'String' : 'double') + ' 无法转换为 Integer</span>\n<span class="m">// 质检员在写代码时就拦下了，程序根本跑不起来</span>';
+    } else {
+      gItems.push(v);
+      s += gen ? '<span class="o">✔ 放入（自动装箱 int → Integer）</span>' : '<span class="o">✔ 放入</span>' + (Number.isInteger(v) ? '' : '　<span class="m">// 编译器没拦：它只知道这是个 Object</span>');
+    }
+  }
+  $('#gOut').innerHTML = s; renderG();
+}));
+renderG();
+
+/* ================= ArrayList 扩容 ================= */
+let alCap = 0, alSize = 0, alNew = -1;
+function renderAL(msg) {
+  $('#alCells').innerHTML = Array.from({ length: alCap }, (_, i) =>
+    '<span class="' + (i < alSize ? 'f' : '') + (i === alNew ? ' new' : '') + '">' + (i < alSize ? i + 1 : '') + '</span>').join('') || '<span style="width:auto;padding:0 10px;color:#6f7d77">elementData = {}（空数组）</span>';
+  $('#alStat').textContent = 'size = ' + alSize + '　|　内部数组长度 capacity = ' + alCap;
+  if (msg) $('#alOut').innerHTML = msg;
+}
+function alAdd() {
+  let msg = '';
+  if (alSize === alCap) {
+    const old = alCap;
+    alCap = alCap === 0 ? 10 : alCap + (alCap >> 1);
+    msg = old === 0 ? '<span class="o">第一次 add：分配一个长度 10 的数组</span>\n'
+      : '<span class="e">数组满了！扩容：新建长度 ' + alCap + ' 的数组（' + old + ' × 1.5），把旧的 ' + old + ' 个元素复制过去，旧数组变垃圾</span>\n';
+  }
+  alNew = alSize; alSize++;
+  return msg + '<span class="m">elementData[' + (alSize - 1) + '] = ' + alSize + ';  size = ' + alSize + '</span>';
+}
+$('#alAdd').onclick = () => { if (alSize < 100) renderAL(alAdd()); };
+$('#alAdd5').onclick = () => { let m = []; for (let i = 0; i < 5 && alSize < 100; i++) m.push(alAdd()); renderAL(m.join('\n')); };
+$('#alReset').onclick = () => { alCap = 0; alSize = 0; alNew = -1; renderAL('<span class="m">// new ArrayList&lt;&gt;()：内部是一个长度为 0 的空数组，第一次 add 才分配 10 个格子</span>'); };
+renderAL();
+
+/* ================= 集合选型 ================= */
+const CH = {
+  start: { q: '你要存的是「一个个元素」，还是「键 → 值」的对应关系？', o: [['一个个元素（如：一批订单）', 'elem'], ['键 → 值（如：用户 id → 用户）', 'map']] },
+  elem: { q: '对元素有什么要求？', o: [['允许重复，按顺序 / 下标访问', 'R:list'], ['不能重复（去重、快速判断“有没有”）', 'set'], ['排队处理：先进先出，或当栈用', 'R:deque']] },
+  set: { q: '对遍历顺序有要求吗？', o: [['无所谓（最快，最常用）', 'R:hashset'], ['保持插入时的顺序', 'R:lhs'], ['自动排好序', 'R:treeset']] },
+  map: { q: '对键的顺序有要求吗？', o: [['无所谓（最快，最常用）', 'R:hashmap'], ['保持插入时的顺序', 'R:lhm'], ['按键自动排序', 'R:treemap']] }
+};
+const RES = {
+  list: ['ArrayList', 'List<Order> orders = new ArrayList<>();', '数组实现：按下标取 O(1)，尾部追加快，内存紧凑。<b>90% 的列表场景都用它。</b>LinkedList 只有在频繁头部插删时才有优势，实际很少用。'],
+  deque: ['ArrayDeque', 'Deque<Task> queue = new ArrayDeque<>();\nqueue.offer(task);      // 队尾入队\nTask t = queue.poll();  // 队头出队\n// 当栈用：push / pop', '比 LinkedList 和老的 Stack 类都更快。'],
+  hashset: ['HashSet', 'Set<Long> ids = new HashSet<>();', '哈希表实现：add / contains 约 O(1)。去重、判断“是否存在”的首选。'],
+  lhs: ['LinkedHashSet', 'Set<String> tags = new LinkedHashSet<>();', '哈希表 + 链表记录插入顺序。去重同时保持原有顺序。'],
+  treeset: ['TreeSet', 'Set<Integer> scores = new TreeSet<>();', '红黑树实现，元素始终有序（需要可比较或提供 Comparator），O(log n)。'],
+  hashmap: ['HashMap', 'Map<Long, User> userMap = new HashMap<>();', '哈希表实现：按键 put / get 约 O(1)。<b>最常用的 Map。</b>'],
+  lhm: ['LinkedHashMap', 'Map<String, Object> json = new LinkedHashMap<>();', '保持插入顺序，常用于需要稳定输出顺序的场景（如拼 JSON、LRU 缓存）。'],
+  treemap: ['TreeMap', 'Map<LocalDate, Integer> daily = new TreeMap<>();', '按键排序，还能 firstKey / ceilingKey 等范围查询。']
+};
+let chHist = [];
+function renderCH(node) {
+  if (node.startsWith('R:')) {
+    const r = RES[node.slice(2)];
+    $('#chBody').innerHTML = '<div class="box ok"><h4>推荐：<span class="mono">' + r[0] + '</span></h4><div class="code"><pre>' + hl(r[1]) + '</pre></div>' + r[2] + '</div><div class="row"><button class="btn" id="chRe">重新选择</button></div>';
+    $('#chRe').onclick = () => { chHist = []; renderCH('start'); };
+  } else {
+    const c = CH[node];
+    $('#chBody').innerHTML = '<div class="q">' + c.q + '</div><div class="row">' + c.o.map(o => '<button class="btn" data-to="' + o[1] + '">' + o[0] + '</button>').join('') + '</div>';
+    $$('#chBody [data-to]').forEach(b => b.onclick = () => { chHist.push(b.textContent); renderCH(b.dataset.to); });
+  }
+  $('#chPath').textContent = chHist.length ? '你的选择：' + chHist.join(' → ') : '';
+}
+renderCH('start');
+
+/* ================= Stream 流水线 ================= */
+const SRC = ['Tom', 'Zachary', 'Bob', 'Catherine', 'Dave', 'Eve'];
+const kept = SRC.filter(s => s.length > 3), up = kept.map(s => s.toUpperCase()), sorted = [...up].sort();
+const COLS = [
+  ['names', SRC.map(s => [s, 0])],
+  ['.filter(len > 3)', SRC.map(s => [s, s.length > 3 ? 0 : 1])],
+  ['.map(toUpperCase)', up.map(s => [s, 0])],
+  ['.sorted()', sorted.map(s => [s, 0])],
+  ['.toList()', [['[' + sorted.join(', ') + ']', 0]]]
+];
+let stStage = 0;
+function renderST() {
+  $('#pipe').innerHTML = COLS.map((c, i) => '<div class="col ' + (i <= stStage ? 'show' : '') + '"><h5>' + c[0] + '</h5>' +
+    (i <= stStage ? c[1].map(([t, x]) => '<span class="chip ' + (x ? 'x' : '') + '">' + t + '</span>').join('') : '') + '</div>').join('');
+  $('#stNext').disabled = stStage >= COLS.length - 1;
+}
+$('#stNext').onclick = () => { stStage++; renderST(); };
+$('#stReset').onclick = () => { stStage = 0; renderST(); };
+renderST();
+
+/* ================= Spring 代码阅读器 ================= */
+(function hlReader(el) {
+  const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [];
+  while (w.nextNode()) nodes.push(w.currentNode);
+  nodes.forEach(n => { const sp = document.createElement('span'); sp.innerHTML = hl(n.nodeValue); n.replaceWith(...sp.childNodes); });
+})($('#reader'));
+const RD = {
+  rc: ['@RestController', 'anno', '#annotation', '贴给 <b>Spring</b> 看的便利贴：“请把这个类 new 出来放进容器，并且它的方法返回值要直接转成 JSON 写回给浏览器。”<br>= <code>@Controller</code> + <code>@ResponseBody</code>。'],
+  rm: ['@RequestMapping("/api/users")', 'anno', '#annotation', '贴在类上：这个类里所有接口的 URL 都以 <code>/api/users</code> 开头。'],
+  rac: ['@RequiredArgsConstructor', 'anno', '#annotation', '贴给 <b>Lombok</b> 看的：编译时自动生成一个构造器，参数是所有 <code>final</code> 字段：<br><code>public UserController(UserService userService) { this.userService = userService; }</code><br>Spring 发现只有这一个构造器，就会用它来创建对象，并<b>自动传入</b>容器里的 UserService Bean——这就是<b>构造器注入</b>，不用写 @Autowired。'],
+  field: ['private final UserService userService;', 'ref', '#inherit', '<b>组合（has-a）</b>：Controller “有一个” Service，作为字段。<br>字段类型是 <b>接口 UserService（合同）</b>，而不是 UserServiceImpl——Controller 只依赖合同，具体实现由 Spring 注入（§3 §9）。<br><code>final</code>：遥控器一旦对准，就不能再改指向别的对象。'],
+  gm: ['@GetMapping("/adults")', 'anno', '#annotation', '贴给 Spring MVC：<code>GET /api/users/adults</code> 请求由这个方法处理。'],
+  result: ['Result<List<UserVO>>', 'type', '#generic', '<b>泛型从外往里拆</b>：一个统一返回结果 Result，里面装着一列（List）UserVO。<br>Result 通常是项目自己写的泛型类 <code>class Result&lt;T&gt; { int code; String msg; T data; }</code>，T 这里填的是 <code>List&lt;UserVO&gt;</code>。'],
+  rp: ['@RequestParam(defaultValue = "18") Integer minAge', 'anno', '#generic', '<b>注解</b>：让 Spring 把 URL 上的 <code>?minAge=20</code> 取出来、转成 Integer 传进来；没传就用 18。<br><b>Integer 而不是 int</b>：包装类可以是 null，能表达“没传”。'],
+  listUser: ['List<User> users = userService.listAll();', 'type', '#interface', '<b>编译看左边，运行看右边</b>：<code>userService</code> 的声明类型是接口 UserService，所以只能按 listAll / create 按钮；运行时真正执行的是 <b>UserServiceImpl.listAll()</b>（多态）。<br>想看实现？在 IDEA 里对 listAll 按 Ctrl+Alt+B 跳到实现类。'],
+  stream: ['.stream()', 'fn', '#lambda', '把 users 放上 <b>Stream 传送带</b>。'],
+  filter: ['.filter(u -> u.getAge() >= minAge)', 'fn', '#lambda', '<b>Lambda</b>：填写 <code>Predicate&lt;User&gt;</code> 这张只有一个空白格的表格（User → boolean）。<code>u</code> 的类型由编译器推断为 User。<br>保留年龄 ≥ minAge 的用户。'],
+  map: ['.map(u -> new UserVO(u.getId(), u.getName()))', 'fn', '#lambda', '<b>Lambda</b>：填写 <code>Function&lt;User, UserVO&gt;</code>，把每个 User（数据库实体）<b>转换</b>成 UserVO（返回给前端的视图对象）。<br>为什么要转？实体里可能有密码等字段，不能直接返回给前端。'],
+  toList: ['.toList()', 'fn', '#lambda', '<b>终结操作</b>：传送带开动，成品装进一个新的 List（Java 16+，返回的是不可修改的 List）。老代码里常见的是 <code>.collect(Collectors.toList())</code>。'],
+  static: ['Result.success(vos)', 'type', '#class', '<b>static 方法</b>：通过<b>类名</b>直接调用，不需要先 new Result。它是“印在图纸上的工具”：内部 new 一个 Result，设置 code=200、data=vos 后返回。'],
+  pm: ['@PostMapping', 'anno', '#annotation', '<code>POST /api/users</code> 请求由这个方法处理。'],
+  rb: ['@RequestBody @Valid UserDTO dto', 'anno', '#annotation', '两张便利贴：<br><code>@RequestBody</code>：让 Spring 把请求体里的 JSON 转成 UserDTO 对象；<br><code>@Valid</code>：按 UserDTO 字段上的 <code>@NotBlank</code> 等校验注解检查参数，不合格直接返回 400。'],
+  iface: ['public interface UserService', 'type', '#interface', '<b>合同</b>：只声明 Service 层能做什么。Controller 只认这份合同。<br>Spring 项目里“XxxService + XxxServiceImpl”成对出现的原因就在这：依赖合同、方便替换实现、方便写测试时用假实现（mock）。'],
+  svc: ['@Service', 'anno', '#annotation', '贴给 Spring：“请把我 new 出来放进容器”。<br>正是因为容器里有了这个 Bean，上面 Controller 需要 UserService 时，Spring 才能找到它并注入进去。'],
+  impl: ['implements UserService', 'type', '#interface', '<b>签合同</b>：UserServiceImpl 承诺实现 UserService 里的所有方法。因此它的对象可以被赋给 UserService 类型的变量（向上转型）。'],
+  mapper: ['private final UserMapper userMapper;', 'ref', '#inherit', '又一次<b>组合</b>：Service 有一个 Mapper。UserMapper 通常也是一个接口（MyBatis），你甚至没写实现类——MyBatis 在运行时用<b>动态代理</b>替你生成了实现对象，放进 Spring 容器。<br>这再次说明：只要依赖的是合同，实现是谁造的根本不重要。'],
+  ov: ['@Override', 'anno', '#annotation', '贴给<b>编译器</b>看：“我在实现/重写上级的方法，请检查”。如果方法名拼错，编译直接报错。'],
+  tx: ['@Transactional', 'anno', '#annotation', '贴给 Spring：方法开始前开启数据库事务，正常结束提交，抛出 RuntimeException 回滚。<br>Spring 实际注入给 Controller 的是一个包了一层的<b>代理对象</b>，代理在调用你的方法前后加上事务逻辑——又是“合同 + 替换实现”的威力。'],
+  newUser: ['User user = new User();', 'obj', '#class', '这里自己 <b>new</b>：User 是数据对象（实体），每次请求一个新的，不需要交给 Spring 管理。<br><b>经验：</b>“干活的组件”（Controller/Service/Mapper）交给 Spring 造；“被处理的数据”（User/DTO/VO）自己 new。'],
+  record: ['public record UserVO(Long id, String name) {}', 'type', '#enum-record', '<b>record</b>：一行定义一个不可变的数据载体，自动拥有构造器、<code>id()</code>/<code>name()</code>、equals/hashCode/toString。返回给前端时 Jackson 会把它转成 <code>{"id":1,"name":"张三"}</code>。']
+};
+const WORLD = { type: ['类型世界', 'type'], obj: ['对象世界', 'obj'], ref: ['引用 / 组合', 'ref'], fn: ['行为（Lambda）', 'fn'], anno: ['注解便利贴', 'anno'] };
+$$('#reader .tk').forEach(el => el.addEventListener('click', () => {
+  $$('#reader .tk').forEach(x => x.classList.remove('on')); el.classList.add('on');
+  const r = RD[el.dataset.k], w = WORLD[r[1]];
+  $('#readInfo').className = 'box readinfo ' + w[1];
+  $('#readInfo').innerHTML = '<h4 class="mono" style="font-size:14px">' + esc(r[0]) + '</h4><span class="pill ' + w[1] + '">' + w[0] + '</span> <a href="' + r[2] + '" style="font-size:13px">→ 回到对应章节</a><div style="margin-top:8px">' + r[3] + '</div>';
+}));
+
+/* ================= 测验 ================= */
+const QZ = [
+  ['下面代码能编译通过吗？', 'List<Integer> list = new ArrayList<>();\nlist.ensureCapacity(100);', ['能，因为对象确实是 ArrayList', '不能，List 遥控器上没有 ensureCapacity 按钮', '能编译，运行时报错'], 1, '编译看左边。ensureCapacity 是 ArrayList 独有的方法，不在 List 合同里。想用就得把左边声明成 ArrayList。'],
+  ['输出是什么？', 'Student a = new Student("张三");\nStudent b = a;\nb.setName("李四");\nSystem.out.println(a.getName());', ['张三', '李四', '编译错误'], 1, 'b = a 只复制了遥控器，两个变量指向同一个对象，通过 b 修改，a 看到的也变了。'],
+  ['<code>List&lt;int&gt; nums = new ArrayList&lt;&gt;();</code> 为什么报错？', null, ['ArrayList 不能装数字', '泛型只能填引用类型，要用 Integer', '少写了初始容量'], 1, '泛型的空格只能填对象类型。int 是基本类型（裸值），要用包装类 Integer。'],
+  ['下面哪个可以直接 new？', null, ['interface Payer', 'abstract class Animal', 'record Point(int x, int y)', 'enum Color'], 2, '接口是纯合同、抽象类是半成品图纸，都不能 new；enum 的实例在类加载时就固定好了，也不能 new；record 是完整的类，可以 new。'],
+  ['<code>Animal a = new Cat(); a.speak();</code> 执行的是谁的 speak？', null, ['Animal 的', 'Cat 的', '编译错误'], 1, '运行看右边。实际对象是 Cat，执行 Cat 重写后的版本——这就是多态。'],
+  ['需求：“根据用户 id 快速找到用户对象”，最合适的是？', null, ['List<User>', 'Set<User>', 'Map<Long, User>（HashMap）', 'User[]'], 2, '“根据 A 找 B”就是键 → 值，用 Map。HashMap 按键查找约 O(1)。'],
+  ['<code>@Service</code> 这个注解自己做了什么？', null, ['它在类加载时 new 了对象', '什么也没做，只是标记；Spring 启动扫描时读到它，才去 new 对象放进容器', '它让类变成了接口'], 1, '注解是便利贴，谁读谁干活。离开 Spring，@Service 毫无作用。'],
+  ['只写下面这行，会打印什么？', 'users.stream().filter(u -> { System.out.println(u); return true; });', ['打印所有用户', '什么也不打印', '编译错误'], 1, 'Stream 是惰性的：没有终结操作（toList、forEach、count…），流水线根本不会启动。'],
+  ['<code>Integer a = 1000, b = 1000;</code> 那么 <code>a == b</code> 是？', null, ['true', 'false', '编译错误'], 1, 'Integer 是对象，== 比较的是“是不是同一个盒子”。1000 超出 -128~127 的缓存范围，是两个不同对象。比较内容用 equals。'],
+  ['Lambda <code>(a, b) -&gt; a.getAge() - b.getAge()</code> 最可能是在实现哪个接口？', null, ['Runnable', 'Predicate<User>', 'Comparator<User>', 'Supplier<User>'], 2, '两个参数、返回 int：正是 Comparator 的 compare(T, T) 的形状。']
+];
+let qRight = 0, qDone = 0;
+$('#quizBox').innerHTML = QZ.map((q, i) => '<div class="qz" data-i="' + i + '"><b>Q' + (i + 1) + '. ' + q[0] + '</b>' +
+  (q[1] ? '<div class="code"><pre>' + hl(q[1]) + '</pre></div>' : '') +
+  '<div class="opts">' + q[2].map((o, j) => '<button data-j="' + j + '">' + String.fromCharCode(65 + j) + '. ' + esc(o) + '</button>').join('') + '</div>' +
+  '<div class="exp">💡 ' + q[4] + '</div></div>').join('');
+$$('.qz').forEach(box => {
+  const q = QZ[box.dataset.i];
+  $$('.opts button', box).forEach(b => b.addEventListener('click', () => {
+    if (box.classList.contains('answered')) return;
+    box.classList.add('answered');
+    const j = +b.dataset.j;
+    $$('.opts button', box)[q[3]].classList.add('right');
+    if (j !== q[3]) b.classList.add('wrong'); else qRight++;
+    qDone++;
+    $('#quizScore').textContent = qRight + ' / ' + qDone + '（共 ' + QZ.length + ' 题）';
+  }));
+});
+$('#quizScore').textContent = '0 / 0（共 ' + QZ.length + ' 题）';
+
+/* ================= 进度 & 导航高亮 ================= */
+const KEY = 'javaMentalModel.done';
+let done = {};
+try { done = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { done = {}; }
+const navLinks = $$('#toc a');
+function renderProg() {
+  let n = 0;
+  navLinks.forEach(a => { const id = a.getAttribute('href').slice(1); const d = !!done[id]; a.classList.toggle('done', d); a.querySelector('.dot').textContent = d ? '✓' : ''; if (d) n++; });
+  $('#progTxt').textContent = n + '/' + navLinks.length;
+  $('#progBar').style.width = (n / navLinks.length * 100) + '%';
+}
+$$('[data-sec]').forEach(cb => {
+  cb.checked = !!done[cb.dataset.sec];
+  cb.addEventListener('change', () => { done[cb.dataset.sec] = cb.checked; try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {} renderProg(); });
+});
+renderProg();
+const io = new IntersectionObserver(es => es.forEach(e => {
+  if (e.isIntersecting) navLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id));
+}), { rootMargin: '-40% 0px -55% 0px' });
+$$('main>section').forEach(s => io.observe(s));
+})();
+</script>
+</body>
+</html>
